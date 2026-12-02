@@ -30,7 +30,9 @@ at a 980px fallback width.
 | `design/avinash-console.html` | the site — edit this |
 | `docs/index.html` | generated output, served by GitHub Pages |
 | `scripts/build-site.mjs` | wraps the fragment into a standalone page |
-| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports x 14 routes |
+| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports x 15 routes |
+| `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
+| `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `rag/` | the assistant's backend — see `rag/README.md` |
 | `assets/` | source documents not published by the site |
 
@@ -44,7 +46,10 @@ mid-transition, rendered `undefined`, and leaked CSS escape sequences.
 node scripts/build-site.mjs && node scripts/qa-responsive.cjs
 ```
 
-Green means 10 devices x 14 routes with 0 failures and 0 warnings.
+Green means 13 devices x 15 routes with 0 failures and 0 warnings.
+
+The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
+use a different browser binary.
 
 Note that the overview renders the page scaled down *inside* the monitor for
 the length of the intro, so anything measured before the spacer is spent
@@ -56,6 +61,12 @@ scrolls past it; new checks must too.
 Do not invent portfolio content — metrics, companies, projects, achievements,
 or technologies. Where something is genuinely not written yet, the page says
 so visibly rather than filling the space with plausible text. The assistant in
+`rag/` follows the same rule: it answers only from indexed site content and
+declines otherwise.
+
+The résumé link is written once: `RESUME_URL` at the top of the loader script
+in `design/avinash-console.html`. Every button, the build's no-JS fallback and
+the QA scripts read it from there.
 
 ## PR previews
 
@@ -65,5 +76,3 @@ Whenever creating or updating a PR:
 - Include both the clickable preview URL and PR URL in the final response.
 - Never substitute the Vercel dashboard URL for the website preview.
 - If deployment fails, investigate and fix it before reporting completion.
-`rag/` follows the same rule: it answers only from indexed site content and
-declines otherwise.

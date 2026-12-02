@@ -1,12 +1,12 @@
 /* Browser regression checks for navigation, résumé access and assistant recovery.
  * CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/qa-journeys.cjs
  */
-const { chromium } = require('playwright');
+const { launchBrowser } = require('./lib/browser.cjs');
 const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const RESUME_URL = 'https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing';
+const { RESUME_URL } = require('./lib/site.cjs');
 async function assertDriveClick(page, selector) {
   let seen;
   const requested = new Promise(resolve => { seen = resolve; });
@@ -47,7 +47,7 @@ const server = createServer((req, res) => {
 });
 (async () => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const browser = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {});
+  const browser = await launchBrowser();
   try {
     const base = 'http://127.0.0.1:' + server.address().port + '/';
     for (const width of [320, 393, 768, 1100, 1440, 1920]) {

@@ -1,8 +1,8 @@
-const { chromium } = require('playwright');
+const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
 const assert = require('node:assert/strict');
-const base = process.env.QA_BASE_URL || 'http://127.0.0.1:8086/';
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium' });
+  const { server, base } = await serveDocs();
+  const browser = await launchBrowser();
   try {
     for (const width of [393, 768, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
@@ -47,5 +47,5 @@ const base = process.env.QA_BASE_URL || 'http://127.0.0.1:8086/';
     assert(await fallback.locator('[data-typed]').count() > 0, 'typing does not depend on the scramble plugin');
     await fallback.close();
     console.log('PASS reduced motion and missing scramble-plugin fallback');
-  } finally { await browser.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

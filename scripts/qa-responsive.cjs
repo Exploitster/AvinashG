@@ -8,7 +8,8 @@
  *
  * Usage: node scripts/qa-responsive.cjs
  */
-const { chromium } = require("playwright");
+const { launchBrowser } = require("./lib/browser.cjs");
+const { RESUME_URL } = require("./lib/site.cjs");
 const path = require("path");
 
 const FILE = "file://" + path.resolve(__dirname, "../docs/index.html");
@@ -170,9 +171,7 @@ function audit(isTouch) {
 }
 
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: "/opt/pw-browsers/chromium-1194/chrome-linux/chrome",
-  });
+  const browser = await launchBrowser();
 
   for (const d of DEVICES) {
     const ctx = await browser.newContext({
@@ -395,7 +394,7 @@ function audit(isTouch) {
     if (cv.jobs !== 5) fail(d.name, "resume", `expected 5 roles, got ${cv.jobs}`);
     if (cv.contacts !== 3) fail(d.name, "resume", `expected 3 contact links, got ${cv.contacts}`);
     if (cv.print) fail(d.name, "resume", "unexpected PDF print button");
-    if (cv.download !== "https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing") fail(d.name, "resume", "download does not open supplied Drive URL");
+    if (cv.download !== RESUME_URL) fail(d.name, "resume", "download does not open supplied Drive URL");
 
     // Recent updates remain readable without opening notes modules.
     const bs = await page.evaluate(async () => {

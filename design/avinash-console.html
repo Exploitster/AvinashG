@@ -1998,6 +1998,10 @@
     font-size: .8rem;
     color: var(--data);
     text-decoration: none;
+    /* The email is one unbroken 40-character token; at 320px it ran 7px past
+       the viewport and made the whole page draggable sideways. */
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
   .cv-contact a:hover { text-decoration: underline; }
   .cv-summary { margin-top: 16px; color: var(--dim); font-size: .95rem; max-width: 68ch; }
@@ -2665,7 +2669,6 @@
   @media (max-width: 480px) { .bento, .skill-icons { grid-template-columns: 1fr; } .intro-actions { max-width: calc(100% - 32px); } }
 
 
-  @media(max-width:360px) { .intro-actions .scroll-cue,.intro-actions .intro-resume { font-size:.72rem; padding:8px 6px; } .intro-actions { gap:6px; } }
   /* Shared, manually controlled rails: no auto-advance or hidden card content. */
   .card-rail { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; padding:4px 0 16px; scrollbar-width:thin; scrollbar-color:var(--signal) var(--panel); }
   .card-rail > * { flex:0 0 calc((100% - 32px)/2.5); min-width:0; scroll-snap-align:start; }
@@ -2700,6 +2703,10 @@
     .intro-resume { font-size:.78rem; padding:8px; }
     .intro-actions .cue-icon { width:24px; height:24px; }
   }
+  /* Smallest phones. Must come after the block above: written before it, the
+     same properties were overridden there and this rule never applied, which
+     left the résumé button 10px from the edge at 320px. */
+  @media(max-width:360px) { .intro-actions .scroll-cue,.intro-actions .intro-resume { font-size:.72rem; padding:8px 6px; } .intro-actions { gap:6px; } }
 
   .skill-disclosure { margin:16px 0 28px; }
   .skill-disclosure ul { margin-top:0; margin-bottom:12px; }
@@ -2716,7 +2723,7 @@
   <div class="vload-wave" id="vloadWave" aria-hidden="true"></div>
   <p class="vload-fact" id="vloadFact" aria-live="polite" aria-atomic="true"></p>
   <p class="vload-name">Avinash Garudapalli<span>AI Product Manager</span></p>
-  <div class="vload-actions"><button type="button" id="loaderSkip">Skip intro →</button><a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing">Download résumé</a></div>
+  <div class="vload-actions"><button type="button" id="loaderSkip">Skip intro →</button><a target="_blank" rel="noopener noreferrer" href="#/resume" data-resume-link>Download résumé</a></div>
 </div>
 <script>
   /* =========================================================
@@ -2726,8 +2733,14 @@
      script defines. The main script marks itself ready through window.__vload
      and holds the monitor's typing until the loader has cleared. */
   (function () {
+    /* THE RÉSUMÉ LINK. This is the only place it is written: the main script,
+       the static links, the build's no-JS fallback and the QA scripts all
+       read it from here. It lives in this script because the loader's own
+       "Download résumé" must work before the rest of the page has arrived. */
+    var RESUME_URL = "https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing";
+
     var node = document.getElementById("vload");
-    var gate = window.__vload = { done: false, cbs: [], skipRequested: false };
+    var gate = window.__vload = { done: false, cbs: [], skipRequested: false, resume: RESUME_URL };
 
     function finish() {
       if (gate.done) return;
@@ -2749,12 +2762,13 @@
     }
     function openResume(event) {
       event.preventDefault();
-      window.open("https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing", "_blank", "noopener,noreferrer");
+      window.open(RESUME_URL, "_blank", "noopener,noreferrer");
       finish();
     }
     if (node) {
       var skip = node.querySelector("#loaderSkip");
       var resume = node.querySelector(".vload-actions a");
+      if (resume) resume.href = RESUME_URL;
       ["pointerdown", "click"].forEach(function (eventName) {
         if (skip) skip.addEventListener(eventName, requestSkip);
         if (resume && eventName === "click") resume.addEventListener(eventName, openResume);
@@ -3046,7 +3060,7 @@
       </svg>
     </span>
   </button>
-  <a class="intro-resume" href="https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing" aria-label="Download résumé">Download résumé →</a>
+  <a class="intro-resume" href="#/resume" data-resume-link aria-label="Download résumé">Download résumé →</a>
   </div>
 </div>
 
@@ -3149,8 +3163,8 @@ function bootPortfolio() {
     email: "avinashdev.garudapalli2027@mastersunion.org",
     phone: "+91 7303486776",
     linkedin: "https://www.linkedin.com/in/avinashdevg/",
-    resume: "https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing",
-    resumeView: "https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing",
+    // Defined once, in the loader script above; the on-site page is the fallback.
+    resume: (window.__vload && window.__vload.resume) || "#/resume",
     summary: "Associate Product Manager with 2+ years building 0-to-1 AI and SaaS products, including Voice AI and Generative AI solutions. Track record of measurable outcomes through product strategy, automation and data-driven execution, plus end-to-end business ownership as a founder."
   };
 
@@ -4369,7 +4383,7 @@ function bootPortfolio() {
               : mdLite(m.text)) + src +
           (m.error ? '<div class="msg-actions">' +
             (m.retry ? '<button type="button" data-chat-retry="' + esc(m.retry) + '"' + (chatState.busy ? ' disabled' : '') + '>Retry</button>' : '') +
-            '<a href="#/work">Browse work</a><a href="https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing">Download résumé</a><a href="#/contact">Contact</a></div>' : '') +
+            '<a href="#/work">Browse work</a><a href="' + esc(PROFILE.resume) + '">Download résumé</a><a href="#/contact">Contact</a></div>' : '') +
         '</div>' +
       '</div>';
     }).join("");
@@ -4672,7 +4686,11 @@ function bootPortfolio() {
       button.disabled = previous ? rail.scrollLeft < 2 : rail.scrollLeft >= rail.scrollWidth - rail.clientWidth - 2;
     });
   }
-  window.addEventListener("resize", updateRailButtons);
+  var railFrame = null;
+  window.addEventListener("resize", function () {
+    if (railFrame !== null) return;
+    railFrame = requestAnimationFrame(function () { railFrame = null; updateRailButtons(); });
+  });
   function bindRails() {
     var bound = {};
     Array.prototype.forEach.call(document.querySelectorAll("#view [data-rail]"), function (button) {
@@ -4798,7 +4816,7 @@ function bootPortfolio() {
           'Currently shipping, travelling and building in the open.</p>' +
         '<div class="hero-acts rv" style="--i:2">' +
           '<a class="hero-act primary" href="#/work">View selected work</a>' +
-          '<a class="hero-act" href="https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing">Download résumé</a>' +
+          '<a class="hero-act" href="' + esc(PROFILE.resume) + '">Download résumé</a>' +
           '<a class="hero-act" href="#/contact">Let’s talk</a>' +
           '<a class="hero-act quiet" href="#/experience">All experience</a>' +
         '</div>' +
@@ -6146,7 +6164,7 @@ function bootPortfolio() {
     var ctx = cv.getContext("2d", { alpha: true });
     if (!ctx) return;
 
-    var parts = [], dpr = 1, w = 0, h = 0;
+    var parts = [], dpr = 1, w = 0, h = 0, seededWidth = -1;
     var pointer = { x: -9999, y: -9999, tx: -9999, ty: -9999, active: false };
     var lastScroll = window.scrollY, scrollPush = 0;
     var tone = { v: 0 };   // 0 = mint on black, 1 = ink on mint
@@ -6165,6 +6183,8 @@ function bootPortfolio() {
       cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
+      if (parts.length && w === seededWidth) return;
+      seededWidth = w;
       var target = Math.round(Math.min(Math.max((w * h) / 20000, 30), 100));
       parts.length = 0;
       for (var i = 0; i < target; i++) {
@@ -6213,6 +6233,13 @@ function bootPortfolio() {
 
       ctx.clearRect(0, 0, w, h);
 
+      // Every mote shares one colour per frame; only its alpha differs. Setting
+      // the colour once and the alpha per mote draws the same pixels without
+      // building and parsing a new rgba() string for each of up to 100 motes.
+      var tv = tone.v;
+      ctx.fillStyle = "rgb(" + Math.round(127 + (4 - 127) * tv) + "," +
+        Math.round(207 + (21 - 207) * tv) + "," + Math.round(171 + (14 - 171) * tv) + ")";
+
       for (var i = 0; i < parts.length; i++) {
         var p = parts[i];
 
@@ -6243,15 +6270,12 @@ function bootPortfolio() {
         if (p.x < -12) p.x = w + 12; else if (p.x > w + 12) p.x = -12;
         if (p.y < -12) p.y = h + 12; else if (p.y > h + 12) p.y = -12;
 
-        var tv = tone.v;
-        var cr = Math.round(127 + (4 - 127) * tv);
-        var cg = Math.round(207 + (21 - 207) * tv);
-        var cb = Math.round(171 + (14 - 171) * tv);
+        ctx.globalAlpha = p.a * (0.55 + 0.45 * p.d);
         ctx.beginPath();
-        ctx.fillStyle = "rgba(" + cr + "," + cg + "," + cb + "," + (p.a * (0.55 + 0.45 * p.d)).toFixed(3) + ")";
         ctx.arc(p.x, p.y, p.r, 0, 6.2832);
         ctx.fill();
       }
+      ctx.globalAlpha = 1;
     }
 
     function track(ev) {
@@ -6282,16 +6306,25 @@ function bootPortfolio() {
      motes on a mint ground are invisible, and a hard swap would pop, so the
      colour is tweened. Sampled on scroll rather than per frame: this is a
      hit-test against every band, which is not frame work. */
+  var dustToneFrame = null;
+  var dustOver = null;
   function dustTone() {
-    if (!dust) return;
-    var mid = window.innerHeight / 2;
-    var over = false;
-    var bands = document.querySelectorAll(".band");
-    for (var i = 0; i < bands.length; i++) {
-      var r = bands[i].getBoundingClientRect();
-      if (r.top <= mid && r.bottom >= mid) { over = true; break; }
-    }
-    window.gsap.to(dust.tone, { v: over ? 1 : 0, duration: 0.45, ease: "power2.out", overwrite: true });
+    if (!dust || dustToneFrame !== null) return;
+    dustToneFrame = requestAnimationFrame(function () {
+      dustToneFrame = null;
+      var mid = window.innerHeight / 2;
+      var over = false;
+      var bands = document.querySelectorAll(".band");
+      for (var i = 0; i < bands.length; i++) {
+        var r = bands[i].getBoundingClientRect();
+        if (r.top <= mid && r.bottom >= mid) { over = true; break; }
+      }
+      // Scroll fires far more often than this answer changes; a new tween per
+      // event restarted the same 0.45s fade dozens of times a second.
+      if (over === dustOver) return;
+      dustOver = over;
+      window.gsap.to(dust.tone, { v: over ? 1 : 0, duration: 0.45, ease: "power2.out", overwrite: true });
+    });
   }
 
   /* Pinned horizontal scroll.
@@ -6801,6 +6834,7 @@ function bootPortfolio() {
   }).join("");
 
   renderMenu();
+  Array.prototype.forEach.call(document.querySelectorAll("a[data-resume-link]"), function (a) { a.href = PROFILE.resume; });
   el("navToggle").addEventListener("click", function () { menuOpen ? closeMenu() : openMenu(); });
   el("navClose").addEventListener("click", closeMenu);
   el("navScrim").addEventListener("click", closeMenu);
@@ -6821,7 +6855,9 @@ function bootPortfolio() {
   el("chatLog").addEventListener("click", function (e) {
     var retry = e.target.closest("[data-chat-retry]");
     if (retry) { chatAsk(retry.getAttribute("data-chat-retry"), true); return; }
-    if (e.target.closest('a[href^="#/"]')) chatClose();
+    // A link to a page (or any cited source) navigates underneath the dialog,
+    // so the dialog has to get out of the way.
+    if (e.target.closest('a[href^="#/"], .msg-src a')) chatClose();
   });
   el("chatForm").addEventListener("submit", function (e) {
     e.preventDefault();
@@ -6830,10 +6866,6 @@ function bootPortfolio() {
     if (!q.trim()) return;
     input.value = "";
     chatAsk(q);
-  });
-  // A source link navigates the page underneath, so the dialog has to get out of the way.
-  el("chatLog").addEventListener("click", function (e) {
-    if (e.target.closest(".msg-src a")) chatClose();
   });
 
   el("galClose").addEventListener("click", galClose);
@@ -6970,9 +7002,6 @@ function bootPortfolio() {
     else svg.setAttribute("viewBox", "0 0 1200 700");
     requestAnimationFrame(positionIntroActions);
   }
-
-  // Delegated so it survives every re-render.
-
 
   var resizeTimer = null;
   var sceneWidth = window.innerWidth;

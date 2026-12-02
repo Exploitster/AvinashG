@@ -1,9 +1,10 @@
-/* Run against the built site: QA_BASE_URL=http://127.0.0.1:8086/ node scripts/qa-portfolio-refinements.cjs */
-const { chromium } = require('playwright');
+/* Run against the built site: node scripts/qa-portfolio-refinements.cjs (serves docs/ itself; QA_BASE_URL overrides) */
+const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
+const { RESUME_URL } = require('./lib/site.cjs');
 const assert = require('node:assert/strict');
-const base = process.env.QA_BASE_URL || 'http://127.0.0.1:8086/';
 (async () => {
-  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || '/usr/bin/chromium' });
+  const { server, base } = await serveDocs();
+  const browser = await launchBrowser();
   try {
     for (const width of [320, 393, 600, 768, 1024, 1440]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
@@ -53,7 +54,7 @@ const base = process.env.QA_BASE_URL || 'http://127.0.0.1:8086/';
       const menuResume = page.locator('#menuResume');
       assert(await menuResume.isVisible());
       assert.equal(await menuResume.getAttribute('target'), '_blank');
-      assert.equal(await menuResume.getAttribute('href'), 'https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing');
+      assert.equal(await menuResume.getAttribute('href'), RESUME_URL);
       await page.locator('#navClose').click();
       const geometry = await page.locator('#outcomeRail').evaluate(rail => {
         const cards = [...rail.children].map(n => n.getBoundingClientRect());
@@ -241,5 +242,5 @@ const base = process.env.QA_BASE_URL || 'http://127.0.0.1:8086/';
     await links.close();
     console.log('PASS dynamic assistant citation and external product new-tab destinations');
 
-  } finally { await browser.close(); }
+  } finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

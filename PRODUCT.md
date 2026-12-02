@@ -65,7 +65,7 @@ Chat360?") can be asked instead of hunted for.
 - The index is built by rendering every route, so it cannot drift from what is
   actually published.
 - Quality is asserted mechanically, not by eye: an audit drives 13 viewports
-  across 14 routes and fails on horizontal overflow, a page that can actually
+  across 15 routes and fails on horizontal overflow, a page that can actually
   be dragged sideways, tap targets under 40px, type under 11.5px, content stuck
   mid-transition, rendered `undefined`, leaked CSS escape sequences, and text
   below WCAG AA contrast.

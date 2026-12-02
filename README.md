@@ -48,7 +48,7 @@ dashboard) and the index pipeline are documented in
 node scripts/build-site.mjs && node scripts/qa-responsive.cjs
 ```
 
-The audit drives 10 viewports across 14 routes and fails on horizontal
+The audit drives 13 viewports across 15 routes and fails on horizontal
 overflow, tap targets under 40px, type under 11.5px, content stuck
 mid-transition, rendered `undefined`, and leaked CSS escape sequences —
 the class of defect that survives a careful reading of the diff.
@@ -61,6 +61,7 @@ the class of defect that survives a careful reading of the diff.
 | `docs/` | generated output, served by Pages |
 | `scripts/build-site.mjs` | wraps the fragment into a standalone page |
 | `scripts/qa-responsive.cjs` | device-matrix audit |
+| `scripts/qa-*.cjs`, `scripts/lib/` | journey, motion and performance checks, and their shared helpers |
 | `rag/` | the assistant's Worker, index builder and docs |
 | `assets/` | source documents not published by the site |
 
