@@ -289,3 +289,20 @@ test('a generation taking over six seconds can finish within the overall deadlin
     });
   } finally { globalThis.setTimeout = originalTimer; }
 });
+
+test('the Gemini key is sent as a header and never appears in a request URL', async () => {
+  const { default: worker } = await loadWorker();
+  const seen = [];
+  await withFetch(async (url, init) => {
+    seen.push({ url: String(url), key: init.headers['x-goog-api-key'] });
+    return seen.length === 1 ? okEmbedding() : okAnswer();
+  }, async () => {
+    const response = await worker.fetch(request({ message: 'What did he own?' }, '192.0.2.250'), { GEMINI_API_KEY: 'secret-test-key' });
+    assert.equal(response.status, 200);
+  });
+  assert.equal(seen.length, 2);
+  for (const call of seen) {
+    assert.equal(call.key, 'secret-test-key');
+    assert(!call.url.includes('secret-test-key'), 'key leaked into ' + call.url);
+  }
+});

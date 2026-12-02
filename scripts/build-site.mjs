@@ -13,12 +13,16 @@ import { fileURLToPath } from "node:url";
 
 import { minify } from "terser";
 import CleanCSS from "clean-css";
+import { createRequire } from "node:module";
+
+const { resumeUrl } = createRequire(import.meta.url)("./lib/site.cjs");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
 const OUT = resolve(root, "docs/index.html");
 
 let body = readFileSync(SRC, "utf8");
+const RESUME_URL = resumeUrl(body);
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
@@ -109,7 +113,7 @@ ${body}
 <h1>Avinash Garudapalli - AI Product Manager</h1>
 <p>Enterprise Voice AI product work and end-to-end business ownership at Nosh House Cafe.</p>
 <p>Enable JavaScript to explore the interactive case studies. You can also read the résumé or contact me directly.</p>
-<a target="_blank" rel="noopener noreferrer" href="https://drive.google.com/file/d/1FetKoTI3R4i9ifAlpLTDsdYSYlU3Ortm/view?usp=sharing">Download résumé</a>
+<a target="_blank" rel="noopener noreferrer" href="${RESUME_URL}">Download résumé</a>
 <a href="mailto:avinashdev.garudapalli2027@mastersunion.org">Email Avinash</a>
 <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/avinashdevg/">LinkedIn</a>
 </main>

@@ -210,13 +210,20 @@ async function fetchWithRetry(url, init, attempts = 3, attemptTimeout = ATTEMPT_
   throw lastError;
 }
 
+/* The key travels in a header, never the query string: a URL ends up in
+   access logs, error traces and proxy records, a header does not. */
+const GEMINI_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
+function geminiHeaders(env) {
+  return { "Content-Type": "application/json", "x-goog-api-key": env.GEMINI_API_KEY };
+}
+
 async function embed(text, env, signal) {
   const data = await fetchWithRetry(
-    `https://generativelanguage.googleapis.com/v1beta/models/${env.EMBED_MODEL}:embedContent?key=${env.GEMINI_API_KEY}`,
+    `${GEMINI_BASE}/${env.EMBED_MODEL}:embedContent`,
     {
       method: "POST",
       signal,
-      headers: { "Content-Type": "application/json" },
+      headers: geminiHeaders(env),
       body: JSON.stringify({
         model: `models/${env.EMBED_MODEL}`,
         content: { parts: [{ text }] },
@@ -282,7 +289,15 @@ function rateLimit(request) {
   recent.push(now);
   hits.set(ip, recent);
 
-  if (hits.size > 5000) hits.clear(); // bound memory on a long-lived isolate
+  // Bound memory on a long-lived isolate. Dropping only expired entries keeps
+  // active visitors' windows intact; clearing everything reset the limit for
+  // whoever was mid-burst at that moment.
+  if (hits.size > 5000) {
+    for (const [key, times] of hits) {
+      if (now - times[times.length - 1] >= RATE_WINDOW_MS) hits.delete(key);
+    }
+    if (hits.size > 5000) hits.clear();
+  }
   return { ok: recent.length <= RATE_MAX };
 }
 
@@ -382,11 +397,11 @@ async function generate({ question, context, history, env, signal }) {
   });
 
   const data = await fetchWithRetry(
-    `https://generativelanguage.googleapis.com/v1beta/models/${env.CHAT_MODEL}:generateContent?key=${env.GEMINI_API_KEY}`,
+    `${GEMINI_BASE}/${env.CHAT_MODEL}:generateContent`,
     {
       method: "POST",
       signal,
-      headers: { "Content-Type": "application/json" },
+      headers: geminiHeaders(env),
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
         contents,
@@ -466,6 +481,20 @@ const TEST_PAGE = `<!doctype html>
     document.getElementById("status").textContent = "Could not reach /api/health.";
   });
 
+  // Model output is rendered as text: it is untrusted and must not become markup.
+  function show(text, isError, sources) {
+    var box = document.createElement("div");
+    box.className = "box" + (isError ? " err" : "");
+    box.textContent = text;
+    if (sources) {
+      var src = document.createElement("div");
+      src.className = "src";
+      src.textContent = "sources: " + sources;
+      box.appendChild(src);
+    }
+    out.replaceChildren(box);
+  }
+
   function ask(q) {
     if (!q.trim()) return;
     btn.disabled = true;
@@ -478,17 +507,13 @@ const TEST_PAGE = `<!doctype html>
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
         btn.disabled = false;
-        if (!res.ok || !res.d.answer) {
-          out.innerHTML = '<div class="box err">' + (res.d.error || "Request failed") + '</div>';
-          return;
-        }
+        if (!res.ok || !res.d.answer) { show(res.d.error || "Request failed", true); return; }
         var srcs = (res.d.sources || []).map(function (s) { return s.title; }).join("  \\u00b7  ");
-        out.innerHTML = '<div class="box">' + res.d.answer +
-          (srcs ? '<div class="src">sources: ' + srcs + '</div>' : '') + '</div>';
+        show(res.d.answer, false, srcs);
       })
       .catch(function (e) {
         btn.disabled = false;
-        out.innerHTML = '<div class="box err">' + e + '</div>';
+        show(String(e), true);
       });
   }
 

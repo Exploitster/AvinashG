@@ -15,11 +15,12 @@
 import { readFileSync, writeFileSync, mkdirSync, readdirSync, existsSync } from "node:fs";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { createServer } from "node:http";
-import { chromium } from "playwright";
+import { createRequire } from "node:module";
+
+// Same static server and browser launcher the QA scripts use.
+const { launchBrowser, serveDocs } = createRequire(import.meta.url)("../../scripts/lib/browser.cjs");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
-const DOCS = resolve(root, "docs");
 const SOURCES_DIR = resolve(root, "rag/sources");
 const OUT = resolve(root, "rag/worker/src/index-data.json");
 
@@ -54,31 +55,14 @@ const ROUTES = [
 const CHUNK_SIZE = 1100;
 const CHUNK_OVERLAP = 150;
 
-async function serveDocsStatic() {
-  return new Promise((resolvePort) => {
-    const server = createServer((req, res) => {
-      let file = req.url === "/" ? "/index.html" : req.url.split("?")[0];
-      try {
-        const buf = readFileSync(resolve(DOCS, "." + file));
-        res.writeHead(200, { "Content-Type": file.endsWith(".html") ? "text/html" : "application/octet-stream" });
-        res.end(buf);
-      } catch {
-        res.writeHead(200, { "Content-Type": "text/html" });
-        res.end(readFileSync(resolve(DOCS, "index.html")));
-      }
-    });
-    server.listen(0, () => resolvePort({ server, port: server.address().port }));
-  });
-}
-
 async function renderRoutes() {
-  const { server, port } = await serveDocsStatic();
-  const browser = await chromium.launch(process.env.CHROMIUM_EXECUTABLE_PATH ? { executablePath: process.env.CHROMIUM_EXECUTABLE_PATH } : {});
+  const { server, base } = await serveDocs();
+  const browser = await launchBrowser();
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   const pages = [];
 
   for (const r of ROUTES) {
-    await page.goto(`http://localhost:${port}/#${r.path}`, { waitUntil: "load" });
+    await page.goto(`${base}#${r.path}`, { waitUntil: "load" });
     await page.waitForFunction(
       () => (document.getElementById("view")?.innerText || "").trim().length > 40,
       null, { timeout: 5000 }
@@ -90,7 +74,7 @@ async function renderRoutes() {
   }
 
   await browser.close();
-  server.close();
+  if (server) server.close();
   return pages;
 }
 
@@ -125,10 +109,11 @@ function chunkPage(pageObj) {
 
 async function embed(text) {
   const res = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent?key=${API_KEY}`,
+    `https://generativelanguage.googleapis.com/v1beta/models/${EMBED_MODEL}:embedContent`,
     {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      // Header, not ?key=: the URL would otherwise carry the key into logs.
+      headers: { "Content-Type": "application/json", "x-goog-api-key": API_KEY },
       body: JSON.stringify({
         model: `models/${EMBED_MODEL}`,
         content: { parts: [{ text }] },
@@ -137,7 +122,7 @@ async function embed(text) {
       })
     }
   );
-  if (!res.ok) throw new Error(`embed failed: ${res.status} ${await res.text()}`);
+  if (!res.ok) { await res.body?.cancel(); throw new Error(`embed failed: HTTP ${res.status}`); }
   const data = await res.json();
   return l2norm(data.embedding.values);
 }
