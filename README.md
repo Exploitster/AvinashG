@@ -63,7 +63,7 @@ the class of defect that survives a careful reading of the diff.
 | `scripts/qa-responsive.cjs` | device-matrix audit |
 | `scripts/qa-*.cjs`, `scripts/lib/` | journey, motion and performance checks, and their shared helpers |
 | `rag/` | the assistant's Worker, index builder and docs |
-| `assets/` | source documents not published by the site |
+| `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
 Requires Node and `npm install` (Playwright only, for the audit and the
 index builder).
