@@ -236,6 +236,35 @@
     background-clip: text;
   }
 
+  /* A logo sits on its own white plate: most of these marks are drawn for a
+     light page, and a plate keeps them legible on both the dark field and
+     the mint band without recolouring anyone's brand. */
+  .hs-logo, .xp-logo, .cs-logo {
+    background: #fff;
+    border-radius: var(--md-r-xs, 8px);
+    overflow: hidden;
+  }
+  .hs-logo[hidden], .xp-logo[hidden], .cs-logo[hidden] { display: none; }
+  .is-dark { background: #000; }
+
+  /* experience card face: a plate sized off the card, logo contained in it */
+  .hs-logo { display: grid; place-items: center; width: 72%; aspect-ratio: 3.2 / 1; padding: 5% 7%; }
+  .hs-logo.is-mark { width: 46%; aspect-ratio: 1; padding: 4%; }
+  .hs-logo.is-dark { padding: 0; }
+  .hs-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .hs-logo + .hs-initial { display: none; }
+  .hs-logo[hidden] + .hs-initial { display: block; }
+
+  /* rows and case headers: fixed logo height, width follows the artwork */
+  .xp-logo, .cs-logo { display: flex; width: max-content; max-width: 100%; align-items: center; padding: 10px 14px; }
+  .xp-logo { margin-bottom: 14px; }
+  .cs-logo { margin-bottom: 16px; }
+  .xp-logo img, .cs-logo img { display: block; width: auto; max-width: 100%; height: 26px; object-fit: contain; }
+  .xp-logo.is-mark, .cs-logo.is-mark { padding: 5px; }
+  .xp-logo.is-mark img, .cs-logo.is-mark img { height: 38px; }
+  .xp-logo.is-dark, .cs-logo.is-dark { padding: 0; }
+  .xp-logo.is-dark img, .cs-logo.is-dark img { height: 46px; }
+
   .hs-tag {
     position: absolute;
     left: 10px; bottom: 10px;
@@ -1442,6 +1471,28 @@
     background: linear-gradient(to top, rgba(255, 255, 255,.94), rgba(255, 255, 255,0));
   }
   .plate-wide { aspect-ratio: 16 / 7; }
+
+  /* a photograph in a plate's frame: cropped to the frame, credit on its face */
+  .photo-plate { aspect-ratio: 16 / 9; background: var(--panel); }
+  .photo-plate.plate-wide { aspect-ratio: 16 / 7; }
+  .photo-plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .photo-credit {
+    position: absolute;
+    right: 6px; bottom: 6px;
+    max-width: calc(100% - 12px);
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: .75rem;
+    line-height: 1.45;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: #fff;
+    background: rgba(0, 0, 0, .66);
+  }
+  /* with a caption along the bottom, the credit moves to the top corner */
+  .photo-plate figcaption ~ .photo-credit, .photo-plate .photo-credit:has(+ figcaption) { bottom: auto; top: 6px; }
+  .photo-plate figcaption { color: #1C1D1B; }
   .plate-tall { aspect-ratio: 3 / 4; }
 
   /* the drawn artwork drifts against its frame as the section scrolls */
@@ -1487,7 +1538,8 @@
     height: 100%;
     object-fit: contain;
     padding: 4px;
-    background: var(--ground-2);
+    /* product logos are drawn for a white page (BlankStore's is black ink) */
+    background: #fff;
   }
   .mark-word {
     position: absolute;
@@ -2664,6 +2716,13 @@
   .business-skills li { padding: 8px 12px; background: var(--panel-2); border-radius: 8px; }
   .recent-depiction { padding: 36px; background: var(--panel); color: var(--signal); }
   .recent-depiction svg { width: 72px; height: 72px; }
+  .logo-panel { display: grid; place-items: center; min-height: 220px; }
+  /* in a Lately card the logo takes the icon's place and size */
+  .rec .logo-panel { display: block; min-height: 0; }
+  .rec .logo-panel .hs-logo { display: inline-block; width: auto; aspect-ratio: auto; padding: 8px; }
+  .rec .logo-panel .hs-logo img { width: auto; height: 56px; }
+  .rec .logo-panel .hs-logo.is-word { padding: 12px 16px; }
+  .rec .logo-panel .hs-logo.is-word img { height: 48px; }
   article.rec { cursor: default; }
   @media (max-width: 780px) { .bento, .skill-icons { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 480px) { .bento, .skill-icons { grid-template-columns: 1fr; } .intro-actions { max-width: calc(100% - 32px); } }
@@ -3792,6 +3851,7 @@ function bootPortfolio() {
       id: "tragenie",
       name: "Tragenie",
       url: "https://tragenie.lovable.app",
+      logo: "images/logos/tragenie.webp",
       kind: "Travel product",
       blurb: "Travel discovery that pulls trustworthy signal out of Instagram, Reddit and Google Reviews.",
       related: "#/lab"
@@ -3800,6 +3860,7 @@ function bootPortfolio() {
       id: "noshhouse",
       name: "Nosh House",
       url: "https://noshhouse.lovable.app",
+      logo: "images/logos/nosh-house.webp",
       kind: "Cafe I own",
       blurb: "The digital front of the cafe: menu, QR ordering and the loyalty loop behind it.",
       related: "#/work/nosh-house"
@@ -3808,6 +3869,7 @@ function bootPortfolio() {
       id: "blankstore",
       name: "BlankStore",
       url: "https://blankstore.lovable.app",
+      logo: "images/logos/blankstore.webp",
       kind: "Dropshipping brand",
       blurb: "A dropshipping storefront built end to end: brand, catalogue, checkout and fulfilment.",
       related: null
@@ -3819,11 +3881,42 @@ function bootPortfolio() {
     return null;
   }
 
-  /* A brand chip: the real favicon when it loads, a wordmark when it does not. */
+  /* Official logos, taken from each organisation's own site and stored with
+     the page so nothing depends on a third-party host at view time. "word" is
+     the full wordmark, "mark" the square symbol; w/h are the file's pixels so
+     the browser can reserve the box before it decodes. "dark" marks a logo
+     that ships on its own black field. Events Fusion and College Fest have no
+     confirmed logo, so they keep the initial rather than a guessed one. */
+  var LOGOS = {
+    "Chat360": { word: "images/logos/chat360.webp", ww: 620, wh: 160 },
+    "Cordelia Cruises": { word: "images/logos/cordelia.webp", ww: 576, wh: 160 },
+    "Nosh House Cafe": { mark: "images/logos/nosh-house.webp" },
+    "Yapita Health": { word: "images/logos/yapita-health.webp", ww: 647, wh: 112 },
+    "AIESEC": { mark: "images/logos/aiesec.webp" },
+    "Masters' Union": { word: "images/logos/masters-union.webp", ww: 503, wh: 160, dark: true },
+    // the live products, by their SITES name
+    "Tragenie": { mark: "images/logos/tragenie.webp" },
+    "BlankStore": { word: "images/logos/blankstore.webp", ww: 256, wh: 123 }
+  };
+
+  /* The widest form of an org's logo that exists, as an <img>. A failed load
+     hides its frame (the onerror sets [hidden]), so the text beside it is
+     all that remains - never a broken-image glyph. */
+  function orgLogo(org, cls) {
+    var l = LOGOS[org];
+    if (!l) return "";
+    var src = l.word || l.mark;
+    var w = l.word ? l.ww : 128, h = l.word ? l.wh : 128;
+    return '<span class="' + cls + (l.word ? " is-word" : " is-mark") + (l.dark ? " is-dark" : "") + '" aria-hidden="true">' +
+      '<img src="' + src + '" alt="" width="' + w + '" height="' + h + '" loading="lazy" decoding="async" ' +
+      'onerror="this.parentNode.hidden=true"></span>';
+  }
+
+  /* A brand chip: the product's own logo when it loads, its initial when it does not. */
   function brandMark(site, size) {
     var px = size || 34;
     return '<span class="mark-chip" style="--chip:' + px + 'px">' +
-      '<img src="' + site.url + '/favicon.ico" alt="" loading="lazy" ' +
+      '<img src="' + (site.logo || site.url + "/favicon.ico") + '" alt="" width="128" height="128" loading="lazy" decoding="async" ' +
       'onerror="this.remove()">' +
       '<span class="mark-word">' + esc(site.name.slice(0, 1)) + '</span>' +
       '</span>';
@@ -4627,6 +4720,45 @@ function bootPortfolio() {
 
   function iconPanel(kind) { return '<div class="recent-depiction">' + depictionIcon(kind) + '</div>'; }
 
+  /* Photographs of the real places, where a card is about a place. These are
+     freely licensed pictures from Wikimedia Commons, not Avinash's own, so
+     each one carries its author and licence on its face as the licence asks,
+     and the alt text says what the picture shows rather than implying it was
+     taken on the trip. Cards about ideas, products or awards keep the icon. */
+  var PHOTOS = {
+    kasol: {
+      file: "kasol-parvati-valley",
+      alt: "The Parvati river running through the valley at Kasol, Himachal Pradesh",
+      credit: "Alok Kumar", license: "CC BY-SA 4.0"
+    },
+    himalaya: {
+      file: "himalaya-trek",
+      alt: "A trail on the Hampta Pass trek in the Himalayas, Himachal Pradesh",
+      credit: "Photos Worldwide", license: "CC0"
+    },
+    udaipur: {
+      file: "udaipur-lake-pichola",
+      alt: "The City Palace on Lake Pichola, Udaipur",
+      credit: "Jakub Hałun", license: "CC BY-SA 4.0"
+    }
+  };
+
+  /* Every photo exists at 640 and 1280 px wide (16:9). Cards take the small
+     one; only a full-width plate asks for the large one. */
+  function photoPlate(key, caption, cls) {
+    var ph = PHOTOS[key];
+    var base = "images/places/" + ph.file;
+    var wide = /plate-wide/.test(cls || "");
+    return '<figure class="plate photo-plate ' + (cls || "") + '">' +
+      '<img src="' + base + '-640.webp" srcset="' + base + '-640.webp 640w, ' + base + '.webp 1280w" ' +
+      'sizes="' + (wide ? "(min-width: 1200px) 1100px, 100vw" : "(min-width: 760px) 42vw, 100vw") + '" ' +
+      'alt="' + esc(ph.alt) + '" width="640" height="360" loading="lazy" decoding="async">' +
+      '<span class="photo-credit" title="Photo by ' + esc(ph.credit) + ', via Wikimedia Commons (' + esc(ph.license) + ')">' +
+        'Photo: ' + esc(ph.credit) + ' \u00b7 ' + esc(ph.license) + '</span>' +
+      (caption ? '<figcaption>' + esc(caption) + '</figcaption>' : "") +
+      '</figure>';
+  }
+
   function bentoCells() {
     var icons = ["voice", "growth", "clock", "support", "cost", "channels"];
     var outcomes = IMPACT.map(function (m, i) {
@@ -4776,7 +4908,9 @@ function bootPortfolio() {
 
       var st = r.site ? siteById(r.site) : null;
       return '<article class="rec rv" style="--i:' + i + '">' +
-        '<div class="recent-depiction">' + depictionIcon(r.id === 'kasol' ? 'mountain' : r.id === 'travel-ai' ? 'map' : r.id === 'blankstore' ? 'store' : 'workflow') + '</div>' +
+        (r.id === 'kasol' ? photoPlate('kasol') :
+          st && LOGOS[st.name] ? '<div class="recent-depiction logo-panel">' + orgLogo(st.name, "hs-logo") + '</div>' :
+          '<div class="recent-depiction">' + depictionIcon('workflow') + '</div>') +
         '<div class="rec-body">' +
           '<span class="rec-kind">' + (st ? brandMark(st, 20) + " " : "") + esc(r.kind) + '</span>' +
           '<h3>' + esc(r.title) + '</h3>' +
@@ -4947,6 +5081,7 @@ function bootPortfolio() {
     return '' +
       '<nav class="breadcrumbs" aria-label="Breadcrumb"><a href="#/work">Work</a><span aria-hidden="true">/</span><span>' + esc(w.org) + '</span></nav>' +
       '<div class="cs-head">' +
+        orgLogo(w.org, "cs-logo rv instant") +
         '<div class="cs-org rv instant">' + esc(w.org) + ' / ' + esc(w.context) + '</div>' +
         '<h1 class="rv instant">' + esc(w.title) + '</h1>' +
         '<dl class="spec rv" style="--i:1">' +
@@ -5273,9 +5408,9 @@ function bootPortfolio() {
             '<h3>Solo travel</h3>' +
             '<p>Travelling alone removes the option of deferring to someone else.</p>' +
           '</div>' +
-          iconPanel("map") +
+          photoPlate("udaipur", null, "rv") +
         '</div>' +
-        '<div style="margin-top:28px">' + plate("horizon", "The 14,000-ft Himalayan trek - four days, 20–25 kg carried", "plate-wide rv") + '</div>' +
+        '<div style="margin-top:28px">' + photoPlate("himalaya", "The 14,000-ft Himalayan trek - four days, 20–25 kg carried", "plate-wide rv") + '</div>' +
       '</section>' +
 
       '<section data-scene>' +
@@ -5303,7 +5438,7 @@ function bootPortfolio() {
       { k: "contour", t: "Tug of war and the 400m", p: "First place in one and third in the other, on the same day. Two very different kinds of effort.", w: "Same afternoon" }
     ].map(function (c, i) {
       return '<div class="beyond-card rv" style="--i:' + i + '">' +
-        iconPanel(["mountain", "map", "calculator", "award"][i]) +
+        (i < 2 ? photoPlate(["himalaya", "udaipur"][i]) : iconPanel(["calculator", "award"][i - 2])) +
         '<div class="beyond-body"><h3>' + esc(c.t) + '</h3><p>' + esc(c.p) + '</p>' +
         '<span class="beyond-when">' + esc(c.w) + '</span></div></div>';
     }).join("");
@@ -5345,7 +5480,7 @@ function bootPortfolio() {
      the reference's dithered register instead of a fabricated mockup. */
   function plateMark(org) {
     var ch = (org || "?").trim().charAt(0).toUpperCase();
-    return '<span class="hs-initial" aria-hidden="true">' + esc(ch) + '</span>';
+    return orgLogo(org, "hs-logo") + '<span class="hs-initial" aria-hidden="true">' + esc(ch) + '</span>';
   }
 
   function viewExperience() {
@@ -5360,7 +5495,7 @@ function bootPortfolio() {
       return '<div class="xp-row rv">' +
         '<div class="xp-when">' + esc(w.when) + '<br>' + esc(w.where) + '</div>' +
         '<div>' +
-          '<div class="xp-org">' + esc(w.org) + '</div>' +
+          orgLogo(w.org, "xp-logo") + '<div class="xp-org">' + esc(w.org) + '</div>' +
           '<div class="xp-role">' + esc(w.role) + '</div>' +
           '<p class="xp-sum">' + esc(w.line) + '</p>' +
           '<ul class="xp-points">' + points + '</ul>' +
@@ -5373,7 +5508,7 @@ function bootPortfolio() {
     var early = JOURNEY[0].entries.slice().reverse().map(function (e) {
       return '<div class="xp-row rv">' +
         '<div class="xp-when">' + esc(e.meta) + '</div>' +
-        '<div><div class="xp-org">' + esc(e.org) + '</div>' +
+        '<div>' + orgLogo(e.org, "xp-logo") + '<div class="xp-org">' + esc(e.org) + '</div>' +
         '<div class="xp-role">' + esc(e.role) + '</div>' +
         '<ul class="xp-points">' + e.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join("") + '</ul>' +
         '</div></div>';
@@ -5417,7 +5552,7 @@ function bootPortfolio() {
           '<p>Post Graduate Programme in Technology and Business Management at Masters&rsquo; ' +
           'Union, building toward agentic AI product work.</p>' +
           '<a class="xp-link" href="#/lab">See what I am building on my own</a></div>' +
-          iconPanel("workflow") +
+          '<div class="recent-depiction logo-panel">' + orgLogo("Masters' Union", "hs-logo") + '</div>' +
         '</div>' +
       '</section>';
   }

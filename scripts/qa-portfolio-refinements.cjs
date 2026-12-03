@@ -93,8 +93,15 @@ const assert = require('node:assert/strict');
       await page.waitForFunction(() => document.querySelector('[data-rail="recentRail"][data-direction="1"]').disabled);
       await page.locator('#recentRail').evaluate(n => { n.scrollLeft = 0; });
       await page.waitForFunction(() => document.querySelector('[data-rail="recentRail"][data-direction="-1"]').disabled);
-      const icons = await page.locator('#recentRail .recent-depiction svg').evaluateAll(nodes => nodes.map(n => n.innerHTML));
-      assert.equal(new Set(icons).size, 4, 'recent cards use distinct relevant icons');
+      // Each card leads with its own picture: a place photo, a product logo,
+      // or an icon where there is neither. Four cards, four different visuals.
+      const visuals = await page.locator('#recentRail .rec').evaluateAll(cards => cards.map(c => {
+        const img = c.querySelector('.photo-plate img, .logo-panel img');
+        const svg = c.querySelector('.recent-depiction svg');
+        return img ? img.getAttribute('src') : svg ? svg.innerHTML : '';
+      }));
+      assert.equal(visuals.filter(Boolean).length, 4, 'every recent card has a visual');
+      assert.equal(new Set(visuals).size, 4, 'recent cards use distinct relevant visuals');
       await page.locator('[data-rail="recentRail"][data-direction="1"]').scrollIntoViewIfNeeded();
       await page.locator('[data-rail="recentRail"][data-direction="1"]').click();
       await page.waitForFunction(() => document.querySelector('#recentRail').scrollLeft > 0);

@@ -7,7 +7,7 @@
  * viewport meta in particular has to be added here or the site renders at a
  * 980px fallback width on phones.
  */
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -26,6 +26,19 @@ const RESUME_URL = resumeUrl(body);
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
+}
+/* Organisation logos and place photographs: every file in these folders is
+   published, so adding one needs no edit here. Stale copies are cleared first
+   so a file deleted from assets/ does not live on in docs/. */
+for (const dir of ["logos", "places"]) {
+  const from = resolve(root, "assets/images", dir);
+  const to = resolve(root, "docs/images", dir);
+  rmSync(to, { recursive: true, force: true });
+  if (!existsSync(from)) continue;
+  mkdirSync(to, { recursive: true });
+  for (const name of readdirSync(from)) {
+    if (/\.(webp|svg|png|jpe?g)$/i.test(name)) copyFileSync(resolve(from, name), resolve(to, name));
+  }
 }
 
 /* GSAP is vendored rather than fetched.
@@ -131,7 +144,9 @@ page = page.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => {
 const inlineScripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 for (const match of inlineScripts) {
   const result = await minify(match[1], { format: { inline_script: true, comments: false } });
-  page = page.replace(match[0], "<script>" + result.code + "</script>");
+  // A function, not a string: a replacement string treats $' $` $& as
+  // patterns, and minified code can contain them (null===$'...' did once).
+  page = page.replace(match[0], () => "<script>" + result.code + "</script>");
 }
 mkdirSync(dirname(OUT), { recursive: true });
 writeFileSync(OUT, page);

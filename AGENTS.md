@@ -34,7 +34,7 @@ at a 980px fallback width.
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `rag/` | the assistant's backend — see `rag/README.md` |
-| `assets/` | source documents not published by the site |
+| `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
 ## Before calling a change done
 
