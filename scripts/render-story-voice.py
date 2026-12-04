@@ -1,0 +1,79 @@
+"""Render story mode's narration with Kokoro, an open-source neural voice
+(Apache 2.0), entirely on this machine: no paid service, no API key.
+
+Setup, once:
+    python3 -m venv .tts && .tts/bin/pip install kokoro-onnx soundfile
+    mkdir -p .tts/model && cd .tts/model
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx
+    curl -LO https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin
+
+Render (needs ffmpeg):
+    node -e '<see AGENTS.md>' > story.json        # the STORY lines, as JSON
+    .tts/bin/python scripts/render-story-voice.py story.json .tts/model assets/images/story am_michael
+
+Then paste the printed STORY_AUDIO_MS line into design/avinash-console.html
+so the progress bar matches the recordings. Voices to try: am_michael
+(current), bm_george, af_heart.
+
+Each line is spoken beat by beat (sentence, or up to a held "…"), at a pace
+set by the line's mood, and the beats are joined with measured silences so
+the pauses land where the script puts them. One mp3 per line:
+<chapter id>-<line number>.mp3
+"""
+import json, re, subprocess, sys, os
+import numpy as np
+from kokoro_onnx import Kokoro
+
+story_json, model_dir, out_dir, voice = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+only = sys.argv[5] if len(sys.argv) > 5 else None
+os.makedirs(out_dir, exist_ok=True)
+k = Kokoro(os.path.join(model_dir, "kokoro-v1.0.onnx"), os.path.join(model_dir, "voices-v1.0.bin"))
+
+MOOD = {"": 0.96, "hush": 0.86, "punch": 0.9, "lift": 1.02, "warm": 0.92}
+GAIN = {"hush": 0.82}
+
+def beats(text):
+    parts = re.findall(r"[^.?!…]+(?:[.?!…]+[\"'’”)]*|$)", text)
+    out = []
+    for i, p in enumerate(parts):
+        t = p.strip()
+        if not t:
+            continue
+        words = len(t.split())
+        held, asks = t.endswith("…"), t.rstrip("\"'’”)").endswith("?")
+        last = i == len(parts) - 1
+        pause = 0.28
+        if words <= 4: pause = 0.46
+        if held: pause = 0.72
+        if asks: pause = 0.56
+        out.append((t.replace("…", "..."), 0 if last else pause, words <= 4))
+    return out
+
+for ch in json.load(open(story_json)):
+    for n, line in enumerate(ch["lines"], 1):
+        name = f'{ch["id"]}-{n}'
+        if only and not name.startswith(only):
+            continue
+        speed = MOOD.get(line["m"], 0.96)
+        chunks, sr = [], 24000
+        for text, pause, short in beats(line["t"]):
+            audio, sr = k.create(text, voice=voice, speed=max(0.7, speed - (0.05 if short else 0)), lang="en-us")
+            chunks.append(audio)
+            if pause:
+                chunks.append(np.zeros(int(sr * pause), dtype=np.float32))
+        a = np.concatenate(chunks) * GAIN.get(line["m"], 1.0)
+        a = np.concatenate([np.zeros(int(sr * 0.08), dtype=np.float32), a, np.zeros(int(sr * 0.12), dtype=np.float32)])
+        raw = (np.clip(a, -1, 1) * 32767).astype("<i2").tobytes()
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "s16le", "-ar", str(sr), "-ac", "1", "-i", "-",
+                        "-af", "loudnorm=I=-18:TP=-2:LRA=9", "-ar", "24000", "-c:a", "libmp3lame", "-b:a", "48k",
+                        os.path.join(out_dir, name + ".mp3")], input=raw, check=True)
+        print(name, f"{len(a)/sr:.1f}s", flush=True)
+
+if not only:
+    ms = {}
+    for f in sorted(os.listdir(out_dir)):
+        if f.endswith(".mp3"):
+            d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
+                                os.path.join(out_dir, f)], capture_output=True, text=True).stdout
+            ms[f[:-4]] = int(float(d) * 1000)
+    print("var STORY_AUDIO_MS = " + json.dumps(ms, separators=(",", ":")) + ";")

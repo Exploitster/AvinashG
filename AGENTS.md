@@ -33,6 +33,7 @@ at a 980px fallback width.
 | `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports x 15 routes |
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
+| `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Kokoro) |
 | `rag/` | the assistant's backend — see `rag/README.md` |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
@@ -76,3 +77,17 @@ Whenever creating or updating a PR:
 - Include both the clickable preview URL and PR URL in the final response.
 - Never substitute the Vercel dashboard URL for the website preview.
 - If deployment fails, investigate and fix it before reporting completion.
+
+## Story mode
+
+"Hear my story" in the header opens a narrated player (`STORY` in the source).
+The pictures are scenes drawn in code on a canvas (`SCENES`), not video
+files. The narration is recorded per line in `assets/images/story/`
+(`<chapter>-<line>.mp3`), rendered locally by
+`scripts/render-story-voice.py`; the browser's own voice reads any line
+whose file is missing. After changing a line in `STORY`, re-render it and
+update `STORY_AUDIO_MS`. Export the lines for the renderer with:
+
+```
+node -e 'const s=require("fs").readFileSync("design/avinash-console.html","utf8");const S=eval(s.match(/var STORY = (\[[\s\S]*?\n\s*\]);/)[1]);console.log(JSON.stringify(S.map(c=>({id:c.id,lines:c.lines.map(l=>typeof l=="string"?{t:l,m:""}:{t:l.t,m:l.m||""})}))))' > story.json
+```

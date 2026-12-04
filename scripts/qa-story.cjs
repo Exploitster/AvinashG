@@ -88,6 +88,8 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
         }
       } });
     });
+    // with the recordings unavailable, the player falls back to speech
+    await page.route("**/*.mp3", r => r.abort());
     await page.goto(base + "#/experience");
     await page.waitForTimeout(600);
     await page.getByText("Skip intro").click().catch(() => {});
@@ -102,6 +104,36 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
     assert.ok(said.every(s => !/…/.test(s.t)), "held beats are not read out as punctuation");
     await page.close();
     console.log(`PASS narrated delivery: ${said.length} beats, voice "${said[0].v}"`);
+
+    // Recorded narration: lines play from images/story in order, the
+    // captions follow them, and every chapter draws a moving scene.
+    const rec = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const played = [];
+    rec.on("request", r => { if (r.url().endsWith(".mp3")) played.push(r.url().split("/").pop()); });
+    await rec.goto(base + "#/experience");
+    await rec.waitForTimeout(600);
+    await rec.getByText("Skip intro").click().catch(() => {});
+    await rec.waitForTimeout(900);
+    await rec.locator("#storyLaunch").click();
+    await rec.waitForFunction(() => /The air is thin/.test(document.getElementById("storyCaption").innerText), null, { timeout: 15000 });
+    assert.deepEqual(played.slice(0, 2), ["open-1.mp3", "open-2.mp3"], "recordings play line by line");
+    assert.match(await rec.locator("#storyMinutes").innerText(), /About [5-9] min/, "running time comes from the recordings");
+    for (let i = 0; i < 13; i++) {
+      await rec.evaluate(n => document.querySelectorAll("#storyScript [data-jump]")[n].click(), i);
+      await rec.waitForTimeout(450);
+      const ink = await rec.evaluate(() => {
+        const cv = document.querySelector("#storyStage .sf-canvas");
+        if (!cv) return -1;
+        const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
+        const seen = new Set();
+        for (let k = 0; k < d.length; k += 4 * 97) seen.add((d[k] >> 4) + "," + (d[k + 1] >> 4) + "," + (d[k + 2] >> 4));
+        return seen.size;
+      });
+      assert.ok(ink > 12, `chapter ${i + 1} draws a scene (${ink} tones)`);
+    }
+    await rec.keyboard.press("Escape");
+    await rec.close();
+    console.log(`PASS recorded narration and scenes for all 13 chapters`);
   } finally {
     await browser.close();
     if (server) server.close();
