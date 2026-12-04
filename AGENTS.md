@@ -78,11 +78,30 @@ Whenever creating or updating a PR:
 - Never substitute the Vercel dashboard URL for the website preview.
 - If deployment fails, investigate and fix it before reporting completion.
 
+## Footer ride (ratings)
+
+The homepage footer has a rev-to-rate motorbike (`rideMarkup` and `rideFrame`
+in the source). Ratings are POSTed as `text/plain` JSON to the assistant
+Worker's `/api/feedback` route (`rag/worker/src/worker.js`). That route keeps
+them in the `portfolio-feedback` KV namespace, which the deploy workflow
+creates and binds (`rag/scripts/ensure-feedback-store.mjs`).
+
+The owner reads ratings in either of two places:
+- Cloudflare → Storage → KV.
+- `GET /api/feedback?key=<FEEDBACK_ADMIN_KEY>`, once that repository secret
+  is set.
+
+When nothing is stored yet, the site keeps unsent ratings in localStorage and
+retries them.
+
 ## Story mode
 
 "Hear my story" in the header opens a narrated player (`STORY` in the source).
 The pictures are scenes drawn in code on a canvas (`SCENES`), not video
-files. The narration is recorded per line in `assets/images/story/`
+files. Each chapter also has an infographic card (`storyGraphic`), styled
+in the film's own journal look rather than the site's. The script is first
+person and never says "Avinash". The narrator is Kokoro's Indian male voice
+`hm_omega`. The narration is recorded per line in `assets/images/story/`
 (`<chapter>-<line>.mp3`), rendered locally by
 `scripts/render-story-voice.py`; the browser's own voice reads any line
 whose file is missing. After changing a line in `STORY`, re-render it and

@@ -62,8 +62,6 @@ const VENDOR = [
    "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"],
   ["gsap/dist/ScrollTrigger.min.js", "ScrollTrigger.min.js",
    "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"],
-  ["lenis/dist/lenis.min.js", "lenis.min.js",
-   "https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.min.js"],
 ];
 const vendorDir = resolve(root, "docs/vendor");
 mkdirSync(vendorDir, { recursive: true });

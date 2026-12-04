@@ -9,11 +9,13 @@ Setup, once:
 
 Render (needs ffmpeg):
     node -e '<see AGENTS.md>' > story.json        # the STORY lines, as JSON
-    .tts/bin/python scripts/render-story-voice.py story.json .tts/model assets/images/story am_michael
+    .tts/bin/python scripts/render-story-voice.py story.json .tts/model assets/images/story hm_omega
 
 Then paste the printed STORY_AUDIO_MS line into design/avinash-console.html
-so the progress bar matches the recordings. Voices to try: am_michael
-(current), bm_george, af_heart.
+so the progress bar matches the recordings. The narrator is hm_omega, an
+Indian male voice, reading English with British-style (non-rhotic) phonemes,
+which sit closest to Indian English; hm_psi is the other Indian male voice.
+Set STORY_LANG=en-us to change the phoneme set.
 
 Each line is spoken beat by beat (sentence, or up to a held "…"), at a pace
 set by the line's mood, and the beats are joined with measured silences so
@@ -29,7 +31,9 @@ only = sys.argv[5] if len(sys.argv) > 5 else None
 os.makedirs(out_dir, exist_ok=True)
 k = Kokoro(os.path.join(model_dir, "kokoro-v1.0.onnx"), os.path.join(model_dir, "voices-v1.0.bin"))
 
-MOOD = {"": 0.96, "hush": 0.86, "punch": 0.9, "lift": 1.02, "warm": 0.92}
+# Conversational pace: a first-person story told, not read out.
+MOOD = {"": 1.1, "hush": 1.0, "punch": 1.04, "lift": 1.14, "warm": 1.05}
+LANG = os.environ.get("STORY_LANG", "en-gb")
 GAIN = {"hush": 0.82}
 
 def beats(text):
@@ -42,10 +46,10 @@ def beats(text):
         words = len(t.split())
         held, asks = t.endswith("…"), t.rstrip("\"'’”)").endswith("?")
         last = i == len(parts) - 1
-        pause = 0.28
-        if words <= 4: pause = 0.46
-        if held: pause = 0.72
-        if asks: pause = 0.56
+        pause = 0.2
+        if words <= 4: pause = 0.32
+        if held: pause = 0.5
+        if asks: pause = 0.4
         out.append((t.replace("…", "..."), 0 if last else pause, words <= 4))
     return out
 
@@ -54,10 +58,10 @@ for ch in json.load(open(story_json)):
         name = f'{ch["id"]}-{n}'
         if only and not name.startswith(only):
             continue
-        speed = MOOD.get(line["m"], 0.96)
+        speed = MOOD.get(line["m"], MOOD[""])
         chunks, sr = [], 24000
         for text, pause, short in beats(line["t"]):
-            audio, sr = k.create(text, voice=voice, speed=max(0.7, speed - (0.05 if short else 0)), lang="en-us")
+            audio, sr = k.create(text, voice=voice, speed=max(0.8, speed - (0.04 if short else 0)), lang=LANG)
             chunks.append(audio)
             if pause:
                 chunks.append(np.zeros(int(sr * pause), dtype=np.float32))
