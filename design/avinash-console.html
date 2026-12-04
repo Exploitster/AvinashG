@@ -3095,18 +3095,6 @@
   .sf-list .sf-stat b { font-size: clamp(.82rem, 1.6vw, 1rem); min-width: 6.5em; }
   .sf-stat span { font-size: clamp(.78rem, 1.5vw, .95rem); color: rgba(255, 255, 255, .86); }
   .fr-photo .sf-body { padding-bottom: 40px; }
-  .sf-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .sf-act {
-    display: inline-flex; align-items: center; min-height: 44px;
-    padding: 8px 18px;
-    font: inherit; font-size: .9rem; font-weight: 600;
-    color: #fff; text-decoration: none;
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .4);
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .sf-act-main { color: #04150E; background: var(--signal); border-color: var(--signal); }
 
   /* the film look: letterbox bars, a fine moving grain, and each chapter
      cutting in from black rather than sliding in like a slide */
@@ -3318,6 +3306,14 @@
   .ig-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
   .ig-chain li { padding: 4px 9px; background: var(--j-indigo); color: var(--j-paper); border-radius: 3px; opacity: 0; animation: igFade .5s ease forwards var(--d); }
   .ig-chain li:last-child { background: var(--j-verm); }
+  .ig-funnel { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 6px; }
+  .ig-fun { grid-column: 1 / -1; display: grid; justify-items: center; gap: 2px; }
+  .ig-fun i { display: block; height: 7px; border-radius: 2px; background: var(--j-mari); transform: scaleX(0); transform-origin: center; transition: transform .8s cubic-bezier(.16,1,.3,1); }
+  .ig-fun i:nth-child(1) { width: 100%; } .ig-fun i:nth-child(2) { width: 66%; transition-delay: .15s; } .ig-fun i:nth-child(3) { width: 34%; background: var(--j-indigo); transition-delay: .3s; }
+  .ig-funnel.on .ig-fun i { transform: scaleX(1); }
+  .ig-team { margin-top: 12px; }
+  .ig-team .ig-person { animation: igPop .45s cubic-bezier(.3,1.6,.5,1) forwards var(--d); }
+  @keyframes igPop { to { transform: scale(1); } }
   @media (max-width: 640px) {
     .ig { width: 60%; top: 52px; right: 10px; font-size: .62rem; padding: 8px; }
     .ig-alt-scale { height: 5.5em; }
@@ -3822,7 +3818,7 @@ function bootPortfolio() {
     { v: "50%", k: "Voice latency cut", d: "AI workflow optimization and noise suppression on the Chat360 Voice AI platform" },
     { v: "50%", k: "MRR growth", d: "Scaled monthly recurring revenue at Nosh House Cafe as founder" },
     { v: "9 mo", k: "To operational break-even", d: "Nosh House Cafe, from taking over the business" },
-    { v: "20%", k: "Support queries removed", d: "Voice AI deployed across Cordelia Cruises customer touchpoints" },
+    { v: "20%", k: "Support queries removed", d: "Voice AI across support and sales at Cordelia Cruises" },
     { v: "15%", k: "Operational cost cut", d: "Automating customer interactions with Voice AI at Cordelia Cruises" },
     { v: "5", k: "Channels shipped", d: "Voice, WhatsApp, SMS, Email and RCS on one omnichannel platform" }
   ];
@@ -3971,14 +3967,14 @@ function bootPortfolio() {
       context: "AI initiatives and platform revamps",
       when: "Nov 2023 - Jan 2025",
       where: "Mumbai",
-      title: "A first mobile app, a content backbone, and AI on the support line",
-      line: "0-to-1 mobile app, a centralized CMS, and Voice AI plus automated QA across customer touchpoints.",
-      overview: "Cordelia needed a modern digital layer: an app customers could book and travel with, a way to manage content across every channel without duplicating work, and AI to take load off support. I worked across all three from discovery through launch.",
-      myRole: "Led the 0-to-1 mobile app build; owned the CMS, Voice AI and automated QA initiatives.",
-      team: "Worked directly with engineering and design to ship the application.",
-      problem: "Customers had no dedicated mobile experience for a high-consideration purchase, content across digital channels was managed inconsistently, and support queries were eating disproportionate operational time.",
+      title: "A rebuilt app, a content backbone, and AI across support and sales",
+      line: "A ground-up revamp of the customer app, a centralized CMS, Voice AI across support and sales, and Convin Auto QA.",
+      overview: "Cordelia needed a modern digital layer: a customer app rebuilt around how guests actually book and travel, a way to manage content across every channel without duplicating work, and AI to take load off support and sharpen the sales funnel. Our team worked across all of it, from discovery through launch.",
+      myRole: "Led the app revamp from zero to one; owned the CMS, the Voice AI rollout across support and sales, and Convin Auto QA.",
+      team: "A team effort throughout: engineering and design built the app with me, the content team shaped the CMS, and the support and sales teams helped tune Voice AI and QA on live calls.",
+      problem: "The existing app did not carry customers through a high-consideration purchase, content across digital channels was managed inconsistently, support queries were eating disproportionate operational time, and sales spent hours on leads that were never going to book.",
       why: "A cruise booking spans months and many touchpoints. Customers need something reliable before and during the trip, and the business needed to serve that without scaling support headcount linearly.",
-      users: "Cruise customers booking, managing and travelling, plus the internal content and support teams behind them.",
+      users: "Cruise customers booking, managing and travelling, plus the internal content, support and sales teams behind them.",
       metrics: [
         { v: "20%", k: "Fewer support queries" },
         { v: "15%", k: "Lower operational cost" },
@@ -3987,13 +3983,13 @@ function bootPortfolio() {
       caps: ["technical-product", "ux", "ai-product", "business-growth"],
       inits: [
         {
-          name: "Mobile application",
-          sum: "Led 0-to-1 development of the company's first customer-facing app.",
+          name: "App revamp",
+          sum: "Rebuilt the customer app from zero to one, with new features and integrations.",
           tags: ["0→1", "UX"],
           detail: [
             "Discovery mapped the end-to-end journey from booking through the onboard experience.",
-            "Translated those insights into user flows and product requirements alongside engineering and design.",
-            "Shipped as a genuine 0-to-1 launch; nothing like it existed before."
+            "Translated those insights into new features, user flows and product requirements alongside engineering and design.",
+            "Connected the app to more of the systems behind a booking, so guests could do more in one place."
           ]
         },
         {
@@ -4007,27 +4003,28 @@ function bootPortfolio() {
           ]
         },
         {
-          name: "Voice AI on support",
-          sum: "Automated the routine half of customer contact, removing 20% of support queries.",
+          name: "Voice AI in support and sales",
+          sum: "Took routine calls off support and filtered leads for sales, removing 20% of support queries.",
           tags: ["AI", "Business impact"],
           detail: [
-            "Automated the common interactions that previously required a human agent.",
+            "In support, Voice AI handled the common interactions that previously required a human agent.",
+            "In sales, it filtered incoming leads, so the team spent its time on the people most likely to book.",
             "Cut operational costs by 15% by shifting routine contact to Voice AI."
           ]
         },
         {
-          name: "AI-powered auto QA",
-          sum: "Replaced a manual review bottleneck, improving turnaround by 20%.",
+          name: "Auto QA with Convin",
+          sum: "Replaced a manual call-review bottleneck with Convin Auto QA, improving turnaround by 20%.",
           tags: ["AI", "Process"],
           detail: [
-            "The existing QA process relied on manual review, which became the constraint as volume grew.",
-            "Automated the workflow with AI, cutting turnaround 20% without giving up quality."
+            "The existing QA process relied on manual review of calls, which became the constraint as volume grew.",
+            "Brought in Convin's Auto QA to score calls automatically, cutting turnaround 20% without giving up quality."
           ]
         }
       ],
       challenges: [
-        "Shipping a first-ever mobile app while simultaneously standing up the CMS that app depended on for content.",
-        "Introducing Voice AI into a live support workflow without degrading customer experience mid-transition."
+        "Revamping a live app while simultaneously standing up the CMS it depended on for content.",
+        "Introducing Voice AI into live support and sales workflows without degrading customer experience mid-transition."
       ],
       learnings: [
         "0-to-1 products are decided by the discovery work done before anyone designs a screen.",
@@ -4215,8 +4212,8 @@ function bootPortfolio() {
       link: "#/work/cordelia-cruises",
       entries: [
         { org: "Cordelia Cruises", role: "Product Analyst", meta: "Nov 2023 - Jan 2025 / Mumbai", points: [
-          "Led 0-to-1 development of a customer-facing mobile application",
-          "Built a centralized CMS and delivered Voice AI plus automated QA"
+          "Led a zero-to-one revamp of the customer mobile app",
+          "Built a centralized CMS, Voice AI across support and sales, and Convin Auto QA"
         ]}
       ]
     },
@@ -4246,8 +4243,8 @@ function bootPortfolio() {
       title: "Where this is going",
       when: "2026 - present",
       entries: [
-        { org: "Masters' Union", role: "Post Graduate Programme, Technology and Business Management", meta: "2026 - present / Gurugram", points: [
-          "Building toward agentic AI product management"
+        { org: "Masters' Union", role: "MBA, Technology and Business Management", meta: "2026 - present / Gurugram", points: [
+          "Studying technology and business management, side by side"
         ]}
       ]
     }
@@ -4297,7 +4294,7 @@ function bootPortfolio() {
   ];
 
   var EDUCATION = [
-    { t: "Masters' Union", s: "Post Graduate Programme in Technology and Business Management", m: "2026 - present / Gurugram" },
+    { t: "Masters' Union", s: "MBA, Technology and Business Management", m: "2026 - present / Gurugram" },
     { t: "MIT Art, Design and Technology University", s: "B.Tech, Computer Science", m: "2017 - 2022 / Pune" },
     { t: "Sri Chaitanya", s: "Telangana State Board, Class 12", m: "2015 - 2017 / Hyderabad" }
   ];
@@ -4403,16 +4400,16 @@ function bootPortfolio() {
     {
       slug: "cordelia-cruises",
       label: "Product Analyst \u00b7 Cordelia Cruises",
-      head: "A cruise line\u2019s first app, and AI on the support line",
+      head: "A cruise line\u2019s app, rebuilt, and AI across support and sales",
       figures: [
         { v: "-20%", k: "Support queries" },
         { v: "-15%", k: "Operational cost" }
       ],
       snapshot: [
-        "Led 0-to-1 development of the company's first customer-facing mobile app.",
+        "Led a zero-to-one revamp of the customer app, with new features and integrations.",
         "Built a centralized CMS so content is published once and distributed everywhere.",
-        "Voice AI across customer touchpoints removed a fifth of inbound support volume.",
-        "AI-powered auto QA cut review turnaround by 20% without giving up quality."
+        "Voice AI in support removed a fifth of inbound queries, and in sales it filtered leads before they reached the team.",
+        "Convin Auto QA cut call-review turnaround by 20% without giving up quality."
       ]
     },
     {
@@ -4810,7 +4807,7 @@ function bootPortfolio() {
   var CAP_ORDER = ["ai-product", "product-strategy", "technical-product", "ux", "analytics", "business-growth"];
 
   function projectLabel(w) {
-    var labels = { "chat360":"Chat360 - Voice AI", "cordelia-cruises":"Cordelia - Mobile app & CMS", "nosh-house":"Nosh House - Cafe operations", "yapita-health":"Yapita - Healthcare chatbot", "events-fusion":"Events Fusion - Enterprise decks" };
+    var labels = { "chat360":"Chat360 - Voice AI", "cordelia-cruises":"Cordelia - App revamp & CMS", "nosh-house":"Nosh House - Cafe operations", "yapita-health":"Yapita - Healthcare chatbot", "events-fusion":"Events Fusion - Enterprise decks" };
     return labels[w.slug] || w.org;
   }
   function buildMap() {
@@ -5087,7 +5084,7 @@ function bootPortfolio() {
   /* Length of each recorded line in ms, written when the narration is
      rendered (scripts/render-story-voice.py), so the progress bar and the
      running time match the recording rather than an estimate. */
-  var STORY_AUDIO_MS = {"aiesec-1":8208,"aiesec-2":8496,"aiesec-3":3768,"beyond-1":7392,"beyond-2":7488,"beyond-3":5640,"beyond-4":4728,"chat360-1":10560,"chat360-2":9600,"chat360-3":9024,"chat360-4":9648,"chat360-5":10272,"chat360-6":7080,"chat360-7":4368,"close-1":6168,"close-2":2808,"close-3":3984,"close-4":1848,"cordelia-1":6936,"cordelia-2":10176,"cordelia-3":7944,"cordelia-4":10968,"cordelia-5":5280,"cordelia-6":7824,"fest-1":11112,"fest-2":3840,"fest-3":4488,"fusion-1":6528,"fusion-2":7944,"fusion-3":3120,"nosh-1":5760,"nosh-2":6720,"nosh-3":8183,"nosh-4":10032,"nosh-5":3168,"nosh-6":6000,"now-1":9792,"now-2":9048,"now-3":11304,"open-1":2040,"open-2":8952,"open-3":9096,"pune-1":6840,"pune-2":3552,"turn-1":8352,"turn-2":7416,"turn-3":5400,"yapita-1":8064,"yapita-2":8976,"yapita-3":8400};
+  var STORY_AUDIO_MS = {"aiesec-1":7752,"aiesec-2":8016,"aiesec-3":3576,"beyond-1":7032,"beyond-2":7008,"beyond-3":5088,"beyond-4":4344,"chat360-1":9408,"chat360-2":8016,"chat360-3":8304,"chat360-4":8784,"chat360-5":9480,"chat360-6":6576,"chat360-7":4608,"chat360-8":4152,"close-1":5640,"close-2":2712,"close-3":5352,"close-4":2016,"cordelia-1":7608,"cordelia-2":12576,"cordelia-3":7416,"cordelia-4":9504,"cordelia-5":5592,"cordelia-6":6144,"cordelia-7":7440,"fest-1":11184,"fest-2":3552,"fest-3":5616,"fusion-1":6144,"fusion-2":8640,"fusion-3":2928,"nosh-1":5352,"nosh-2":6216,"nosh-3":9048,"nosh-4":9336,"nosh-5":2952,"nosh-6":5688,"now-1":8496,"now-2":5736,"now-3":10704,"open-1":1920,"open-2":8039,"open-3":7224,"pune-1":6504,"pune-2":3336,"turn-1":7896,"turn-2":6840,"turn-3":5112,"yapita-1":7680,"yapita-2":9264,"yapita-3":7968};
 
   /* Video plates. A chapter whose id is listed here plays
      images/story/<file>.mp4 (muted, looping) behind its frame, with
@@ -5107,8 +5104,8 @@ function bootPortfolio() {
       head: "In my own words", sub: "AI Product Manager",
       lines: [
         { t: "Fourteen thousand feet.", m: "hush" },
-        "The air is thin. Twenty-odd kilos on my back, four days of trail, and the only way through is up. I planned every step of it myself.",
-        { t: "That's how I like to work. Something heavy to carry, no map, and a call nobody else can make for me. Let me take you back to where it started.", m: "warm" }
+        "The air is thin. Twenty-odd kilos on my back, four days of trail, and the only way through is up. I planned it out, step by step.",
+        { t: "That's how I like to work. Something heavy to carry, and a plan for every step. Let me take you back to where it started.", m: "warm" }
       ]
     },
     {
@@ -5124,9 +5121,9 @@ function bootPortfolio() {
       head: "College Fest", sub: "Sponsorship Head",
       stats: [{ v: "7–8", k: "Sponsors secured" }, { v: "20", k: "Stalls onboarded" }],
       lines: [
-        "My first real test was our university's first engineering fest. No precedent, no budget, no authority. Just me, walking into rooms where nobody owed me anything.",
-        { t: "I came out with seven, then eight sponsors, and twenty stalls.", m: "lift", s: [0, 1] },
-        { t: "Lesson one: people don't back your title. They back what you're building.", m: "warm" }
+        "My first real test was our university's first engineering fest. No precedent, no budget, no authority. Just a small team of us, walking into rooms where nobody owed us anything.",
+        { t: "We came out with seven, then eight sponsors, and twenty stalls.", m: "lift", s: [0, 1] },
+        { t: "Lesson one: people don't back your title. They back what you're building, and who you're building it with.", m: "warm" }
       ]
     },
     {
@@ -5134,7 +5131,7 @@ function bootPortfolio() {
       head: "AIESEC", sub: "Business Development Manager",
       stats: [{ v: "#2", k: "In Pune, digital acquisition" }],
       lines: [
-        { t: "Then twenty twenty, and the world went quiet. At AIESEC, my business development role suddenly had no doors to knock on.", m: "hush" },
+        { t: "Then twenty twenty, and the world went quiet. At AIESEC, our business development work suddenly had no doors to knock on.", m: "hush" },
         { t: "So I stopped knocking and started reading the data: who was likely to say yes, and why. I finished number two in Pune for digital acquisition.", m: "lift", s: [0] },
         { t: "Lesson two: when you can't see the customer, the numbers can.", m: "warm" }
       ]
@@ -5159,34 +5156,36 @@ function bootPortfolio() {
       stats: [{ v: "↑", k: "Engagement" }, { v: "↑", k: "Inbound leads" }],
       lines: [
         "Summer twenty twenty-three, Gurugram. Yapita Health had an AI chatbot for healthcare, and no real user had ever tested it.",
-        { t: "I did the research, mapped the journeys, built the wireframes and prototypes, and rebuilt the onboarding so a patient could actually follow it.", m: "punch" },
+        { t: "I did the research, mapped the journeys, built the wireframes and prototypes, and worked with the team to rebuild the onboarding, so a patient could actually follow it.", m: "punch" },
         { t: "Engagement went up. Inbound leads went up. For the first time, the engineer and the designer in me were working together.", m: "warm", s: [0, 1] }
       ]
     },
     {
-      id: "cordelia", title: "A cruise line with no app", when: "Nov 2023 - Jan 2025 · Mumbai", frame: "logo", org: "Cordelia Cruises",
+      id: "cordelia", title: "Rebuilding a cruise line's app", when: "Nov 2023 - Jan 2025 · Mumbai", frame: "logo", org: "Cordelia Cruises",
       head: "Cordelia Cruises", sub: "Product Analyst",
-      stats: [{ v: "20%", k: "Fewer support queries" }, { v: "15%", k: "Lower operational cost" }, { v: "20%", k: "Faster QA turnaround" }],
+      stats: [{ v: "20%", k: "Fewer support queries" }, { v: "15%", k: "Lower operational cost" }, { v: "20%", k: "Faster QA turnaround, with Convin" }, { v: "Sales", k: "Leads filtered by Voice AI" }],
       lines: [
-        "That took me to Mumbai, and the sea. Cordelia Cruises had guests booking months ahead, and no app of their own.",
-        "I led the zero-to-one build of their first customer app. Discovery first: the whole journey, from booking to the onboard experience, before anyone designed a screen.",
-        "At the same time, I stood up one content system, so the team could publish once and reach the app, the web and marketing together.",
-        { t: "Then I brought Voice AI onto the support line, starting with the routine, high-volume calls. Twenty percent fewer support queries. Fifteen percent lower operating cost.", m: "lift", s: [0, 1] },
-        { t: "And I automated quality checks that used to be manual. Twenty percent faster.", s: [2] },
+        "That took me to Mumbai, and the sea. Cordelia Cruises had guests booking months ahead, and an app that needed rethinking from the ground up.",
+        "With engineering and design, we revamped it from zero to one. Discovery first: the whole journey, from booking to the onboard experience. Then new features, and new connections into the systems behind every booking.",
+        "At the same time, we stood up one content system, so the team could publish once and reach the app, the web and marketing together.",
+        { t: "Then we brought Voice AI into support. It took the routine, high-volume calls. Twenty percent fewer support queries. Fifteen percent lower operating cost.", m: "lift", s: [0, 1] },
+        { t: "And into sales, where it filtered the leads, so our team spent its time on the guests most likely to book.", s: [3] },
+        { t: "We replaced manual call reviews with Convin's Auto QA. Twenty percent faster turnaround.", s: [2] },
         { t: "Listening to all those calls, one question stayed with me. What if the machine on the other end could actually sound human?", m: "hush" }
       ]
     },
     {
       id: "chat360", title: "Make the machine sound human", when: "Jan - Jun 2025 · Pune", frame: "logo", org: "Chat360",
       head: "Chat360", sub: "Associate Product Manager",
-      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People coordinated" }],
+      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People, one team" }],
       lines: [
         "So I went to Chat360, to build exactly that. Enterprises placing calls at huge volume, and every one of them wanted a voice that didn't sound like a robot.",
-        { t: "My brief: launch a Voice AI platform from zero. I coordinated eight to ten people across engineering, design and QA, all moving at once.", s: [2] },
-        { t: "Telephony, dialers, speech to text, the model, the voice. Every stage adds delay, so I treated the whole call as one latency budget.", m: "punch" },
-        { t: "The easy move was to swap vendors. I went hunting for the real bottleneck instead, tuned the workflow, added noise suppression, and cut voice latency in half.", m: "lift", s: [0] },
-        "I built the flow builder enterprises use to design their own conversations without code, and billing that never charges a customer for an AI call that failed.",
-        { t: "Then I took the platform from voice alone to five channels: voice, WhatsApp, SMS, email and RCS.", m: "lift", s: [1] },
+        { t: "Our brief: launch a Voice AI platform from zero. Eight to ten of us, across engineering, design and QA, all moving at once.", s: [2] },
+        { t: "Telephony, dialers, speech to text, the model, the voice. Every stage adds delay, so we treated the whole call as one latency budget.", m: "punch" },
+        { t: "The easy move was to swap vendors. We went hunting for the real bottleneck instead, tuned the workflow, added noise suppression, and cut voice latency in half.", m: "lift", s: [0] },
+        "We built the flow builder enterprises use to design their own conversations without code, and billing that never charges a customer for an AI call that failed.",
+        { t: "Then we took the platform from voice alone to five channels: voice, WhatsApp, SMS, email and RCS.", m: "lift", s: [1] },
+        { t: "I might have been the jockey on that ride. But every win was the whole team's.", m: "warm" },
         { t: "And then I made a decision most product managers never make.", m: "hush" }
       ]
     },
@@ -5196,9 +5195,9 @@ function bootPortfolio() {
       stats: [{ v: "50%", k: "MRR growth" }, { v: "9 mo", k: "To break-even" }],
       lines: [
         { t: "May twenty twenty-five. I took over our family café, Nosh House, in Mumbai.", m: "warm" },
-        "No more dashboards someone else owns. Every order, every margin, every minute of service is mine now.",
-        "I redesigned the whole customer journey, from finding us to coming back. QR ordering and payments, wired into the point of sale.",
-        "WhatsApp campaigns that run on their own through Reelo, tied to loyalty instead of discounts. And new service rules written to grow revenue, not just cut cost.",
+        "No more dashboards someone else owns. Every order, every margin, every minute of service is ours now.",
+        "With our kitchen and floor team, I redesigned the whole customer journey, from finding us to coming back. QR ordering and payments, wired into the point of sale.",
+        "WhatsApp campaigns that run on their own through Reelo, tied to loyalty instead of discounts. And new service rules, written to grow revenue, not just cut cost.",
         { t: "Monthly recurring revenue, up fifty percent.", m: "lift", s: [0] },
         { t: "Break-even in nine months. Owning the numbers changed how I prioritise everything.", m: "warm", s: [1] }
       ]
@@ -5209,7 +5208,7 @@ function bootPortfolio() {
       stats: [{ v: "↑", k: "Client engagement" }, { v: "↓", k: "Time to close" }],
       lines: [
         { t: "Alongside the café, I took on Events Fusion. Generic decks were stalling their enterprise deals.", m: "warm" },
-        "I rebuilt them for the executive room, tailored to each industry and ordered around how executives actually skim and decide.",
+        "Working with their team, I rebuilt them for the executive room, tailored to each industry and ordered around how executives actually skim and decide.",
         { t: "Engagement went up, and time to close came down.", m: "lift", s: [0, 1] }
       ]
     },
@@ -5218,29 +5217,29 @@ function bootPortfolio() {
       head: "Two wheels, two boots", sub: "Mumbai to Kasol, solo · 14,000 ft on foot",
       lines: [
         { t: "Now the part that never makes it onto a résumé. I rode from Mumbai to Kasol, alone, the long way round.", m: "hush" },
-        { t: "Udaipur, Jaipur, Gurgaon, Delhi, and the Parvati valley at the end of it. Every turn decided on the spot.", m: "warm", bg: "kasol" },
+        { t: "Udaipur, Jaipur, Gurugram, Delhi, and the Parvati valley at the end of it. Every turn decided on the spot.", m: "warm", bg: "kasol" },
         { t: "And the mountains? That's where we came in. Four days, fourteen thousand feet.", bg: "himalaya" },
         { t: "Resilience is easy to claim. It's a lot harder to carry uphill.", m: "punch" }
       ]
     },
     {
       id: "now", title: "The next chapter", when: "2026 - present · Gurugram", frame: "logo", org: "Masters' Union",
-      head: "Masters' Union", sub: "PGP, Technology and Business Management",
-      stats: [{ v: "BITS Pilani", k: "Product Management with Generative and Agentic AI" }, { v: "Live", k: "Tragenie, travel discovery" }],
+      head: "Masters' Union", sub: "MBA, Technology and Business Management",
+      stats: [{ v: "MBA", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
-        { t: "Which brings me to now. Gurugram, twenty twenty-six, and the Post Graduate Programme in Technology and Business Management at Masters' Union.", m: "hush" },
-        { t: "Add my BITS Pilani course in product management with generative and agentic AI, and my direction is clear: agentic AI products.", s: [0] },
+        { t: "Which brings me to now. Gurugram, twenty twenty-six, and an MBA in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
+        "Technology on one side, business on the other. The two halves of every product call I've made.",
         { t: "And on the side, I've already shipped Tragenie. Travel discovery that pulls honest signal out of Instagram, Reddit and Google Reviews. A traveller, building for travellers.", m: "warm", s: [1] }
       ]
     },
     {
-      id: "close", title: "That's my story so far", when: "What happens next", frame: "end",
-      head: "Leadership, business, design, product, AI, ownership.", sub: "Each one made the next possible.",
+      id: "close", title: "That's my story so far", when: "So far", frame: "end",
+      head: "Leadership, business, design, product, AI, ownership.", sub: "Each one made the next possible, and none of it alone.",
       lines: [
         "Leadership, then business. Design, product, AI. And finally, owning all of it.",
         { t: "Every chapter made the next one possible.", m: "warm" },
-        { t: "So here's my question for you. What should my next chapter be?", m: "lift" },
-        { t: "Let's write it together.", m: "warm" }
+        { t: "And in every one of them, I had a team beside me. The work was shared, and so were the wins.", m: "warm" },
+        { t: "That's my story, so far.", m: "hush" }
       ]
     }
   ];
@@ -5904,7 +5903,8 @@ function bootPortfolio() {
         g = '<div class="ig-k">Before → after</div>' +
           igBar("Support queries", 100, 80, "", 0, "−20%") +
           igBar("Operating cost", 100, 85, "", 1, "−15%") +
-          igBar("QA turnaround time", 100, 80, "", 2, "20% faster");
+          '<div class="ig-funnel" data-stat="3"><div class="ig-lab">Sales leads</div><div class="ig-fun"><i></i><i></i><i></i></div><div class="ig-val">filtered by Voice AI</div></div>' +
+          igBar("QA turnaround · Convin", 100, 80, "", 2, "20% faster");
         break;
       case "chat360":
         g = igBar("Voice latency", 100, 50, "", 0, "−50%") +
@@ -5919,7 +5919,7 @@ function bootPortfolio() {
             [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (m) { return '<i style="--d:' + m * 70 + 'ms"' + (m === 9 ? ' class="flag"' : "") + '>' + m + '</i>'; }).join("") + '</div></div>';
         break;
       case "beyond":
-        var stops = ["Mumbai", "Udaipur", "Jaipur", "Gurgaon", "Delhi", "Kasol"];
+        var stops = ["Mumbai", "Udaipur", "Jaipur", "Gurugram", "Delhi", "Kasol"];
         g = '<div class="ig-route"><svg viewBox="0 0 300 60" aria-hidden="true"><path d="M10 48 C 60 10, 90 56, 130 30 S 210 6, 240 34 S 280 40, 290 12"/></svg>' +
           '<ol>' + stops.map(function (x, i) { return '<li style="--d:' + (300 + i * 260) + 'ms">' + x + '</li>'; }).join("") + '</ol>' +
           '<div class="ig-k">Solo, on two wheels</div></div>';
@@ -5932,7 +5932,9 @@ function bootPortfolio() {
       case "close":
         g = '<ol class="ig-chain">' + ["Leadership", "Business", "Design", "Product", "AI", "Ownership"].map(function (x, i) {
           return '<li style="--d:' + i * 220 + 'ms">' + x + '</li>';
-        }).join("") + '</ol>';
+        }).join("") + '</ol>' +
+          '<div class="ig-grp ig-team"><div class="ig-k">Every chapter, a team</div><div class="ig-icons">' +
+            [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<i class="ig-person" style="--d:' + (1500 + i * 110) + 'ms"></i>'; }).join("") + '</div></div>';
         break;
     }
     return g ? '<div class="ig ig-' + c.id + '" aria-hidden="true">' + g + '</div>' : "";
@@ -5977,13 +5979,6 @@ function bootPortfolio() {
         '<div class="sf-head">' + esc(c.head) + '</div>' +
         '<div class="sf-sub">' + esc(c.sub) + '</div>' +
         (stats ? '<div class="sf-stats' + (c.frame === "list" ? " sf-list" : "") + '">' + stats + '</div>' : "") +
-        (c.frame === "end" ?
-          '<div class="sf-actions">' +
-            '<a class="sf-act sf-act-main" href="#/contact" data-story-leave>Let\'s connect</a>' +
-            '<a class="sf-act" href="' + esc(PROFILE.resume) + '" target="_blank" rel="noreferrer">Download résumé' +
-              '<span class="sr-only"> (opens in a new tab)</span></a>' +
-            '<button class="sf-act" type="button" id="storyReplay">Play again</button>' +
-          '</div>' : "") +
       '</div>' +
     '</div>';
   }
@@ -6015,8 +6010,6 @@ function bootPortfolio() {
       b.classList.toggle("now", on);
       if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
-    var replay = el("storyReplay");
-    if (replay) replay.addEventListener("click", function () { storyGo(0, true); });
     // restart the frame's entrance animation
     var sf = el("storyStage").firstChild;
     if (sf) { void sf.offsetWidth; sf.classList.add("in"); }
@@ -6824,7 +6817,7 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Case studies", "Three businesses. The numbers that moved.",
-          "Enterprise Voice AI, a cruise line’s first app, and a family cafe taken to break-even. " +
+          "Enterprise Voice AI, a cruise line’s app rebuilt, and a family cafe taken to break-even. " +
           "Read the responsibility, result and full case study for each project.") +
         '<div class="results" id="selectedResults">' + results + '</div>' +
         '<button class="hero-act work-more" type="button" id="workMore" aria-expanded="false" aria-controls="selectedResults">View more case studies</button>' +
@@ -6881,7 +6874,7 @@ function bootPortfolio() {
 
   var CASE_DECISIONS = {
     "chat360": "Find and fix the real pipeline bottleneck before changing vendors.",
-    "cordelia-cruises": "Build a shared content backbone alongside the app, and automate routine support.",
+    "cordelia-cruises": "Build a shared content backbone alongside the app, and put Voice AI on routine support calls and sales lead filtering.",
     "nosh-house": "Connect digital ordering, operations and retention while balancing cash flow.",
     "yapita-health": "Use research, journey mapping and prototypes to validate the chatbot experience.",
     "events-fusion": "Tailor each pitch to the industry's buying criteria and improve the follow-up process."
@@ -7095,7 +7088,7 @@ function bootPortfolio() {
       '<div data-par="0.05"><div class="steps">' + steps + '</div></div>' +
       '<p class="lede rv" style="margin-top:30px">You can see it most clearly in ' +
         '<a href="#/work/chat360">the Chat360 Voice AI launch</a> and ' +
-        '<a href="#/work/cordelia-cruises">the Cordelia mobile app</a>, both 0-to-1 builds that had to move ' +
+        '<a href="#/work/cordelia-cruises">the Cordelia app revamp</a>, both 0-to-1 builds that had to move ' +
         'through discovery, prioritization and launch against real time and team constraints.</p>' +
     '</section>';
   }
@@ -7226,7 +7219,7 @@ function bootPortfolio() {
       { phase: "Cordelia Cruises and Chat360", title: "Seeing the customer and the team together", text: "Building a customer-facing app, internal systems and Voice AI widened the set of questions I ask. A customer experiences the result, while engineering, design, support and operations each see a different part of making it work. Having worked across these roles helps me understand those perspectives together. I want a decision to make sense for the person using the product and the people responsible for delivering it." , from: "the customer on their own", to: "the customer and the team that delivers" },
       { phase: "Nosh House Cafe", title: "Taking responsibility for the whole experience", text: "Running Nosh House brought acquisition, ordering, service, retention and costs into the same picture. It made the connection between a good customer experience and a sustainable business much more immediate. I think about the consequences after a decision is made: can the team deliver it consistently, will customers come back, and does the business have the resources to keep doing it?" , from: "making the decision", to: "living with its consequences" },
       { phase: "Events Fusion", title: "Making an idea understandable to different people", text: "Working on enterprise decks and stakeholder communication added another perspective. The same idea needs to be understandable to people with different buying criteria. I see a connection here with UX: the order of information and the clarity of the message affect whether someone can make a decision. It keeps me asking whose question I am actually answering." , from: "one message for everyone", to: "whose question I am actually answering" },
-      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and studies at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
+      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and my MBA in Technology and Business Management at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
     ];
     var chaptersHtml = journeyMarkup(chapters);
 
@@ -7574,9 +7567,8 @@ function bootPortfolio() {
       '<section data-scene>' +
         secHead("Now", "Current direction") +
         '<div class="story-block">' +
-          '<div class="rv"><h3>AI and agentic product management</h3>' +
-          '<p>Post Graduate Programme in Technology and Business Management at Masters&rsquo; ' +
-          'Union, building toward agentic AI product work.</p>' +
+          '<div class="rv"><h3>An MBA in technology and business management</h3>' +
+          '<p>MBA in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
           '<a class="xp-link" href="#/lab">See what I am building on my own</a></div>' +
           '<div class="recent-depiction logo-panel">' + orgLogo("Masters' Union", "hs-logo") + '</div>' +
         '</div>' +
@@ -8137,7 +8129,7 @@ function bootPortfolio() {
         '<dl class="foot-facts">' +
           '<div class="foot-fact"><dt>based in</dt><dd>Mumbai, India</dd></div>' +
           '<div class="foot-fact"><dt>currently</dt><dd>Founder, Nosh House Cafe</dd></div>' +
-          '<div class="foot-fact"><dt>studying</dt><dd>Masters\' Union, PGP in Technology &amp; Business Management</dd></div>' +
+          '<div class="foot-fact"><dt>studying</dt><dd>Masters\' Union, MBA in Technology &amp; Business Management</dd></div>' +
         '</dl>' +
       '</div>' +
       '<div class="foot-reach">' + reachLinks() + '</div>' +

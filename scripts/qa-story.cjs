@@ -54,7 +54,7 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
         assert.ok(await page.locator("#storyScript").isVisible(), "script opens");
         await page.locator('#storyScript [data-jump="12"]').click();
         assert.equal(await page.locator("#storyCount").innerText(), "13 / 13", "jump from the script");
-        assert.ok(await page.locator('#storyStage a[href="#/contact"]').isVisible(), "the last frame offers contact");
+        assert.equal(await page.locator('#storyStage a, #storyStage button').count(), 0, "the film itself carries no calls to action");
 
         // every frame renders without leaking undefined values
         for (let i = 0; i < 13; i++) {
@@ -117,7 +117,7 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
     await rec.locator("#storyLaunch").click();
     await rec.waitForFunction(() => /The air is thin/.test(document.getElementById("storyCaption").innerText), null, { timeout: 15000 });
     assert.deepEqual(played.slice(0, 2), ["open-1.mp3", "open-2.mp3"], "recordings play line by line");
-    assert.match(await rec.locator("#storyMinutes").innerText(), /About [5-9] min/, "running time comes from the recordings");
+    assert.match(await rec.locator("#storyMinutes").innerText(), /About [4-9] min/, "running time comes from the recordings");
     for (let i = 0; i < 13; i++) {
       await rec.evaluate(n => document.querySelectorAll("#storyScript [data-jump]")[n].click(), i);
       await rec.waitForTimeout(450);

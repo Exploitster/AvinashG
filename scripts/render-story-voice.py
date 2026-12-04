@@ -31,8 +31,25 @@ only = sys.argv[5] if len(sys.argv) > 5 else None
 os.makedirs(out_dir, exist_ok=True)
 k = Kokoro(os.path.join(model_dir, "kokoro-v1.0.onnx"), os.path.join(model_dir, "voices-v1.0.bin"))
 
-# Conversational pace: a first-person story told, not read out.
-MOOD = {"": 1.1, "hush": 1.0, "punch": 1.04, "lift": 1.14, "warm": 1.05}
+# Conversational pace: a first-person story told, not read out, and brisk.
+MOOD = {"": 1.2, "hush": 1.08, "punch": 1.14, "lift": 1.24, "warm": 1.14}
+
+# How the names are said where they come from. The captions keep the proper
+# spelling; only the voice reads these respellings. Sources: Wikipedia's IPA
+# for Gurugram [ɡʊɾʊɡɾaːm], Pune [puɳe], Udaipur [ʊdəjpʊɾ]; AIESEC's own
+# "eye-sek"; Convin, the contact-centre QA platform, said "con-vin".
+SAY = [
+    ("Gurugram", "Guru-graam"), ("Pune", "Poonay"), ("Udaipur", "Ooday-pur"),
+    ("Jaipur", "Jaipur"), ("Kasol", "Kasole"), ("Parvati", "Paarvati"),
+    ("AIESEC", "Eye-sec"), ("Convin's", "Con-vin's"), ("Convin", "Con-vin"),
+    ("Chat360", "Chat three-sixty"), ("Tragenie", "Tra-genie"), ("Yapita", "Yaa-pita"),
+    ("Pilani", "Pilaani"), ("RCS", "R C S"), ("Nosh House", "Nosh House"),
+]
+
+def say(text):
+    for a, b in SAY:
+        text = re.sub(r"\b" + re.escape(a) + r"\b", b, text)
+    return text
 LANG = os.environ.get("STORY_LANG", "en-gb")
 GAIN = {"hush": 0.82}
 
@@ -46,10 +63,10 @@ def beats(text):
         words = len(t.split())
         held, asks = t.endswith("…"), t.rstrip("\"'’”)").endswith("?")
         last = i == len(parts) - 1
-        pause = 0.2
-        if words <= 4: pause = 0.32
-        if held: pause = 0.5
-        if asks: pause = 0.4
+        pause = 0.16
+        if words <= 4: pause = 0.26
+        if held: pause = 0.42
+        if asks: pause = 0.34
         out.append((t.replace("…", "..."), 0 if last else pause, words <= 4))
     return out
 
@@ -60,7 +77,7 @@ for ch in json.load(open(story_json)):
             continue
         speed = MOOD.get(line["m"], MOOD[""])
         chunks, sr = [], 24000
-        for text, pause, short in beats(line["t"]):
+        for text, pause, short in beats(say(line["t"])):
             audio, sr = k.create(text, voice=voice, speed=max(0.8, speed - (0.04 if short else 0)), lang=LANG)
             chunks.append(audio)
             if pause:
