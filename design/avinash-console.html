@@ -911,6 +911,29 @@
   }
   .verdict.hit { border-color: var(--good); color: var(--good); }
 
+  .lab-how { list-style: none; margin: 4px 0 22px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; counter-reset: how; }
+  .lab-how li { counter-increment: how; padding: 14px 14px 14px 48px; position: relative; border: 1px solid var(--rule); border-radius: 14px; background: var(--ground-2); }
+  .lab-how li::before { content: counter(how); position: absolute; left: 14px; top: 13px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-mono); font-size: .78rem; color: var(--ground); background: var(--signal); }
+  .lab-how b { display: block; font-size: .92rem; margin-bottom: 4px; }
+  .lab-how span { display: block; font-size: .86rem; line-height: 1.5; color: var(--dim); }
+  .seg.aim { box-shadow: inset 0 0 0 2px var(--signal); }
+  .seg.aim span { color: var(--paper); }
+  .lab-hint { margin: 22px 0 0; font-size: .92rem; color: var(--dim); }
+  .lab-hint b { color: var(--signal); font-weight: 600; }
+  .call-sim { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--rule); }
+  .call-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  .call-log { font-family: var(--f-mono); font-size: .8rem; color: var(--dim); }
+  .call-line { display: grid; grid-template-columns: auto minmax(60px, 1fr) auto; gap: 10px; align-items: center; margin-top: 16px; }
+  .bub { padding: 9px 13px; border-radius: 14px; font-size: .86rem; border: 1px solid var(--rule-2); background: var(--ground-2); color: var(--dim-2); opacity: .45; transition: opacity .3s, color .3s, border-color .3s; }
+  .call-sim.asked .caller, .call-sim.answered .ai { opacity: 1; color: var(--paper); border-color: var(--signal); }
+  .call-gap { position: relative; height: 30px; border: 1px dashed var(--rule-2); border-radius: 8px; overflow: hidden; display: grid; place-items: center; }
+  .call-gap span { position: relative; font-family: var(--f-mono); font-size: .75rem; color: var(--dim); }
+  .call-gap-fill { position: absolute; inset: 0; transform-origin: 0 50%; transform: scaleX(0); background: rgba(var(--signal-rgb), .22); }
+  @media (max-width: 720px) {
+    .lab-how { grid-template-columns: 1fr; }
+    .call-line { grid-template-columns: 1fr; }
+  }
+
   .toggles {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(216px, 1fr));
@@ -959,8 +982,13 @@
   .btn-ghost:hover { color: var(--paper); border-color: var(--rule-2); }
 
   /* ---------- readouts (impact) ---------- */
-  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
-  .ro { background: var(--ground); padding: 22px 20px; }
+  /* Separate cards, not a hairline grid: a 1px-gap grid paints its grey
+     background through every rounded corner. */
+  .readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 16px; }
+  .ro {
+    background: var(--panel); padding: 22px 20px; border: 1px solid var(--rule-2);
+    box-shadow: 0 14px 32px -12px rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .04);
+  }
   .ro .v {
     font-family: var(--f-display);
     font-weight: 700;
@@ -1392,6 +1420,87 @@
   body.static-intro #spacer.on { height: 0; }
   body.static-intro .scroll-cue .chev { animation: none; }
 
+
+  /* ---------- my development: the road ---------- */
+  .journey { position: relative; margin-top: 30px; }
+  .jroad { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+  .jroad path { fill: none; stroke-linecap: round; }
+  .jroad-base { stroke: var(--ground-2); stroke-width: 26; }
+  .jroad-lit { stroke: rgba(var(--signal-rgb), .2); stroke-width: 26; }
+  .jroad-dash { stroke: rgba(255, 255, 255, .22); stroke-width: 2; stroke-dasharray: 10 14; }
+  .jrider-halo { fill: rgba(var(--signal-rgb), .18); stroke: var(--signal); stroke-width: 1.5; }
+  .jrider .jw { fill: none; stroke: var(--paper); stroke-width: 2; }
+  .jrider .jframe { fill: none; stroke: var(--signal); stroke-width: 2.2; stroke-linejoin: round; }
+  .jstops { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 64px; }
+  .jstop { position: relative; display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; }
+  .jpin { grid-column: 2; justify-self: center; position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+    font-family: var(--f-mono); font-size: .9rem; color: var(--dim); background: var(--ground); border: 2px solid var(--rule-2); transition: background-color .4s, color .4s, border-color .4s, transform .4s var(--md-ease); }
+  .jstop.passed .jpin { background: var(--signal); color: var(--ground); border-color: var(--signal); transform: scale(1.08); }
+  .jcard { grid-row: 1; position: relative; z-index: 1; padding: 22px; border: 1px solid var(--rule-2); border-radius: 18px; background: var(--panel);
+    box-shadow: 0 14px 32px -14px rgba(0,0,0,.7); opacity: .55; transform: translateY(10px); transition: opacity .5s, transform .5s var(--md-ease), border-color .5s; }
+  .jstop.left .jcard { grid-column: 1; }
+  .jstop.right .jcard { grid-column: 3; }
+  .jstop.passed .jcard { opacity: 1; transform: none; border-color: rgba(var(--signal-rgb), .35); }
+  .jcard h3 { margin: 8px 0 12px; font-size: 1.12rem; }
+  .jcard p { margin: 12px 0 0; color: var(--dim); line-height: 1.65; font-size: .95rem; }
+  .jcard p b { color: var(--paper); font-weight: 600; }
+  .jpov { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .86rem; }
+  .jfrom { color: var(--dim-2); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.25); }
+  .jarrow { color: var(--signal); }
+  .jto { color: var(--signal); font-weight: 600; }
+  .jfinal { grid-template-columns: 1fr; justify-items: center; }
+  .jfinal .jpin { grid-column: 1; grid-row: 1; margin-bottom: 18px; }
+  .jfinal .jcard { grid-column: 1; grid-row: 2; max-width: 820px; }
+  .jcase-note { font-size: .88rem !important; color: var(--dim-2) !important; }
+  .jwalk { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .jwalk li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 14px; border-radius: 14px; background: var(--ground-2); border: 1px solid var(--rule); }
+  .jwalk h4 { margin: 0 0 4px; font-size: .95rem; }
+  .jwalk p { margin: 0; font-size: .9rem; }
+  .jw-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-mono); font-size: .8rem; background: var(--signal); color: var(--ground); }
+  .jland { margin-top: 18px !important; padding: 16px; border-left: 3px solid var(--signal); background: rgba(var(--signal-rgb), .06); color: var(--paper) !important; border-radius: 0 12px 12px 0; }
+  @media (max-width: 719px) {
+    .jstops { gap: 34px; }
+    .jstop, .jstop.left, .jstop.right { grid-template-columns: 44px 1fr; gap: 14px; align-items: start; }
+    .jpin { grid-column: 1; grid-row: 1; margin-top: 18px; width: 34px; height: 34px; }
+    .jstop.left .jcard, .jstop.right .jcard { grid-column: 2; }
+    .jfinal { grid-template-columns: 44px 1fr; justify-items: stretch; }
+    .jfinal .jpin { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+    .jfinal .jcard { grid-column: 2; grid-row: 1; }
+    .jwalk { grid-template-columns: 1fr; }
+    .jroad-base, .jroad-lit { stroke-width: 16; }
+  }
+  @media (prefers-reduced-motion: reduce) { .jcard, .jpin { transition: none; } }
+
+  /* ---------- footer ride ---------- */
+  .ride { max-width: 1080px; margin: 0 auto; padding: 46px 20px 10px; }
+  .ride-head h2 { margin: 0; font-family: var(--f-display); font-size: clamp(1.5rem, 3vw, 2rem); }
+  .ride-head p { margin: 8px 0 0; color: var(--dim); max-width: 60ch; }
+  .ride-stage { position: relative; margin-top: 20px; height: clamp(260px, 38vw, 380px); border-radius: 20px; overflow: hidden; border: 1px solid var(--rule-2); background: #050807; box-shadow: 0 20px 40px -18px rgba(0,0,0,.8); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ride-stage canvas { display: block; width: 100%; height: 100%; }
+  .ride-gauge { position: absolute; left: 16px; top: 14px; padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid var(--rule-2); font-family: var(--f-mono); font-size: .82rem; color: var(--paper); }
+  .ride-throttle { position: absolute; right: 14px; bottom: 14px; min-height: 52px; padding: 10px 18px; display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; border: 1px solid var(--signal); background: rgba(10,12,11,.82); color: var(--signal); font: inherit; font-weight: 600; cursor: pointer; touch-action: none; transition: background-color .2s, color .2s, transform .2s; }
+  .ride-throttle.on { background: var(--signal); color: var(--ground); transform: scale(.97); }
+  .ride-grip { width: 22px; height: 12px; border-radius: 6px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px); opacity: .8; }
+  .ride-stage.locked .ride-throttle { opacity: .4; pointer-events: none; }
+  .ride-stage.wheelie .ride-throttle, .ride-stage.wheelie .ride-gauge { opacity: 0; transition: opacity .6s; }
+  .ride-thanks { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; animation: rideIn .7s var(--md-ease) both; }
+  .ride-thanks b { font-family: var(--f-display); font-size: clamp(2rem, 6vw, 3.4rem); color: var(--signal); }
+  .ride-thanks span { color: var(--dim); }
+  @keyframes rideIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .ride-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: .88rem; color: var(--dim-2); }
+  .ride-pick { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; cursor: pointer; }
+  .ride-pick:hover { border-color: var(--signal); }
+  .ride-form { margin-top: 18px; display: grid; gap: 10px; max-width: 620px; }
+  .ride-result { margin: 0; font-weight: 600; color: var(--signal); }
+  .ride-form label { font-size: .92rem; }
+  .ride-form label span { color: var(--dim-2); }
+  .ride-form textarea, .ride-form input[type=text] { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; font-size: 1rem; }
+  .ride-pitch { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid rgba(var(--signal-rgb), .35); background: rgba(var(--signal-rgb), .06); }
+  .ride-check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+  .ride-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--signal); }
+  .ride-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+  .ride-status { margin: 0; font-size: .9rem; color: var(--dim); }
+  @media (max-width: 560px) { .ride-throttle { right: 10px; bottom: 10px; } .ride-gauge { left: 10px; top: 10px; } }
   /* ---------- footer ---------- */
   .site-footer {
     position: relative;
@@ -1472,26 +1581,10 @@
   }
   .plate-wide { aspect-ratio: 16 / 7; }
 
-  /* a photograph in a plate's frame: cropped to the frame, credit on its face */
+  /* a photograph in a plate's frame, cropped to the frame */
   .photo-plate { aspect-ratio: 16 / 9; background: var(--panel); }
   .photo-plate.plate-wide { aspect-ratio: 16 / 7; }
   .photo-plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .photo-credit {
-    position: absolute;
-    right: 6px; bottom: 6px;
-    max-width: calc(100% - 12px);
-    padding: 2px 7px;
-    border-radius: 5px;
-    font-size: .75rem;
-    line-height: 1.45;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    color: #fff;
-    background: rgba(0, 0, 0, .66);
-  }
-  /* with a caption along the bottom, the credit moves to the top corner */
-  .photo-plate figcaption ~ .photo-credit, .photo-plate .photo-credit:has(+ figcaption) { bottom: auto; top: 6px; }
   .photo-plate figcaption { color: #1C1D1B; }
   .plate-tall { aspect-ratio: 3 / 4; }
 
@@ -2000,8 +2093,8 @@
   }
 
   /* readouts lift slightly as they cross the viewport */
-  .ro { transition: background-color .3s; }
-  .ro.hot { background: var(--panel); }
+  .ro { transition: background-color .3s, box-shadow .3s; }
+  .ro.hot { background: var(--ground-2); box-shadow: 0 18px 38px -12px rgba(0, 0, 0, .8), 0 0 0 1px rgba(var(--signal-rgb), .18); }
 
   /* work rows sweep an accent edge on hover */
   .work-item { position: relative; overflow: hidden; }
@@ -2592,8 +2685,15 @@
     border-radius: 3px;
     background: var(--signal);
     transform: scaleY(.06);
+    transform-origin: 50% 50%;
     will-change: transform;
   }
+  .vload.waving .vload-wave i { animation: vwave 1s ease-in-out infinite alternate; }
+  @keyframes vwave {
+    0% { transform: scaleY(.08); }
+    100% { transform: scaleY(var(--peak, .8)); }
+  }
+  .vload-fact { transition: opacity .3s var(--md-ease); }
   .vload-name {
     margin: 0;
     text-align: center;
@@ -2631,6 +2731,34 @@
   .case-summary > div { padding: 24px; border-bottom: 1px solid var(--rule); }
   .case-summary dt { color: var(--signal); font-size: .8rem; font-weight: 600; margin-bottom: 12px; }
   .case-summary dd { margin: 0; font-size: 1rem; line-height: 1.65; }
+  .case-depth { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 18px; }
+  .case-depth > .cd-panel:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  @media (max-width: 900px) { .case-depth > .cd-panel:nth-child(2) { grid-row: auto; } }
+  @media (max-width: 900px) { .case-depth { grid-template-columns: 1fr; } }
+  .cd-panel { border: 1px solid var(--rule-2); border-radius: 18px; background: var(--panel); padding: 26px; box-shadow: 0 14px 32px -14px rgba(0,0,0,.7); }
+  .cd-k { color: var(--signal); font-size: .8rem; font-weight: 600; margin-bottom: 18px; }
+  .cd-panel h4 { margin: 0 0 6px; font-size: 1rem; }
+  .cd-panel p, .cd-panel dd, .cd-panel li { font-size: .97rem; line-height: 1.65; color: var(--dim); }
+  .cd-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .cd-step { display: grid; grid-template-columns: 34px 1fr; gap: 14px; position: relative; padding-bottom: 18px; }
+  .cd-step:not(:last-child)::before { content: ""; position: absolute; left: 16px; top: 32px; bottom: 0; width: 2px; background: var(--rule-2); }
+  .cd-step p { margin: 0; }
+  .cd-n { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-mono); font-size: .85rem; border: 1px solid var(--signal); color: var(--signal); background: var(--ground); }
+  .cd-outs { display: grid; gap: 12px; }
+  .cd-out { display: grid; grid-template-columns: minmax(150px, 210px) 1fr; gap: 18px; padding: 16px; border-radius: 14px; background: var(--ground-2); border: 1px solid var(--rule); }
+  .cd-fig .v { display: block; font-family: var(--f-display); font-size: 2rem; font-weight: 700; color: var(--signal); line-height: 1.1; }
+  .cd-fig .k { display: block; font-size: .9rem; margin-top: 6px; }
+  .cd-out dl, .cd-tools { margin: 0; display: grid; gap: 10px; }
+  .cd-out dt, .cd-tools dt { font-family: var(--f-mono); font-size: .76rem; color: var(--dim-2); letter-spacing: .04em; text-transform: uppercase; }
+  .cd-out dd, .cd-tools dd { margin: 3px 0 0; }
+  .cd-tools-row dd { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .cd-ai-h { margin-top: 24px !important; }
+  .cd-ai { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; }
+  .cd-note { margin: 14px 0 0; font-size: .88rem !important; color: var(--dim-2) !important; }
+  @media (max-width: 640px) {
+    .cd-panel { padding: 20px 16px; }
+    .cd-out { grid-template-columns: 1fr; gap: 10px; }
+  }
   .breadcrumbs { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 36px; font-size: .86rem; color: var(--dim); }
   .breadcrumbs a { color: var(--signal); min-height: 44px; display: inline-flex; align-items: center; }
   .breadcrumbs span { display: inline-flex; align-items: center; }
@@ -2966,30 +3094,45 @@
   .sf-stat b { font-family: var(--f-mono); font-size: clamp(1.1rem, 2.6vw, 1.9rem); font-weight: 500; color: var(--signal); }
   .sf-list .sf-stat b { font-size: clamp(.82rem, 1.6vw, 1rem); min-width: 6.5em; }
   .sf-stat span { font-size: clamp(.78rem, 1.5vw, .95rem); color: rgba(255, 255, 255, .86); }
-  .sf-credit {
-    position: absolute; right: 10px; bottom: 8px;
-    max-width: calc(100% - 20px);
-    padding: 2px 7px;
-    font-size: .75rem;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    color: #fff; background: rgba(0, 0, 0, .66); border-radius: 5px;
-  }
   .fr-photo .sf-body { padding-bottom: 40px; }
-  .sf-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
-  .sf-act {
-    display: inline-flex; align-items: center; min-height: 44px;
-    padding: 8px 18px;
-    font: inherit; font-size: .9rem; font-weight: 600;
-    color: #fff; text-decoration: none;
-    background: rgba(255, 255, 255, .1);
-    border: 1px solid rgba(255, 255, 255, .4);
-    border-radius: 999px;
-    cursor: pointer;
+
+  /* the film look: letterbox bars, a fine moving grain, and each chapter
+     cutting in from black rather than sliding in like a slide */
+  .sf-shade::before, .sf-shade::after {
+    content: ""; position: absolute; left: 0; right: 0; z-index: 1;
+    height: clamp(8px, 3.2vw, 30px);
+    background: #000;
   }
-  .sf-act-main { color: #04150E; background: var(--signal); border-color: var(--signal); }
+  .sf-shade::before { top: 0; }
+  .sf-shade::after { bottom: 0; }
+  .sf-top { z-index: 2; }
+  .sf-body { z-index: 2; }
+  .sf-grain {
+    position: absolute; inset: -50%;
+    pointer-events: none;
+    opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: sf-grain .9s steps(4) infinite;
+  }
+  @keyframes sf-grain {
+    0% { transform: translate(0, 0); } 25% { transform: translate(-6%, 4%); }
+    50% { transform: translate(5%, -5%); } 75% { transform: translate(-3%, -7%); } 100% { transform: translate(0, 0); }
+  }
+  .sf-video { opacity: .85; }
+  .sf-canvas { display: block; }
+  .has-scene .sf-bg { background: #000; animation: none; }
+  .has-scene .sf-portrait { opacity: .55; }
+  .has-scene .sf-shade {
+    background:
+      radial-gradient(120% 90% at 50% 40%, transparent 45%, rgba(0, 0, 0, .55) 100%),
+      linear-gradient(to top, rgba(0, 0, 0, .78), rgba(0, 0, 0, 0) 50%);
+  }
+  .sf.in { animation: sf-cut 1.1s ease both; }
+  @keyframes sf-cut { from { filter: brightness(0); } }
+  .story-caption { font-family: var(--f-display); letter-spacing: -.005em; }
 
   /* entrance: the frame cuts in like a shot change */
-  .sf.in .sf-img { animation: sf-kb 14s ease-out both; }
+  .sf.in .sf-img:not(.sf-canvas) { animation: sf-kb 14s ease-out both; }
   .sf.in .sf-center { animation: sf-rise .8s .1s cubic-bezier(.16, 1, .3, 1) both; }
   .sf.in .sf-title { animation: sf-rise .8s .2s cubic-bezier(.16, 1, .3, 1) both; }
   .sf.in .sf-head, .sf.in .sf-sub { animation: sf-rise .8s .35s cubic-bezier(.16, 1, .3, 1) both; }
@@ -3066,8 +3209,120 @@
   .story-jump-t { font-weight: 600; }
   .story-jump-lines { margin: 4px 6px 0; font-size: .9rem; line-height: 1.6; color: var(--dim); }
 
+
+  /* ---------- the film's own look (shares nothing with the site's) ----------
+     A travel journal: cream paper, ink, marigold, vermilion, a serif face. */
+  .story { --j-paper: #F4ECDD; --j-ink: #1E1A15; --j-mari: #F2A33A; --j-verm: #D64933; --j-indigo: #2B3A67; --j-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .sf-chapter { color: var(--j-mari); }
+  .sf-top { font-family: var(--j-serif); letter-spacing: .08em; }
+  .sf-title { font-family: var(--j-serif); font-weight: 700; letter-spacing: -.01em; color: var(--j-paper); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
+  .sf-head { color: var(--j-mari); font-family: var(--j-serif); font-style: italic; font-weight: 600; }
+  .sf-sub { color: rgba(244, 236, 221, .82); }
+  .sf-big { color: var(--j-mari); font-family: var(--j-serif); }
+  .sf:not(.fr-portrait):not(.fr-photo):not(.fr-end) .sf-bg {
+    background: radial-gradient(60% 70% at 20% 30%, rgba(242, 163, 58, .22), transparent 70%), radial-gradient(50% 60% at 85% 75%, rgba(43, 58, 103, .35), transparent 70%), #0d0b09;
+  }
+  .ig {
+    position: absolute; z-index: 2; right: clamp(12px, 4vw, 44px); top: clamp(46px, 9vw, 86px);
+    width: min(40%, 420px); padding: clamp(10px, 1.8vw, 18px); box-sizing: border-box;
+    background: var(--j-paper); color: var(--j-ink); border-radius: 4px; transform: rotate(-1.2deg);
+    box-shadow: 0 18px 40px -12px rgba(0,0,0,.65), inset 0 0 0 1px rgba(30,26,21,.08);
+    font-family: var(--j-serif); font-size: clamp(.68rem, 1.25vw, .92rem); line-height: 1.3;
+    animation: igIn .8s cubic-bezier(.16,1,.3,1) both .25s;
+  }
+  .ig::before { content: ""; position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; margin-left: -32px; background: rgba(242, 163, 58, .75); transform: rotate(2deg); }
+  @keyframes igIn { from { opacity: 0; transform: rotate(-4deg) translateY(16px); } to { opacity: 1; transform: rotate(-1.2deg); } }
+  .ig [data-stat] { opacity: .14; transition: opacity .6s ease; }
+  .ig [data-stat].on { opacity: 1; }
+  .ig-k { font-family: var(--f-mono); font-size: .78em; letter-spacing: .08em; text-transform: uppercase; color: var(--j-verm); margin: 4px 0 6px; }
+  .ig-grp + .ig-grp, .ig-row + .ig-grp, .ig-grp + .ig-row { margin-top: 10px; }
+  .ig-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 6px; }
+  .ig-lab { font-weight: 600; }
+  .ig-val { grid-row: 1; grid-column: 2; font-weight: 700; color: var(--j-verm); }
+  .ig-track { grid-column: 1 / -1; position: relative; height: 12px; background: rgba(30,26,21,.08); border-radius: 2px; }
+  .ig-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
+  .ig-was { background: repeating-linear-gradient(135deg, rgba(30,26,21,.28) 0 3px, transparent 3px 6px); }
+  .ig-now { width: 0; background: var(--j-indigo); transition: width 1.1s cubic-bezier(.16,1,.3,1) .2s; }
+  .ig-row.on .ig-now { width: var(--w); }
+  .ig-icons, .ig-grid, .ig-chips, .ig-months { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ig-shield, .ig-stall, .ig-person { display: block; width: 1.3em; height: 1.3em; background: var(--j-indigo); transform: scale(0); transition: transform .4s cubic-bezier(.3,1.6,.5,1) var(--d); }
+  .ig-shield { clip-path: polygon(50% 0, 100% 18%, 92% 70%, 50% 100%, 8% 70%, 0 18%); background: var(--j-mari); }
+  .ig-shield.half, .ig-person.half { opacity: .4; }
+  .ig-stall { width: 1em; height: 1em; border-radius: 2px; }
+  .ig-person { border-radius: 50% 50% 30% 30%; }
+  .on .ig-shield, .on .ig-stall, .on .ig-person { transform: scale(1); }
+  .ig-chips span { padding: 2px 8px; border: 1.5px solid var(--j-ink); border-radius: 999px; font-size: .85em; opacity: 0; transition: opacity .4s var(--d); }
+  .on .ig-chips span { opacity: 1; }
+  .ig-alt { display: flex; gap: 14px; align-items: stretch; }
+  .ig-alt-scale { position: relative; width: 14px; height: 7.5em; background: rgba(30,26,21,.1); border-radius: 7px; }
+  .ig-alt-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(var(--j-verm), var(--j-mari)); border-radius: 7px; animation: igClimb 4s cubic-bezier(.3,.6,.3,1) forwards .6s; }
+  .ig-alt-pin { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); color: var(--j-ink); font-size: .8em; animation: igPin 4s cubic-bezier(.3,.6,.3,1) forwards .6s; }
+  @keyframes igClimb { to { height: 100%; } }
+  @keyframes igPin { to { bottom: 100%; } }
+  .ig-alt-k { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+  .ig-alt-k b { font-size: 1.8em; color: var(--j-verm); }
+  .ig-q { display: flex; flex-direction: column; gap: 8px; font-size: 1.25em; }
+  .ig-strike { position: relative; width: max-content; max-width: 100%; }
+  .ig-strike::after { content: ""; position: absolute; left: 0; top: 55%; height: 2px; width: 0; background: var(--j-verm); animation: igStrike .7s ease forwards 5.5s; }
+  @keyframes igStrike { to { width: 100%; } }
+  .ig-qnext { font-weight: 700; color: var(--j-indigo); opacity: 0; animation: igFade .8s ease forwards 6.2s; }
+  @keyframes igFade { to { opacity: 1; } }
+  .ig-podium { display: flex; align-items: flex-end; gap: 6px; height: 6.2em; }
+  .ig-podium div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 4px; background: rgba(30,26,21,.12); color: rgba(30,26,21,.5); }
+  .ig-podium .p1 { height: 100%; } .ig-podium .p2 { height: 78%; } .ig-podium .p3 { height: 56%; }
+  .ig-podium .hot { background: var(--j-mari); color: var(--j-ink); }
+  .ig-podium .hot b { font-size: 1.6em; }
+  .ig-time { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--j-ink); display: grid; gap: 8px; }
+  .ig-time li { position: relative; display: flex; flex-direction: column; }
+  .ig-time li::before { content: ""; position: absolute; left: -21px; top: .25em; width: 10px; height: 10px; border-radius: 50%; background: var(--j-paper); border: 2px solid var(--j-verm); }
+  .ig-time li.on::before { background: var(--j-verm); }
+  .ig-time b { color: var(--j-verm); }
+  .ig-arrows { display: flex; gap: 10px; }
+  .ig-arrow { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px; border: 1.5px dashed rgba(30,26,21,.35); border-radius: 4px; }
+  .ig-arrow b { font-size: 2.4em; line-height: 1; color: var(--j-indigo); }
+  .ig-arrow.down b { color: var(--j-verm); }
+  .ig-arrow.on b { animation: igBob 1.6s ease-in-out infinite; }
+  @keyframes igBob { 50% { transform: translateY(-4px); } }
+  .ig-arrow.down.on b { animation-name: igBobDown; }
+  @keyframes igBobDown { 50% { transform: translateY(4px); } }
+  .ig-cols { display: flex; align-items: flex-end; gap: 12px; height: 5.4em; }
+  .ig-cols div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
+  .ig-cols i { display: block; width: 70%; height: 0; background: rgba(30,26,21,.3); transition: height 1s cubic-bezier(.16,1,.3,1) .2s; }
+  .ig-cols .hot i { background: var(--j-indigo); }
+  .ig-cols .hot span { color: var(--j-verm); font-weight: 700; }
+  .on .ig-cols i { height: var(--h); }
+  .ig-months i { display: grid; place-items: center; width: 1.7em; height: 1.7em; font-style: normal; font-size: .85em; border: 1.5px solid var(--j-ink); border-radius: 50%; opacity: .25; transition: opacity .3s var(--d), background-color .3s var(--d); }
+  .on .ig-months i { opacity: 1; }
+  .on .ig-months i.flag { background: var(--j-verm); color: var(--j-paper); border-color: var(--j-verm); }
+  .ig-route svg { width: 100%; height: auto; display: block; }
+  .ig-route path { fill: none; stroke: var(--j-verm); stroke-width: 3; stroke-dasharray: 360; stroke-dashoffset: 360; animation: igDraw 2.6s ease forwards .4s; stroke-linecap: round; }
+  @keyframes igDraw { to { stroke-dashoffset: 0; } }
+  .ig-route ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; }
+  .ig-route li { opacity: 0; animation: igFade .5s ease forwards var(--d); }
+  .ig-route li:not(:last-child)::after { content: " →"; color: var(--j-verm); }
+  .ig-badges { display: grid; gap: 8px; }
+  .ig-badge { padding: 8px 10px; border: 2px solid var(--j-indigo); border-radius: 4px; display: flex; flex-direction: column; }
+  .ig-badge b { color: var(--j-indigo); font-size: 1.15em; }
+  .ig-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .ig-chain li { padding: 4px 9px; background: var(--j-indigo); color: var(--j-paper); border-radius: 3px; opacity: 0; animation: igFade .5s ease forwards var(--d); }
+  .ig-chain li:last-child { background: var(--j-verm); }
+  .ig-funnel { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 6px; }
+  .ig-fun { grid-column: 1 / -1; display: grid; justify-items: center; gap: 2px; }
+  .ig-fun i { display: block; height: 7px; border-radius: 2px; background: var(--j-mari); transform: scaleX(0); transform-origin: center; transition: transform .8s cubic-bezier(.16,1,.3,1); }
+  .ig-fun i:nth-child(1) { width: 100%; } .ig-fun i:nth-child(2) { width: 66%; transition-delay: .15s; } .ig-fun i:nth-child(3) { width: 34%; background: var(--j-indigo); transition-delay: .3s; }
+  .ig-funnel.on .ig-fun i { transform: scaleX(1); }
+  .ig-team { margin-top: 12px; }
+  .ig-team .ig-person { animation: igPop .45s cubic-bezier(.3,1.6,.5,1) forwards var(--d); }
+  @keyframes igPop { to { transform: scale(1); } }
+  @media (max-width: 640px) {
+    .ig { width: 60%; top: 52px; right: 10px; font-size: .62rem; padding: 8px; }
+    .ig-alt-scale { height: 5.5em; }
+  }
   @media (prefers-reduced-motion: reduce) {
-    .story, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg { animation: none !important; }
+    .ig, .ig *, .ig *::before, .ig *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .story, .sf.in, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg, .sf-grain { animation: none !important; }
     .sf-stat { transition: none; }
   }
 </style>
@@ -3202,12 +3457,18 @@
     }
     showFact();
     node.classList.add("on", "named");
-    var wave = document.getElementById("vloadWave"), bars = [], N = 25;
+    // The wave is a CSS animation, so it runs on the compositor and keeps
+    // moving while the main thread is busy parsing the rest of the page. A
+    // JS loop here stuttered exactly when the page was doing the most work.
+    var wave = document.getElementById("vloadWave"), N = 25;
     for (var i = 0; i < N; i++) {
       var bar = document.createElement("i");
+      var envelope = 1 - Math.abs(i - 12) / 13;
+      bar.style.setProperty("--peak", (0.22 + 0.74 * envelope).toFixed(3));
+      bar.style.animationDelay = (-(i * 0.07) - (i % 3) * 0.13).toFixed(2) + "s";
+      bar.style.animationDuration = (0.9 + (i % 4) * 0.12).toFixed(2) + "s";
+      if (reduced) bar.style.transform = "scaleY(" + (0.12 + 0.65 * envelope) + ")";
       wave.appendChild(bar);
-      bars.push(bar);
-      if (reduced) bar.style.transform = "scaleY(" + (0.12 + 0.65 * (1 - Math.abs(i - 12) / 13)) + ")";
     }
     var leaving = false;
     function leave() {
@@ -3216,26 +3477,21 @@
       node.classList.add("out");
       setTimeout(finish, 440);
     }
-    function frame(now) {
+    if (!reduced) node.classList.add("waving");
+    // Long enough to read one line; after that, leave the moment the page is
+    // ready instead of waiting out another whole reading window.
+    var shownAt = Date.now();
+    function poll() {
       if (gate.done || leaving) return;
-      for (var i = 0; i < N; i++) {
-        var envelope = 1 - Math.abs(i - 12) / 13;
-        var pulse = Math.abs(Math.sin(now / 180 - i * 0.42) * Math.cos(now / 390 + i * 0.19));
-        bars[i].style.transform = "scaleY(" + (0.08 + envelope * (0.18 + 0.74 * pulse)).toFixed(3) + ")";
-      }
-      requestAnimationFrame(frame);
+      var held = Date.now() - shownAt;
+      if (gate.ready && held >= 1600) { leave(); return; }
+      if (held >= 4200 && !node.getAttribute("data-second")) { node.setAttribute("data-second", "1"); showFact(); }
+      setTimeout(poll, 120);
     }
-    if (!reduced) requestAnimationFrame(frame);
-    // Give each ten-word fact time to be read, even when the page is ready.
-    function readingWindow() {
-      if (gate.done || leaving) return;
-      if (gate.ready) { leave(); return; }
-      showFact();
-      setTimeout(readingWindow, 3200);
-    }
-    setTimeout(readingWindow, 3200);
+    setTimeout(poll, 400);
     // A broken or stalled page must never trap the visitor behind the loader.
-    setTimeout(finish, 12800);
+    setTimeout(leave, 6500);
+    setTimeout(finish, 7200);
   })();
 </script>
 
@@ -3488,7 +3744,7 @@
 </div>
 
 <!-- Story mode: a narrated walk through the career. Opened from the header. -->
-<div class="story-scrim" id="storyScrim" hidden data-lenis-prevent>
+<div class="story-scrim" id="storyScrim" hidden>
   <div class="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-describedby="storyNote">
     <div class="story-top">
       <div>
@@ -3562,7 +3818,7 @@ function bootPortfolio() {
     { v: "50%", k: "Voice latency cut", d: "AI workflow optimization and noise suppression on the Chat360 Voice AI platform" },
     { v: "50%", k: "MRR growth", d: "Scaled monthly recurring revenue at Nosh House Cafe as founder" },
     { v: "9 mo", k: "To operational break-even", d: "Nosh House Cafe, from taking over the business" },
-    { v: "20%", k: "Support queries removed", d: "Voice AI deployed across Cordelia Cruises customer touchpoints" },
+    { v: "20%", k: "Support queries removed", d: "Voice AI across support and sales at Cordelia Cruises" },
     { v: "15%", k: "Operational cost cut", d: "Automating customer interactions with Voice AI at Cordelia Cruises" },
     { v: "5", k: "Channels shipped", d: "Voice, WhatsApp, SMS, Email and RCS on one omnichannel platform" }
   ];
@@ -3711,14 +3967,14 @@ function bootPortfolio() {
       context: "AI initiatives and platform revamps",
       when: "Nov 2023 - Jan 2025",
       where: "Mumbai",
-      title: "A first mobile app, a content backbone, and AI on the support line",
-      line: "0-to-1 mobile app, a centralized CMS, and Voice AI plus automated QA across customer touchpoints.",
-      overview: "Cordelia needed a modern digital layer: an app customers could book and travel with, a way to manage content across every channel without duplicating work, and AI to take load off support. I worked across all three from discovery through launch.",
-      myRole: "Led the 0-to-1 mobile app build; owned the CMS, Voice AI and automated QA initiatives.",
-      team: "Worked directly with engineering and design to ship the application.",
-      problem: "Customers had no dedicated mobile experience for a high-consideration purchase, content across digital channels was managed inconsistently, and support queries were eating disproportionate operational time.",
+      title: "A rebuilt app, a content backbone, and AI across support and sales",
+      line: "A ground-up revamp of the customer app, a centralized CMS, Voice AI across support and sales, and Convin Auto QA.",
+      overview: "Cordelia needed a modern digital layer: a customer app rebuilt around how guests actually book and travel, a way to manage content across every channel without duplicating work, and AI to take load off support and sharpen the sales funnel. Our team worked across all of it, from discovery through launch.",
+      myRole: "Led the app revamp from zero to one; owned the CMS, the Voice AI rollout across support and sales, and Convin Auto QA.",
+      team: "A team effort throughout: engineering and design built the app with me, the content team shaped the CMS, and the support and sales teams helped tune Voice AI and QA on live calls.",
+      problem: "The existing app did not carry customers through a high-consideration purchase, content across digital channels was managed inconsistently, support queries were eating disproportionate operational time, and sales spent hours on leads that were never going to book.",
       why: "A cruise booking spans months and many touchpoints. Customers need something reliable before and during the trip, and the business needed to serve that without scaling support headcount linearly.",
-      users: "Cruise customers booking, managing and travelling, plus the internal content and support teams behind them.",
+      users: "Cruise customers booking, managing and travelling, plus the internal content, support and sales teams behind them.",
       metrics: [
         { v: "20%", k: "Fewer support queries" },
         { v: "15%", k: "Lower operational cost" },
@@ -3727,13 +3983,13 @@ function bootPortfolio() {
       caps: ["technical-product", "ux", "ai-product", "business-growth"],
       inits: [
         {
-          name: "Mobile application",
-          sum: "Led 0-to-1 development of the company's first customer-facing app.",
+          name: "App revamp",
+          sum: "Rebuilt the customer app from zero to one, with new features and integrations.",
           tags: ["0→1", "UX"],
           detail: [
             "Discovery mapped the end-to-end journey from booking through the onboard experience.",
-            "Translated those insights into user flows and product requirements alongside engineering and design.",
-            "Shipped as a genuine 0-to-1 launch; nothing like it existed before."
+            "Translated those insights into new features, user flows and product requirements alongside engineering and design.",
+            "Connected the app to more of the systems behind a booking, so guests could do more in one place."
           ]
         },
         {
@@ -3747,27 +4003,28 @@ function bootPortfolio() {
           ]
         },
         {
-          name: "Voice AI on support",
-          sum: "Automated the routine half of customer contact, removing 20% of support queries.",
+          name: "Voice AI in support and sales",
+          sum: "Took routine calls off support and filtered leads for sales, removing 20% of support queries.",
           tags: ["AI", "Business impact"],
           detail: [
-            "Automated the common interactions that previously required a human agent.",
+            "In support, Voice AI handled the common interactions that previously required a human agent.",
+            "In sales, it filtered incoming leads, so the team spent its time on the people most likely to book.",
             "Cut operational costs by 15% by shifting routine contact to Voice AI."
           ]
         },
         {
-          name: "AI-powered auto QA",
-          sum: "Replaced a manual review bottleneck, improving turnaround by 20%.",
+          name: "Auto QA with Convin",
+          sum: "Replaced a manual call-review bottleneck with Convin Auto QA, improving turnaround by 20%.",
           tags: ["AI", "Process"],
           detail: [
-            "The existing QA process relied on manual review, which became the constraint as volume grew.",
-            "Automated the workflow with AI, cutting turnaround 20% without giving up quality."
+            "The existing QA process relied on manual review of calls, which became the constraint as volume grew.",
+            "Brought in Convin's Auto QA to score calls automatically, cutting turnaround 20% without giving up quality."
           ]
         }
       ],
       challenges: [
-        "Shipping a first-ever mobile app while simultaneously standing up the CMS that app depended on for content.",
-        "Introducing Voice AI into a live support workflow without degrading customer experience mid-transition."
+        "Revamping a live app while simultaneously standing up the CMS it depended on for content.",
+        "Introducing Voice AI into live support and sales workflows without degrading customer experience mid-transition."
       ],
       learnings: [
         "0-to-1 products are decided by the discovery work done before anyone designs a screen.",
@@ -3955,8 +4212,8 @@ function bootPortfolio() {
       link: "#/work/cordelia-cruises",
       entries: [
         { org: "Cordelia Cruises", role: "Product Analyst", meta: "Nov 2023 - Jan 2025 / Mumbai", points: [
-          "Led 0-to-1 development of a customer-facing mobile application",
-          "Built a centralized CMS and delivered Voice AI plus automated QA"
+          "Led a zero-to-one revamp of the customer mobile app",
+          "Built a centralized CMS, Voice AI across support and sales, and Convin Auto QA"
         ]}
       ]
     },
@@ -3986,8 +4243,8 @@ function bootPortfolio() {
       title: "Where this is going",
       when: "2026 - present",
       entries: [
-        { org: "Masters' Union", role: "Post Graduate Programme, Technology and Business Management", meta: "2026 - present / Gurugram", points: [
-          "Building toward agentic AI product management"
+        { org: "Masters' Union", role: "MBA, Technology and Business Management", meta: "2026 - present / Gurugram", points: [
+          "Studying technology and business management, side by side"
         ]}
       ]
     }
@@ -4037,7 +4294,7 @@ function bootPortfolio() {
   ];
 
   var EDUCATION = [
-    { t: "Masters' Union", s: "Post Graduate Programme in Technology and Business Management", m: "2026 - present / Gurugram" },
+    { t: "Masters' Union", s: "MBA, Technology and Business Management", m: "2026 - present / Gurugram" },
     { t: "MIT Art, Design and Technology University", s: "B.Tech, Computer Science", m: "2017 - 2022 / Pune" },
     { t: "Sri Chaitanya", s: "Telangana State Board, Class 12", m: "2015 - 2017 / Hyderabad" }
   ];
@@ -4143,16 +4400,16 @@ function bootPortfolio() {
     {
       slug: "cordelia-cruises",
       label: "Product Analyst \u00b7 Cordelia Cruises",
-      head: "A cruise line\u2019s first app, and AI on the support line",
+      head: "A cruise line\u2019s app, rebuilt, and AI across support and sales",
       figures: [
         { v: "-20%", k: "Support queries" },
         { v: "-15%", k: "Operational cost" }
       ],
       snapshot: [
-        "Led 0-to-1 development of the company's first customer-facing mobile app.",
+        "Led a zero-to-one revamp of the customer app, with new features and integrations.",
         "Built a centralized CMS so content is published once and distributed everywhere.",
-        "Voice AI across customer touchpoints removed a fifth of inbound support volume.",
-        "AI-powered auto QA cut review turnaround by 20% without giving up quality."
+        "Voice AI in support removed a fifth of inbound queries, and in sales it filtered leads before they reached the team.",
+        "Convin Auto QA cut call-review turnaround by 20% without giving up quality."
       ]
     },
     {
@@ -4385,6 +4642,11 @@ function bootPortfolio() {
         '<div class="panel-title">Latency lab</div>' +
         '<div class="panel-note">Illustrative model. The stage split is a demonstration; the 50% end-to-end reduction is the shipped result.</div>' +
       '</div>' +
+      '<ol class="lab-how">' +
+        '<li><b>What this is</b><span>On a voice AI call, the caller’s words pass through six stages before a reply comes back. Every stage adds to the silence the caller sits through.</span></li>' +
+        '<li><b>What you do</b><span>Switch on the four fixes below, one at a time, then press <em>Play a call</em> to hear how long the caller waits.</span></li>' +
+        '<li><b>How to read it</b><span>Each bar’s width is that stage’s share of the wait. The total starts at 100 units. The stage split is illustrative; the 50% end-to-end cut is the real result.</span></li>' +
+      '</ol>' +
       '<div class="budget" id="budget" role="img" aria-label="Voice pipeline latency budget by stage">' + segs + '</div>' +
       '<div class="track"><div class="packet" id="packet"></div></div>' +
       '<div class="budget-legend">' + legend + '</div>' +
@@ -4395,7 +4657,19 @@ function bootPortfolio() {
         '</div>' +
         '<div class="verdict" id="labVerdict">Turn on the four optimizations to see where the 50% came from.</div>' +
       '</div>' +
+      '<p class="lab-hint" id="labHint" aria-live="polite"></p>' +
       '<div class="toggles">' + toggles + '</div>' +
+      '<div class="call-sim" id="callSim">' +
+        '<div class="call-row">' +
+          '<button class="hero-act primary call-play" type="button" id="labCall">▶ Play a call</button>' +
+          '<div class="call-log" id="callLog" aria-live="polite">No calls yet. Play one at baseline, then again with fixes on.</div>' +
+        '</div>' +
+        '<div class="call-line" aria-hidden="true">' +
+          '<div class="bub caller" id="callAsk">Caller: “Hi, can you check my booking?”</div>' +
+          '<div class="call-gap"><div class="call-gap-fill" id="callFill"></div><span id="callWait">silence</span></div>' +
+          '<div class="bub ai" id="callReply">AI: “Sure, pulling it up now.”</div>' +
+        '</div>' +
+      '</div>' +
       '<div class="lab-controls">' +
         '<button class="btn-ghost" type="button" id="labAll">enable all</button>' +
         '<button class="btn-ghost" type="button" id="labReset">reset to baseline</button>' +
@@ -4437,6 +4711,51 @@ function bootPortfolio() {
 
     var packet = el("packet");
     if (packet) packet.style.setProperty("--dur", (t.total / 100 * 3 + 0.5).toFixed(2) + "s");
+
+    // Point at the biggest fix still off, so there is always a next move.
+    var hint = el("labHint");
+    if (hint) {
+      var left = OPTS.filter(function (o) { return !labState[o.id]; }).sort(function (x, y) { return y.delta - x.delta; });
+      hint.innerHTML = left.length
+        ? 'Next, try <b>' + esc(left[0].name) + '</b> (' + esc(left[0].why) + '). It takes ' + left[0].delta + ' units off.'
+        : 'All four fixes are on. Press <b>Play a call</b> and compare it with the baseline call.';
+    }
+  }
+
+  // Highlight the stages a fix shrinks while the visitor is looking at it.
+  function labPreview(opt, on) {
+    var budget = el("budget");
+    if (!budget) return;
+    Object.keys(opt.hits).forEach(function (k) {
+      var seg = budget.querySelector('[data-seg="' + k + '"]');
+      if (seg) seg.classList.toggle("aim", on);
+    });
+  }
+
+  var callTimer = null;
+  function labCall() {
+    var t = labTotals(), sim = el("callSim"), fill = el("callFill"), wait = el("callWait"), log = el("callLog");
+    if (!sim) return;
+    clearTimeout(callTimer);
+    var ms = reduceMotion ? 0 : Math.round(t.total / 100 * 2600);
+    sim.classList.remove("asked", "answered");
+    fill.style.transition = "none";
+    fill.style.transform = "scaleX(0)";
+    void fill.offsetWidth;
+    sim.classList.add("asked");
+    wait.textContent = "caller waits…";
+    callTimer = setTimeout(function () {
+      fill.style.transition = "transform " + ms + "ms linear";
+      fill.style.transform = "scaleX(" + (t.total / 100).toFixed(3) + ")";
+      callTimer = setTimeout(function () {
+        sim.classList.add("answered");
+        wait.textContent = t.total + " units of silence";
+        var on = OPTS.filter(function (o) { return labState[o.id]; }).length;
+        labState.calls = (labState.calls || []).concat([t.total]).slice(-4);
+        log.textContent = "Calls so far: " + labState.calls.join(" → ") + " units" +
+          (on ? " (" + on + " of 4 fixes on)." : " (baseline).");
+      }, ms);
+    }, reduceMotion ? 0 : 450);
   }
 
   function labBind() {
@@ -4444,6 +4763,9 @@ function bootPortfolio() {
     if (!lab) return;
 
     lab.querySelectorAll("[data-opt]").forEach(function (btn) {
+      var opt = OPTS.filter(function (o) { return o.id === btn.getAttribute("data-opt"); })[0];
+      ["mouseenter", "focus"].forEach(function (ev) { btn.addEventListener(ev, function () { labPreview(opt, true); }); });
+      ["mouseleave", "blur"].forEach(function (ev) { btn.addEventListener(ev, function () { labPreview(opt, false); }); });
       btn.addEventListener("click", function () {
         var id = btn.getAttribute("data-opt");
         labState[id] = !labState[id];
@@ -4471,6 +4793,7 @@ function bootPortfolio() {
       pauseBtn.textContent = labState.running ? "pause signal" : "resume signal";
     });
 
+    el("labCall").addEventListener("click", labCall);
     if (reduceMotion) lab.classList.add("paused");
     labUpdate();
   }
@@ -4484,7 +4807,7 @@ function bootPortfolio() {
   var CAP_ORDER = ["ai-product", "product-strategy", "technical-product", "ux", "analytics", "business-growth"];
 
   function projectLabel(w) {
-    var labels = { "chat360":"Chat360 - Voice AI", "cordelia-cruises":"Cordelia - Mobile app & CMS", "nosh-house":"Nosh House - Cafe operations", "yapita-health":"Yapita - Healthcare chatbot", "events-fusion":"Events Fusion - Enterprise decks" };
+    var labels = { "chat360":"Chat360 - Voice AI", "cordelia-cruises":"Cordelia - App revamp & CMS", "nosh-house":"Nosh House - Cafe operations", "yapita-health":"Yapita - Healthcare chatbot", "events-fusion":"Events Fusion - Enterprise decks" };
     return labels[w.slug] || w.org;
   }
   function buildMap() {
@@ -4756,26 +5079,41 @@ function bootPortfolio() {
      the speech engine line by line for any file it cannot find. Captions are
      always on, so the story works muted, on devices with no voices, and for
      visitors who cannot hear it. */
-  var STORY_AUDIO = "";
+  var STORY_AUDIO = "images/story";
 
-  /* A line is a string, or { t: text, s: [stat indexes to reveal], bg: photo
-     key to cut to }. A chapter's frame is drawn from its own fields. */
+  /* Length of each recorded line in ms, written when the narration is
+     rendered (scripts/render-story-voice.py), so the progress bar and the
+     running time match the recording rather than an estimate. */
+  var STORY_AUDIO_MS = {"aiesec-1":7752,"aiesec-2":8016,"aiesec-3":3576,"beyond-1":7032,"beyond-2":7008,"beyond-3":5088,"beyond-4":4344,"chat360-1":9408,"chat360-2":8016,"chat360-3":8304,"chat360-4":8784,"chat360-5":9480,"chat360-6":6576,"chat360-7":4608,"chat360-8":4152,"close-1":5640,"close-2":2712,"close-3":5352,"close-4":2016,"cordelia-1":7608,"cordelia-2":12576,"cordelia-3":7416,"cordelia-4":9504,"cordelia-5":5592,"cordelia-6":6144,"cordelia-7":7440,"fest-1":11184,"fest-2":3552,"fest-3":5616,"fusion-1":6144,"fusion-2":8640,"fusion-3":2928,"nosh-1":5352,"nosh-2":6216,"nosh-3":9048,"nosh-4":9336,"nosh-5":2952,"nosh-6":5688,"now-1":8496,"now-2":5736,"now-3":10704,"open-1":1920,"open-2":8039,"open-3":7224,"pune-1":6504,"pune-2":3336,"turn-1":7896,"turn-2":6840,"turn-3":5112,"yapita-1":7680,"yapita-2":9264,"yapita-3":7968};
+
+  /* Video plates. A chapter whose id is listed here plays
+     images/story/<file>.mp4 (muted, looping) behind its frame, with
+     images/story/<file>.webp as the poster; chapters not listed keep their
+     still frame. Only list a clip once its files are in assets/images/story,
+     so the player never asks for a file that is not there. The shot list for
+     every chapter is in assets/images/story/SHOTS.md. */
+  var STORY_VIDEO = {};
+
+  /* A line is a string, or { t: text, m: mood, s: [stat indexes to reveal],
+     bg: photo key to cut to }. Moods set the delivery - hush, punch, lift,
+     warm - and an ellipsis in the text is a held beat. A chapter's frame is
+     drawn from its own fields. */
   var STORY = [
     {
-      id: "open", title: "Before you scroll", when: "Now", frame: "portrait",
-      head: "Avinash Garudapalli", sub: "AI Product Manager",
+      id: "open", title: "Fourteen thousand feet", when: "Cold open", frame: "photo", bg: "himalaya",
+      head: "In my own words", sub: "AI Product Manager",
       lines: [
-        "Most portfolios ask you to scroll. This one would rather tell you a story.",
-        "It is the story of someone who keeps asking two questions at once: what does the customer actually need, and what does the business need to make it work?",
-        "Give it a few minutes. By the end, you will know exactly who to call when a product has to go from nothing to something."
+        { t: "Fourteen thousand feet.", m: "hush" },
+        "The air is thin. Twenty-odd kilos on my back, four days of trail, and the only way through is up. I planned it out, step by step.",
+        { t: "That's how I like to work. Something heavy to carry, and a plan for every step. Let me take you back to where it started.", m: "warm" }
       ]
     },
     {
-      id: "pune", title: "An engineer in Pune", when: "2017 - 2022 · Pune", frame: "year", big: "2017",
+      id: "pune", title: "The wrong first question", when: "2017 - 2022 · Pune", frame: "year", big: "2017",
       head: "MIT Art, Design and Technology University", sub: "B.Tech, Computer Science",
       lines: [
-        "Pune, 2017. A computer science student at MIT Art, Design and Technology University.",
-        "Writing code was the syllabus. But the first real lesson came from somewhere else entirely."
+        { t: "Pune, twenty seventeen. I'm a computer science student, trained to ask one question: can we build it?", m: "hush" },
+        { t: "It took me years to learn that it's the wrong first question.", m: "punch" }
       ]
     },
     {
@@ -4783,19 +5121,19 @@ function bootPortfolio() {
       head: "College Fest", sub: "Sponsorship Head",
       stats: [{ v: "7–8", k: "Sponsors secured" }, { v: "20", k: "Stalls onboarded" }],
       lines: [
-        "The university was putting on its first ever engineering fest. No precedent. No budget to speak of. No mandate.",
-        { t: "As Sponsorship Head, Avinash brought in seven to eight sponsors, and onboarded twenty stalls.", s: [0, 1] },
-        "Lesson one: you can get a great deal done without authority, if people believe in what you are building."
+        "My first real test was our university's first engineering fest. No precedent, no budget, no authority. Just a small team of us, walking into rooms where nobody owed us anything.",
+        { t: "We came out with seven, then eight sponsors, and twenty stalls.", m: "lift", s: [0, 1] },
+        { t: "Lesson one: people don't back your title. They back what you're building, and who you're building it with.", m: "warm" }
       ]
     },
     {
-      id: "aiesec", title: "The world went indoors", when: "Mar - Aug 2020 · Pune", frame: "logo", org: "AIESEC",
+      id: "aiesec", title: "The world went quiet", when: "Mar - Aug 2020 · Pune", frame: "logo", org: "AIESEC",
       head: "AIESEC", sub: "Business Development Manager",
       stats: [{ v: "#2", k: "In Pune, digital acquisition" }],
       lines: [
-        "Then came 2020, and the whole world went indoors.",
-        { t: "At AIESEC, while everything moved online, Avinash drove digital customer acquisition through data-driven outreach, and ranked number two in Pune.", s: [0] },
-        "Corporate partnerships, built from scratch, over a screen. Lesson two: the data tells you which door to knock on."
+        { t: "Then twenty twenty, and the world went quiet. At AIESEC, our business development work suddenly had no doors to knock on.", m: "hush" },
+        { t: "So I stopped knocking and started reading the data: who was likely to say yes, and why. I finished number two in Pune for digital acquisition.", m: "lift", s: [0] },
+        { t: "Lesson two: when you can't see the customer, the numbers can.", m: "warm" }
       ]
     },
     {
@@ -4807,10 +5145,9 @@ function bootPortfolio() {
         { v: "May 2023", k: "Design for the 21st Century with Don Norman" }
       ],
       lines: [
-        "And here, the story turns.",
-        "An engineer started asking a different question. Not, can we build it? But, will anyone actually want to use it?",
-        { t: "November 2022: User Experience, The Beginner's Guide. Then UI UX Design Mastery.", s: [0, 1] },
-        { t: "Then, in May 2023, Design for the 21st Century, with Don Norman himself.", s: [2] }
+        { t: "And this is where my story turns. I stopped asking, can we build it? and started asking, will anyone actually want it?", m: "hush" },
+        { t: "So I went back to school, on purpose. User Experience, The Beginner's Guide. Then UI UX Design Mastery.", s: [0, 1] },
+        { t: "And in May twenty twenty-three, Design for the twenty-first century, with Don Norman himself.", m: "lift", s: [2] }
       ]
     },
     {
@@ -4818,32 +5155,38 @@ function bootPortfolio() {
       head: "Yapita Health", sub: "UI/UX Designer · Internship",
       stats: [{ v: "↑", k: "Engagement" }, { v: "↑", k: "Inbound leads" }],
       lines: [
-        "Summer 2023, Gurugram. Yapita Health was building an AI healthcare chatbot, and the early concepts had never been tested with real users.",
-        "Avinash took it from concept to a working product: research, user journeys, wireframes, prototypes, and an onboarding that made sense to patients.",
-        { t: "Engagement went up. Inbound leads went up. And a designer's instinct joined an engineer's toolkit.", s: [0, 1] }
+        "Summer twenty twenty-three, Gurugram. Yapita Health had an AI chatbot for healthcare, and no real user had ever tested it.",
+        { t: "I did the research, mapped the journeys, built the wireframes and prototypes, and worked with the team to rebuild the onboarding, so a patient could actually follow it.", m: "punch" },
+        { t: "Engagement went up. Inbound leads went up. For the first time, the engineer and the designer in me were working together.", m: "warm", s: [0, 1] }
       ]
     },
     {
-      id: "cordelia", title: "A cruise line with no app", when: "Nov 2023 - Jan 2025 · Mumbai", frame: "logo", org: "Cordelia Cruises",
+      id: "cordelia", title: "Rebuilding a cruise line's app", when: "Nov 2023 - Jan 2025 · Mumbai", frame: "logo", org: "Cordelia Cruises",
       head: "Cordelia Cruises", sub: "Product Analyst",
-      stats: [{ v: "20%", k: "Fewer support queries" }, { v: "15%", k: "Lower operational cost" }, { v: "20%", k: "Faster QA turnaround" }],
+      stats: [{ v: "20%", k: "Fewer support queries" }, { v: "15%", k: "Lower operational cost" }, { v: "20%", k: "Faster QA turnaround, with Convin" }, { v: "Sales", k: "Leads filtered by Voice AI" }],
       lines: [
-        "Next stop: Mumbai, and a cruise line whose customers had no app of their own.",
-        "At Cordelia Cruises, Avinash led the zero to one build of the company's first customer-facing mobile app, then a central content system to run every digital channel from one place.",
-        { t: "Then came AI on the support line. Voice AI and automated QA meant twenty percent fewer support queries, fifteen percent lower operating cost, and QA turnaround twenty percent faster.", s: [0, 1, 2] },
-        "But voice, it turned out, was only getting started."
+        "That took me to Mumbai, and the sea. Cordelia Cruises had guests booking months ahead, and an app that needed rethinking from the ground up.",
+        "With engineering and design, we revamped it from zero to one. Discovery first: the whole journey, from booking to the onboard experience. Then new features, and new connections into the systems behind every booking.",
+        "At the same time, we stood up one content system, so the team could publish once and reach the app, the web and marketing together.",
+        { t: "Then we brought Voice AI into support. It took the routine, high-volume calls. Twenty percent fewer support queries. Fifteen percent lower operating cost.", m: "lift", s: [0, 1] },
+        { t: "And into sales, where it filtered the leads, so our team spent its time on the guests most likely to book.", s: [3] },
+        { t: "We replaced manual call reviews with Convin's Auto QA. Twenty percent faster turnaround.", s: [2] },
+        { t: "Listening to all those calls, one question stayed with me. What if the machine on the other end could actually sound human?", m: "hush" }
       ]
     },
     {
       id: "chat360", title: "Make the machine sound human", when: "Jan - Jun 2025 · Pune", frame: "logo", org: "Chat360",
       head: "Chat360", sub: "Associate Product Manager",
-      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People coordinated" }],
+      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People, one team" }],
       lines: [
-        "Chat360. Enterprises making calls at enormous volume wanted a Voice AI that did not sound like a robot.",
-        { t: "Avinash owned the zero to one launch of an enterprise Voice AI platform, coordinating a team of eight to ten across engineering, design and QA.", s: [2] },
-        "Telephony, dialers, speech to text, the model, speech synthesis. All of it, working together, in real time.",
-        { t: "Instead of swapping vendors, Avinash found the real bottleneck in the pipeline, and cut voice latency in half.", s: [0] },
-        { t: "Five channels went live. And then came a decision most product managers never make.", s: [1] }
+        "So I went to Chat360, to build exactly that. Enterprises placing calls at huge volume, and every one of them wanted a voice that didn't sound like a robot.",
+        { t: "Our brief: launch a Voice AI platform from zero. Eight to ten of us, across engineering, design and QA, all moving at once.", s: [2] },
+        { t: "Telephony, dialers, speech to text, the model, the voice. Every stage adds delay, so we treated the whole call as one latency budget.", m: "punch" },
+        { t: "The easy move was to swap vendors. We went hunting for the real bottleneck instead, tuned the workflow, added noise suppression, and cut voice latency in half.", m: "lift", s: [0] },
+        "We built the flow builder enterprises use to design their own conversations without code, and billing that never charges a customer for an AI call that failed.",
+        { t: "Then we took the platform from voice alone to five channels: voice, WhatsApp, SMS, email and RCS.", m: "lift", s: [1] },
+        { t: "I might have been the jockey on that ride. But every win was the whole team's.", m: "warm" },
+        { t: "And then I made a decision most product managers never make.", m: "hush" }
       ]
     },
     {
@@ -4851,10 +5194,12 @@ function bootPortfolio() {
       head: "Nosh House Cafe", sub: "Founder",
       stats: [{ v: "50%", k: "MRR growth" }, { v: "9 mo", k: "To break-even" }],
       lines: [
-        "May 2025. Avinash took over the family cafe: Nosh House, in Mumbai.",
-        "Now every metric was personal. Order value, margin, service speed. Not a dashboard someone else owns.",
-        "QR ordering, wired into the point of sale. WhatsApp campaigns, automated through Reelo. Loyalty, instead of discounts.",
-        { t: "The result: monthly recurring revenue up fifty percent, and operational break-even in nine months.", s: [0, 1] }
+        { t: "May twenty twenty-five. I took over our family café, Nosh House, in Mumbai.", m: "warm" },
+        "No more dashboards someone else owns. Every order, every margin, every minute of service is ours now.",
+        "With our kitchen and floor team, I redesigned the whole customer journey, from finding us to coming back. QR ordering and payments, wired into the point of sale.",
+        "WhatsApp campaigns that run on their own through Reelo, tied to loyalty instead of discounts. And new service rules, written to grow revenue, not just cut cost.",
+        { t: "Monthly recurring revenue, up fifty percent.", m: "lift", s: [0] },
+        { t: "Break-even in nine months. Owning the numbers changed how I prioritise everything.", m: "warm", s: [1] }
       ]
     },
     {
@@ -4862,37 +5207,39 @@ function bootPortfolio() {
       head: "Events Fusion", sub: "UI/UX Designer · Project",
       stats: [{ v: "↑", k: "Client engagement" }, { v: "↓", k: "Time to close" }],
       lines: [
-        "Alongside the cafe, a project with Events Fusion, where generic decks were slowing enterprise deals down.",
-        { t: "The answer: executive-ready pitch decks, tailored to each industry. Client engagement went up, and the time to close came down.", s: [0, 1] }
+        { t: "Alongside the café, I took on Events Fusion. Generic decks were stalling their enterprise deals.", m: "warm" },
+        "Working with their team, I rebuilt them for the executive room, tailored to each industry and ordered around how executives actually skim and decide.",
+        { t: "Engagement went up, and time to close came down.", m: "lift", s: [0, 1] }
       ]
     },
     {
-      id: "beyond", title: "When nobody is paying", when: "Beyond work", frame: "photo", bg: "himalaya",
-      head: "The Himalayas, and the long way round", sub: "14,000 ft · Mumbai to Kasol, solo",
+      id: "beyond", title: "The long way round", when: "Beyond work", frame: "photo", bg: "udaipur",
+      head: "Two wheels, two boots", sub: "Mumbai to Kasol, solo · 14,000 ft on foot",
       lines: [
-        "And when nobody is paying?",
-        "A four-day Himalayan trek at fourteen thousand feet, carrying twenty to twenty-five kilos.",
-        { t: "A solo journey from Mumbai to Kasol, the long way round. Seven stops, alone, deciding everything as it came.", bg: "kasol" },
-        "Resilience is easier to claim than to carry uphill."
+        { t: "Now the part that never makes it onto a résumé. I rode from Mumbai to Kasol, alone, the long way round.", m: "hush" },
+        { t: "Udaipur, Jaipur, Gurugram, Delhi, and the Parvati valley at the end of it. Every turn decided on the spot.", m: "warm", bg: "kasol" },
+        { t: "And the mountains? That's where we came in. Four days, fourteen thousand feet.", bg: "himalaya" },
+        { t: "Resilience is easy to claim. It's a lot harder to carry uphill.", m: "punch" }
       ]
     },
     {
       id: "now", title: "The next chapter", when: "2026 - present · Gurugram", frame: "logo", org: "Masters' Union",
-      head: "Masters' Union", sub: "PGP, Technology and Business Management",
-      stats: [{ v: "BITS Pilani", k: "Product Management with Generative and Agentic AI" }, { v: "Live", k: "Tragenie, travel discovery" }],
+      head: "Masters' Union", sub: "MBA, Technology and Business Management",
+      stats: [{ v: "MBA", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
-        "Which brings us to now. 2026, Gurugram: the Post Graduate Programme in Technology and Business Management, at Masters' Union.",
-        { t: "Add a BITS Pilani certification in product management with generative and agentic AI, and the direction is clear: agentic AI products.", s: [0] },
-        { t: "On the side, there is already something live: Tragenie, a travel discovery product that pulls trustworthy signal out of Instagram, Reddit and Google Reviews.", s: [1] }
+        { t: "Which brings me to now. Gurugram, twenty twenty-six, and an MBA in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
+        "Technology on one side, business on the other. The two halves of every product call I've made.",
+        { t: "And on the side, I've already shipped Tragenie. Travel discovery that pulls honest signal out of Instagram, Reddit and Google Reviews. A traveller, building for travellers.", m: "warm", s: [1] }
       ]
     },
     {
-      id: "close", title: "That's the story so far", when: "What happens next", frame: "end",
-      head: "Leadership, business, design, product, AI, ownership.", sub: "Each one is why the next was possible.",
+      id: "close", title: "That's my story so far", when: "So far", frame: "end",
+      head: "Leadership, business, design, product, AI, ownership.", sub: "Each one made the next possible, and none of it alone.",
       lines: [
-        "Leadership, then business. Then design, then product, then AI. Then owning the whole thing.",
-        "Each one is why the next was possible.",
-        "That is the story so far. The next chapter could be one you write together. Let's connect."
+        "Leadership, then business. Design, product, AI. And finally, owning all of it.",
+        { t: "Every chapter made the next one possible.", m: "warm" },
+        { t: "And in every one of them, I had a team beside me. The work was shared, and so were the wins.", m: "warm" },
+        { t: "That's my story, so far.", m: "hush" }
       ]
     }
   ];
@@ -4903,32 +5250,91 @@ function bootPortfolio() {
   };
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
+  function storyLineMood(l) { return (typeof l === "string" ? "" : l.m) || ""; }
 
-  /* Spoken length estimate, used for the progress bar, the fallback timer
-     when there is no voice, and the watchdog when a voice never reports
-     that it finished (some Android engines drop the end event). */
-  function storyLineMs(l) {
-    var words = storyLineText(l).split(/\s+/).length;
-    return Math.max(2200, words * 390 + 500);
+  /* Delivery. A flat engine voice reads a paragraph at one pitch and one
+     speed; a narrator does not. Each line is spoken a sentence at a time
+     (an ellipsis also ends a beat), and each beat gets its own pace, pitch
+     and the silence after it: the line's mood sets the base, short beats
+     land slower and lower, questions lift, a held "…" waits before going
+     on, and the last beat of a line falls, the way a sentence ends aloud. */
+  var STORY_MOODS = {
+    "":    { rate: .95, pitch: 1,    vol: 1 },
+    hush:  { rate: .84, pitch: .9,   vol: .86 },
+    punch: { rate: .88, pitch: .93,  vol: 1 },
+    lift:  { rate: 1,   pitch: 1.08, vol: 1 },
+    warm:  { rate: .9,  pitch: 1.02, vol: .94 }
+  };
+
+  function storyBeats(l) {
+    var text = storyLineText(l);
+    var mood = STORY_MOODS[storyLineMood(l)] || STORY_MOODS[""];
+    var parts = text.match(/[^.?!…]+(?:[.?!…]+["'’”)]*|$)/g) || [text];
+    var at = 0, beats = [];
+    parts.forEach(function (raw, i) {
+      var start = text.indexOf(raw, at);
+      at = start + raw.length;
+      var t = raw.trim();
+      if (!t) return;
+      var words = t.split(/\s+/).length;
+      var held = /…$/.test(t), asks = /\?["'’”)]*$/.test(t), last = i === parts.length - 1;
+      var rate = mood.rate, pitch = mood.pitch, pause = 280;
+      if (words <= 4) { rate -= .06; pitch -= .03; pause = 460; }
+      if (held) { rate -= .04; pause = 720; }
+      if (asks) { pitch += .1; pause = 560; }
+      if (last && !asks) pitch -= .04;
+      // a small alternation so consecutive sentences never sit on one note
+      pitch += (beats.length % 2 ? .04 : -.02);
+      beats.push({
+        text: t.replace(/…$/, ","), start: start + raw.indexOf(t),
+        rate: Math.max(.7, rate), pitch: Math.max(.6, Math.min(1.4, pitch)), vol: mood.vol,
+        pause: last ? 0 : pause, words: words
+      });
+    });
+    return beats;
   }
 
+  /* Spoken length estimate, used for the progress bar, the captions-only
+     pace, and the watchdog when a voice never reports that it finished (some
+     Android engines drop the end event). */
+  function storyBeatMs(b) { return Math.max(900, b.words * 400 / b.rate + 250); }
+  function storyLineMs(l) {
+    return Math.max(2200, storyBeats(l).reduce(function (a, b) { return a + storyBeatMs(b) + b.pause; }, 0) + 500);
+  }
+
+  function storyMs(c, i) {
+    return (STORY_AUDIO && STORY_AUDIO_MS[c.id + "-" + (i + 1)]) || storyLineMs(c.lines[i]);
+  }
+  function storyChapterMs(c) {
+    var ms = 0;
+    for (var i = 0; i < c.lines.length; i++) ms += storyMs(c, i) + 420;
+    return ms;
+  }
   function storyTotalMin() {
     var ms = 0;
-    STORY.forEach(function (c) { c.lines.forEach(function (l) { ms += storyLineMs(l); }); });
+    STORY.forEach(function (c) { ms += storyChapterMs(c) + 1100; });
     return Math.max(1, Math.round(ms / 60000));
   }
 
-  /* Pick the most natural English voice the device has. Neural voices name
-     themselves "Natural" (Edge) or ship as Google's network voices (Chrome);
-     Apple's premium voices come next. Anything English beats nothing. */
+  /* Pick the most human English voice the device has. The best are the
+     neural voices: Microsoft's "Online (Natural)" voices in Edge, Apple's
+     Premium and Enhanced downloads, Google's network voices in Chrome. Male
+     narrators first, for a documentary register; anything English beats
+     nothing. */
   function storyPickVoice() {
     if (!("speechSynthesis" in window)) return null;
     var voices = window.speechSynthesis.getVoices() || [];
     var en = voices.filter(function (v) { return /^en(-|_|$)/i.test(v.lang || ""); });
     if (!en.length) return null;
+    // The story is told in my own voice, so an Indian English male voice
+    // comes first wherever the device has one.
+    var inMale = en.filter(function (v) { return /en[-_]IN/i.test(v.lang) && /(Prabhat|Rishi|Ravi|Hemant|Male)/i.test(v.name); });
+    if (inMale.length) return inMale.filter(function (v) { return /(Online|Natural|Neural|Premium|Enhanced)/i.test(v.name); })[0] || inMale[0];
     var prefs = [
-      /(Andrew|Brian|Christopher|Guy|Ryan|Davis).*Natural/i,
-      /Natural/i,
+      /(Andrew|Brian|Christopher|Guy|Davis|Ryan|Thomas|Eric|Steffan|Roger).*(Online|Natural)/i,
+      /\b(Daniel|Oliver|Arthur|Evan|Nathan|Aaron|Tom)\b.*(Premium|Enhanced)/i,
+      /(Online|Natural|Neural)/i,
+      /(Premium|Enhanced)/i,
       /Google UK English Male/i,
       /Google US English/i,
       /Google UK English Female/i,
@@ -4943,33 +5349,628 @@ function bootPortfolio() {
 
   function storyHasVoice() { return "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function"; }
 
+  /* ---- scenes: the moving pictures behind each chapter, drawn in code ----
+     Every chapter plays a short, endless "shot" on a canvas: mountains in
+     layers, sky, fog, rain, lights and silhouettes, built from a few
+     primitives and animated by time. Nothing is downloaded, so a scene costs
+     no bandwidth, stays sharp at any size, and never shows anyone's face.
+     With reduced motion each scene is drawn once, as a still. */
+  var STORY_SCENES = {
+    open: "ridge", pune: "rain", fest: "lights", aiesec: "quiet", turn: "hairpin",
+    yapita: "pulse", cordelia: "sea", chat360: "wave", nosh: "cafe", fusion: "beam",
+    beyond: "ride", now: "skyline", close: "sunrise"
+  };
+
+  var scn = { raf: 0, ctx: null, cv: null, w: 0, h: 0, t0: 0, name: "", phase: "", from: "", blend: 1, cache: {} };
+
+  function scnRand(seed) {
+    return function () {
+      seed = (seed + 0x6D2B79F5) | 0;
+      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function scnMix(a, b, k) {
+    var pa = scnRGB(a), pb = scnRGB(b);
+    return "rgb(" + Math.round(pa[0] + (pb[0] - pa[0]) * k) + "," + Math.round(pa[1] + (pb[1] - pa[1]) * k) + "," + Math.round(pa[2] + (pb[2] - pa[2]) * k) + ")";
+  }
+  function scnRGB(c) { var n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+
+  /* a mountain line: two broad swells plus sharp ridged detail */
+  function scnRidge(seed, base, amp, rough) {
+    var r = scnRand(seed), L = { f: [], p: [], a: [], base: base, rough: rough };
+    for (var i = 0; i < 5; i++) {
+      L.f.push((0.7 + r() * 1.2) * Math.pow(2.1, i) / 320);
+      L.p.push(r() * 6.283);
+      L.a.push(amp / Math.pow(1.8, i));
+    }
+    return L;
+  }
+  function scnRidgeY(L, u) {
+    var y = 0;
+    for (var i = 0; i < 5; i++) {
+      var s = Math.sin(u * L.f[i] + L.p[i]);
+      y += L.a[i] * (i < 2 ? s : (1 - Math.abs(s)) * L.rough);
+    }
+    return L.base - y;
+  }
+  function scnFillRidge(c, L, off, top, bottom) {
+    var w = scn.w, h = scn.h, k = 1280 / w;
+    c.beginPath();
+    c.moveTo(0, h);
+    for (var x = 0; x <= w + 6; x += 6) c.lineTo(x, scnRidgeY(L, (x + off) * k) * h);
+    c.lineTo(w, h);
+    c.closePath();
+    if (bottom) {
+      var g = c.createLinearGradient(0, (L.base - L.a[0] * 1.6) * h, 0, (L.base + .1) * h);
+      g.addColorStop(0, top); g.addColorStop(1, bottom);
+      c.fillStyle = g;
+    } else c.fillStyle = top;
+    c.fill();
+  }
+  function scnSky(c, stops) {
+    var g = c.createLinearGradient(0, 0, 0, scn.h);
+    for (var i = 0; i < stops.length; i++) g.addColorStop(i / (stops.length - 1), stops[i]);
+    c.fillStyle = g;
+    c.fillRect(0, 0, scn.w, scn.h);
+  }
+  function scnGlow(c, x, y, r, color, alpha) {
+    var g = c.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, color);
+    g.addColorStop(1, "rgba(0,0,0,0)");
+    c.globalAlpha = alpha;
+    c.fillStyle = g;
+    c.fillRect(x - r, y - r, r * 2, r * 2);
+    c.globalAlpha = 1;
+  }
+  function scnFog(c, y, hgt, t, alpha, color) {
+    var h = scn.h, w = scn.w;
+    for (var i = 0; i < 3; i++) {
+      var yy = (y + Math.sin(t * .1 + i * 2) * .01) * h;
+      var g = c.createLinearGradient(0, yy - hgt * h, 0, yy + hgt * h);
+      g.addColorStop(0, "rgba(0,0,0,0)");
+      g.addColorStop(.5, color);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      c.globalAlpha = alpha * (.6 + .4 * Math.sin(t * .07 + i));
+      c.fillStyle = g;
+      c.fillRect(0, yy - hgt * h, w, hgt * 2 * h);
+    }
+    c.globalAlpha = 1;
+  }
+  function scnStars(c, n, seed, maxY, t) {
+    var r = scnRand(seed);
+    c.fillStyle = "#fff";
+    for (var i = 0; i < n; i++) {
+      var x = r() * scn.w, y = r() * scn.h * maxY, s = r() * 1.3 + .3;
+      c.globalAlpha = .25 + .5 * Math.abs(Math.sin(t * (.3 + r()) + i));
+      c.fillRect(x, y, s, s);
+    }
+    c.globalAlpha = 1;
+  }
+  /* a walker in silhouette, side on, with a pack and a stick */
+  function scnTrekker(c, x, y, s, t) {
+    var step = Math.sin(t * 3.2);
+    c.fillStyle = "#06080b";
+    c.strokeStyle = "#06080b";
+    c.lineCap = "round";
+    c.lineWidth = s * .16;
+    c.beginPath(); c.moveTo(x, y - s * 1.05); c.lineTo(x + step * s * .32, y); c.stroke();
+    c.beginPath(); c.moveTo(x, y - s * 1.05); c.lineTo(x - step * s * .32, y); c.stroke();
+    c.lineWidth = s * .26;
+    c.beginPath(); c.moveTo(x, y - s * 1.05); c.lineTo(x + s * .08, y - s * 1.85); c.stroke();
+    c.beginPath(); c.arc(x + s * .12, y - s * 2.12, s * .2, 0, 6.283); c.fill();
+    c.fillRect(x - s * .52, y - s * 2.05, s * .44, s * .9);          // the pack, heavy
+    c.fillRect(x - s * .46, y - s * 2.28, s * .32, s * .24);
+    c.lineWidth = s * .07;
+    c.beginPath(); c.moveTo(x + s * .3, y - s * 1.5); c.lineTo(x + s * .55 + step * s * .1, y); c.stroke();
+  }
+  /* a motorcycle, side on, with a rider when asked */
+  function scnBike(c, x, y, s, rider, light) {
+    c.fillStyle = "#05070a";
+    c.strokeStyle = "#05070a";
+    c.lineWidth = s * .12;
+    c.beginPath(); c.arc(x - s, y - s * .42, s * .42, 0, 6.283); c.stroke();
+    c.beginPath(); c.arc(x + s, y - s * .42, s * .42, 0, 6.283); c.stroke();
+    c.beginPath();
+    c.moveTo(x - s, y - s * .42); c.lineTo(x - s * .35, y - s * 1.05); c.lineTo(x + s * .45, y - s * 1.05);
+    c.lineTo(x + s * .75, y - s * 1.35); c.lineTo(x + s, y - s * .42); c.lineTo(x + s * .2, y - s * .5); c.closePath();
+    c.fill();
+    if (rider) {
+      c.lineWidth = s * .26; c.lineCap = "round";
+      c.beginPath(); c.moveTo(x - s * .15, y - s * 1.1); c.lineTo(x + s * .25, y - s * 2); c.stroke();
+      c.beginPath(); c.moveTo(x + s * .25, y - s * 1.85); c.lineTo(x + s * .7, y - s * 1.4); c.stroke();
+      c.beginPath(); c.arc(x + s * .32, y - s * 2.3, s * .26, 0, 6.283); c.fill();
+    }
+    if (light) scnGlow(c, x + s * 1.2, y - s * 1.2, s * 3, "rgba(255,236,190,.9)", .55);
+  }
+
+  var SCENES = {
+    ridge: function (c, t) {
+      var w = scn.w, h = scn.h, C = scn.cache;
+      if (!C.r) C.r = [scnRidge(11, .5, .17, .6), scnRidge(23, .62, .13, .6), scnRidge(37, .74, .09, .55), scnRidge(51, .86, .05, .35)];
+      scnSky(c, ["#101a33", "#3a4a72", "#c98a6b", "#f3c79a"]);
+      scnStars(c, 60, 5, .35, t);
+      scnGlow(c, w * .7, h * .5, h * .55, "rgba(255,200,140,.9)", .55);
+      scnFillRidge(c, C.r[0], t * 2, "#e9eef7", "#6d7c9c");
+      scnFog(c, .56, .05, t, .35, "rgba(240,220,210,.8)");
+      scnFillRidge(c, C.r[1], t * 4, "#c7d0e2", "#3c4866");
+      scnFillRidge(c, C.r[2], t * 7, "#3a4560", "#1c2233");
+      scnFog(c, .78, .05, t, .3, "rgba(200,190,200,.7)");
+      scnFillRidge(c, C.r[3], t * 12, "#0c0f16", null);
+      var px = w * .56 + ((t * 7) % (w * .5)), u = (px + t * 12) * 1280 / w;
+      scnGlow(c, px, scnRidgeY(C.r[3], u) * h - h * .05, h * .12, "rgba(255,210,160,.9)", .35);
+      scnTrekker(c, px, scnRidgeY(C.r[3], u) * h + 1, h * .06, t);
+    },
+    rain: function (c, t) {
+      var w = scn.w, h = scn.h, r = scnRand(3);
+      scnSky(c, ["#05070c", "#0c1322", "#141d30"]);
+      for (var i = 0; i < 70; i++) {
+        var bx = r() * w, by = h * (.35 + r() * .4), br = 4 + r() * 22;
+        scnGlow(c, bx, by, br, r() > .7 ? "rgba(255,190,120,.9)" : "rgba(140,200,255,.8)", .25 + .2 * Math.sin(t * .5 + i));
+      }
+      c.strokeStyle = "rgba(190,210,240,.35)";
+      c.lineWidth = 1;
+      var rr = scnRand(9);
+      for (var j = 0; j < 140; j++) {
+        var sp = 300 + rr() * 300, x0 = rr() * w * 1.2, y0 = ((rr() * h + t * sp) % (h + 40)) - 20;
+        c.beginPath(); c.moveTo(x0 - y0 * .12, y0); c.lineTo(x0 - y0 * .12 - 3, y0 + 14); c.stroke();
+      }
+      c.fillStyle = "#020305";
+      c.fillRect(w * .62, 0, w * .02, h);
+      c.fillRect(0, h * .82, w, h * .18);
+      var lx = w * .18, ly = h * .62, lw = w * .3, lh = h * .2;
+      scnGlow(c, lx + lw / 2, ly + lh / 2, w * .3, "rgba(60,220,190,.6)", .4);
+      c.fillStyle = "#0b1a1a"; c.fillRect(lx, ly, lw, lh);
+      var rc = scnRand(17);
+      for (var k = 0; k < 9; k++) {
+        var yy = ly + 10 + ((k * 18 + t * 14) % (lh - 16));
+        c.fillStyle = "rgba(90,240,200," + (.35 + rc() * .4) + ")";
+        c.fillRect(lx + 12 + rc() * 20, yy, (.2 + rc() * .55) * lw, 3);
+      }
+    },
+    lights: function (c, t) {
+      var w = scn.w, h = scn.h;
+      scnSky(c, ["#1a1430", "#5b2f52", "#d4784f", "#f0b27a"]);
+      c.fillStyle = "#0b0a10"; c.fillRect(0, h * .72, w, h * .28);
+      var tents = Math.min(9, Math.floor(t / 1.4) + 1);
+      for (var i = 0; i < tents; i++) {
+        var tx = w * (.08 + i * .105), ty = h * .74, ts = h * .1;
+        c.fillStyle = i % 2 ? "#17121d" : "#1f1726";
+        c.beginPath(); c.moveTo(tx - ts * .7, ty); c.lineTo(tx, ty - ts); c.lineTo(tx + ts * .7, ty); c.closePath(); c.fill();
+        scnGlow(c, tx, ty - ts * .2, ts * .7, "rgba(255,200,120,.8)", .35);
+      }
+      for (var s = 0; s < 3; s++) {
+        var y0 = h * (.18 + s * .12), sag = h * .12;
+        for (var b = 0; b <= 24; b++) {
+          var u = b / 24, bx = u * w, by = y0 + Math.sin(u * Math.PI) * sag;
+          var on = .5 + .5 * Math.sin(t * 2 + b * 1.7 + s);
+          scnGlow(c, bx, by, 14, "rgba(255,214,140,1)", .25 + on * .6);
+        }
+      }
+      var rp = scnRand(4);
+      c.fillStyle = "rgba(0,0,0,.8)";
+      for (var p = 0; p < 26; p++) c.fillRect(((rp() * w + t * (20 + rp() * 40)) % w), h * (.76 + rp() * .1), 3, 9);
+    },
+    quiet: function (c, t) {
+      var w = scn.w, h = scn.h, C = scn.cache, r = scnRand(8);
+      scnSky(c, ["#05060c", "#10172a", "#1d2742"]);
+      scnStars(c, 40, 2, .3, t);
+      if (!C.b) { C.b = []; var x = 0; while (x < w) { var bw = w * (.04 + r() * .06); C.b.push([x, bw, h * (.25 + r() * .35)]); x += bw + 2; } }
+      var lit = Math.floor(t * 1.5);
+      C.b.forEach(function (bd, i) {
+        c.fillStyle = "#070a12"; c.fillRect(bd[0], h * .8 - bd[2], bd[1], bd[2]);
+        var rw = scnRand(i + 40);
+        for (var yy = h * .8 - bd[2] + 8; yy < h * .78; yy += 12) for (var xx = bd[0] + 5; xx < bd[0] + bd[1] - 6; xx += 10) {
+          var k = rw();
+          if (k < .03 || (k < .12 && (i * 7 + Math.floor(k * 1000)) % 97 < lit)) {
+            c.fillStyle = k < .03 ? "rgba(255,190,110,.8)" : "rgba(110,200,255,.85)";
+            c.fillRect(xx, yy, 5, 6);
+          }
+        }
+      });
+      c.fillStyle = "#030409"; c.fillRect(0, h * .8, w, h * .2);
+      scnGlow(c, w * .3, h * .82, h * .2, "rgba(255,200,130,.8)", .35 + .05 * Math.sin(t * 9));
+    },
+    hairpin: function (c, t) {
+      var w = scn.w, h = scn.h, C = scn.cache;
+      if (!C.r) C.r = [scnRidge(71, .42, .1, .6), scnRidge(83, .55, .08, .5)];
+      scnSky(c, ["#2b2340", "#8a4c5a", "#e59a5c", "#f6cf8a"]);
+      scnGlow(c, w * .3, h * .38, h * .5, "rgba(255,210,140,.9)", .6);
+      scnFillRidge(c, C.r[0], t * 2, "#7b5b74", "#3a2c45");
+      scnFillRidge(c, C.r[1], t * 4, "#3a2a3b", "#1a131e");
+      c.fillStyle = "#120d14"; c.fillRect(0, h * .62, w, h * .38);
+      var pts = [];
+      for (var i = 0; i <= 80; i++) {
+        var u = i / 80, zig = Math.sin(u * Math.PI * 4.5);
+        pts.push([w * (.5 + zig * .32 * (1 - u * .5)), h * (.98 - u * .38)]);
+      }
+      c.strokeStyle = "#3d2f3a"; c.lineWidth = h * .03; c.lineJoin = "round";
+      c.beginPath(); pts.forEach(function (p, j) { j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke();
+      c.strokeStyle = "rgba(255,220,170,.25)"; c.lineWidth = 1; c.setLineDash([6, 8]); c.stroke(); c.setLineDash([]);
+      var k = (t * .045) % 1, n = Math.floor(k * 80), p = pts[n], q = pts[Math.min(80, n + 1)];
+      var dir = q[0] >= p[0] ? 1 : -1, s = h * .045 * (1.3 - k * .6);
+      c.save(); c.translate(p[0], p[1]); c.scale(dir, 1); scnBike(c, 0, 0, s, true, true); c.restore();
+    },
+    pulse: function (c, t) {
+      var w = scn.w, h = scn.h;
+      scnSky(c, ["#03100f", "#06201d", "#0a2b27"]);
+      scnGlow(c, w * .72, h * .45, h * .6, "rgba(80,230,200,.6)", .25);
+      var rp = scnRand(12);
+      for (var i = 0; i < 50; i++) {
+        var px = rp() * w, py = (h - ((t * (10 + rp() * 25) + rp() * h) % h));
+        scnGlow(c, px, py, 3 + rp() * 8, "rgba(140,255,220,.9)", .3);
+      }
+      c.strokeStyle = "rgba(110,255,210,.9)"; c.lineWidth = 2; c.shadowColor = "rgba(110,255,210,.8)"; c.shadowBlur = 12;
+      c.beginPath();
+      for (var x = 0; x <= w; x += 3) {
+        var ph = ((x / w) * 3 - t * .6) % 1; if (ph < 0) ph += 1;
+        var y = h * .55;
+        if (ph > .45 && ph < .5) y -= (ph - .45) * 20 * h * .2;
+        else if (ph >= .5 && ph < .55) y += (ph - .5) * 20 * h * .32 - h * .2;
+        else if (ph >= .55 && ph < .6) y += h * .12 - (ph - .55) * 20 * h * .12;
+        x ? c.lineTo(x, y) : c.moveTo(x, y);
+      }
+      c.stroke(); c.shadowBlur = 0;
+      var fx = w * .62, fy = h * .2, fw = h * .3, fh = h * .56;
+      c.strokeStyle = "rgba(160,255,230,.5)"; c.lineWidth = 2;
+      c.beginPath(); c.roundRect ? c.roundRect(fx, fy, fw, fh, 18) : c.rect(fx, fy, fw, fh); c.stroke();
+    },
+    sea: function (c, t) {
+      var w = scn.w, h = scn.h, hz = h * .58;
+      scnSky(c, ["#1c1b3a", "#6a3a5c", "#e0744e", "#f7b96b"]);
+      var sy = hz - h * .06 + Math.sin(t * .05) * 2;
+      scnGlow(c, w * .66, sy, h * .45, "rgba(255,170,90,.9)", .6);
+      c.fillStyle = "#ffd59a"; c.beginPath(); c.arc(w * .66, sy, h * .06, 0, 6.283); c.fill();
+      var g = c.createLinearGradient(0, hz, 0, h); g.addColorStop(0, "#3a2440"); g.addColorStop(1, "#0b0a16");
+      c.fillStyle = g; c.fillRect(0, hz, w, h - hz);
+      var rw = scnRand(6);
+      for (var i = 0; i < 160; i++) {
+        var yy = hz + Math.pow(rw(), 1.6) * (h - hz), near = (yy - hz) / (h - hz);
+        var xx = (rw() * w + t * (6 + near * 30)) % w, len = 8 + near * 50;
+        var inPath = Math.abs(xx - w * .66) < w * (.05 + near * .12);
+        c.fillStyle = inPath ? "rgba(255,200,130," + (.5 + .4 * Math.sin(t * 3 + i)) + ")" : "rgba(255,170,150,.12)";
+        c.fillRect(xx, yy, len, 1 + near * 2);
+      }
+      var shx = ((t * 14) % (w * 1.4)) - w * .2, s = h * .05;
+      c.fillStyle = "#08070d";
+      c.beginPath(); c.moveTo(shx - s * 4, hz - s * .2); c.lineTo(shx + s * 4.4, hz - s * .2); c.lineTo(shx + s * 3.6, hz + s * .5); c.lineTo(shx - s * 3.6, hz + s * .5); c.closePath(); c.fill();
+      c.fillRect(shx - s * 3, hz - s * .9, s * 5.4, s * .7);
+      c.fillRect(shx - s * 2.2, hz - s * 1.4, s * 3.6, s * .5);
+      c.fillRect(shx + s * .4, hz - s * 2.1, s * .6, s * .7);
+      c.fillStyle = "rgba(255,220,150,.9)";
+      for (var wi = 0; wi < 14; wi++) c.fillRect(shx - s * 2.8 + wi * s * .36, hz - s * .6, 2, 2);
+      c.strokeStyle = "rgba(255,210,170,.25)"; c.lineWidth = 1.5;
+      c.beginPath(); c.moveTo(shx - s * 3.8, hz + s * .4); c.lineTo(shx - w * .3, hz + s * 1.4); c.stroke();
+    },
+    wave: function (c, t) {
+      var w = scn.w, h = scn.h, mid = h * .5;
+      scnSky(c, ["#04060a", "#08101a", "#0b1420"]);
+      for (var i = 0; i < 26; i++) {
+        var y0 = h * (.08 + i * .035), r = scnRand(i + 3), f = .006 + r() * .01, ph = r() * 6;
+        c.strokeStyle = "rgba(" + (i % 3 ? "90,200,255" : "255,180,90") + ",.18)";
+        c.lineWidth = 1;
+        c.beginPath();
+        for (var x = 0; x <= w; x += 6) {
+          var k = Math.pow(x / w, 1.6), y = y0 + (mid - y0) * k + Math.sin(x * f + t * 2 + ph) * 14 * (1 - k);
+          x ? c.lineTo(x, y) : c.moveTo(x, y);
+        }
+        c.stroke();
+      }
+      c.strokeStyle = "rgba(120,255,210,.95)"; c.lineWidth = 2.5; c.shadowColor = "rgba(120,255,210,.9)"; c.shadowBlur = 16;
+      c.beginPath();
+      for (var x2 = w * .55; x2 <= w; x2 += 3) {
+        var e = Math.sin((x2 - w * .55) / (w * .45) * Math.PI);
+        var a = (Math.sin(x2 * .05 - t * 8) * .6 + Math.sin(x2 * .013 + t * 3) * .4) * h * .16 * e * (.6 + .4 * Math.sin(t * 1.7));
+        x2 > w * .55 ? c.lineTo(x2, mid + a) : c.moveTo(x2, mid + a);
+      }
+      c.stroke(); c.shadowBlur = 0;
+      scnGlow(c, w * .55, mid, h * .25, "rgba(120,255,210,.7)", .35);
+    },
+    cafe: function (c, t) {
+      var w = scn.w, h = scn.h;
+      scnSky(c, ["#140b06", "#2a160c", "#3a1f10"]);
+      var rb = scnRand(21);
+      for (var i = 0; i < 40; i++) {
+        var bx = (rb() * w + Math.sin(t * .2 + i) * 10), by = rb() * h * .6, br = 10 + rb() * 40;
+        scnGlow(c, bx, by, br, "rgba(255,170,80,.9)", .18 + .12 * Math.sin(t * .6 + i));
+      }
+      c.fillStyle = "#0b0604"; c.fillRect(0, h * .72, w, h * .28);
+      c.fillStyle = "#1c100a"; c.fillRect(0, h * .7, w, h * .03);
+      var cx = w * .58, cy = h * .7, cs = h * .12;
+      c.fillStyle = "#070403";
+      c.beginPath(); c.moveTo(cx - cs * .6, cy - cs); c.lineTo(cx + cs * .6, cy - cs); c.lineTo(cx + cs * .45, cy); c.lineTo(cx - cs * .45, cy); c.closePath(); c.fill();
+      c.lineWidth = cs * .1; c.strokeStyle = "#070403";
+      c.beginPath(); c.arc(cx + cs * .62, cy - cs * .55, cs * .22, -1.4, 1.4); c.stroke();
+      c.beginPath(); c.ellipse ? c.ellipse(cx, cy + 2, cs * 1.1, cs * .12, 0, 0, 6.283) : c.rect(cx - cs, cy, cs * 2, 4); c.fill();
+      scnGlow(c, cx, cy - cs * .6, cs * 2.2, "rgba(255,180,90,.8)", .25);
+      c.lineWidth = 2.5; c.lineCap = "round";
+      for (var s = 0; s < 3; s++) {
+        var ph = (t * .35 + s / 3) % 1;
+        c.strokeStyle = "rgba(255,235,210," + (.45 * (1 - ph)) + ")";
+        c.beginPath();
+        for (var k = 0; k <= 20; k++) {
+          var yy = cy - cs - k / 20 * h * .3 * (.4 + ph), xx = cx + (s - 1) * cs * .25 + Math.sin(k * .5 + t * 1.5 + s) * cs * .18 * (k / 20 + .2);
+          k ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
+        }
+        c.stroke();
+      }
+    },
+    beam: function (c, t) {
+      var w = scn.w, h = scn.h;
+      scnSky(c, ["#05060a", "#0a0c14", "#0e1019"]);
+      c.fillStyle = "#0d101c"; c.fillRect(w * .1, h * .18, w * .55, h * .36);
+      var g = c.createLinearGradient(w * .92, h * .1, w * .35, h * .36);
+      g.addColorStop(0, "rgba(220,235,255,.3)"); g.addColorStop(1, "rgba(220,235,255,.02)");
+      c.fillStyle = g;
+      c.beginPath(); c.moveTo(w * .92, h * .12); c.lineTo(w * .1, h * .18); c.lineTo(w * .1, h * .54); c.lineTo(w * .92, h * .16); c.closePath(); c.fill();
+      c.fillStyle = "rgba(200,225,255,.07)"; c.fillRect(w * .1, h * .18, w * .55, h * .36);
+      var rd = scnRand(31);
+      for (var i = 0; i < 90; i++) {
+        var u = rd(), x = w * (.1 + u * .82), spread = (h * .18) * (1 - u) + 4;
+        var y = h * .15 + (rd() - .5) * spread * 1.8 + Math.sin(t * .4 + i) * 6;
+        c.fillStyle = "rgba(240,248,255," + (.2 + .4 * Math.abs(Math.sin(t * .8 + i))) + ")";
+        c.fillRect(x + Math.sin(t * .3 + i) * 8, y + spread * .6, 1.6, 1.6);
+      }
+      c.fillStyle = "#04050a"; c.fillRect(0, h * .74, w, h * .26);
+      for (var k = 0; k < 7; k++) {
+        var hx = w * (.14 + k * .11);
+        c.fillStyle = "#06070d";
+        c.fillRect(hx, h * .62, w * .05, h * .14);
+        c.beginPath(); c.arc(hx + w * .025, h * .6, h * .03, 0, 6.283); c.fill();
+      }
+    },
+    ride: function (c, t) {
+      var w = scn.w, h = scn.h, C = scn.cache, hz = h * .5;
+      var P = {
+        udaipur: ["#2a1830", "#a04a3a", "#f0a060", "#f6d090", "#c47a4a", "#7a4630", "#2a1810"],
+        kasol: ["#13243a", "#3c6a7a", "#9cc4b8", "#e0e8d0", "#3f6a4a", "#1f3a28", "#0c1610"],
+        himalaya: ["#0d1a33", "#3d5a8a", "#b9c9e6", "#eef3fb", "#9aa8c6", "#3a4766", "#0e1220"]
+      };
+      var a = P[scn.from] || P.udaipur, b = P[scn.phase] || P.udaipur, k = scn.blend;
+      function col(i) { return scnMix(a[i], b[i], k); }
+      if (!C.r) C.r = [scnRidge(101, .44, .1, .7), scnRidge(113, .5, .06, .4)];
+      scnSky(c, [col(0), col(1), col(2), col(3)]);
+      scnGlow(c, w * .5, hz - h * .05, h * .5, "rgba(255,220,170,.9)", .45);
+      scnFillRidge(c, C.r[0], t * 3, col(4), col(5));
+      scnFog(c, .5, .04, t, .3, "rgba(255,240,220,.7)");
+      scnFillRidge(c, C.r[1], t * 6, col(5), col(6));
+      c.fillStyle = col(6); c.fillRect(0, hz, w, h - hz);
+      var rg = c.createLinearGradient(0, hz, 0, h);
+      rg.addColorStop(0, "#5a5450"); rg.addColorStop(1, "#24232a");
+      c.fillStyle = rg;
+      c.beginPath(); c.moveTo(w * .49, hz); c.lineTo(w * .51, hz); c.lineTo(w * .95, h); c.lineTo(w * .05, h); c.closePath(); c.fill();
+      c.fillStyle = "rgba(255,240,200,.75)";
+      for (var i = 0; i < 12; i++) {
+        var z = ((i / 12) + t * .35) % 1, zz = z * z;
+        var y = hz + zz * (h - hz), dh = 2 + zz * h * .06, dw = 1 + zz * w * .012;
+        c.fillRect(w * .5 - dw / 2, y, dw, dh);
+      }
+      var rp = scnRand(44);
+      for (var p = 0; p < 10; p++) {
+        var zp = ((p / 10) + t * .35 + rp() * .05) % 1, z2 = zp * zp, side = p % 2 ? 1 : -1;
+        var px = w * .5 + side * (w * .03 + z2 * w * .6), py = hz + z2 * (h - hz), ph = 4 + z2 * h * .35;
+        c.fillStyle = "rgba(5,6,8," + Math.min(1, zp * 2) + ")";
+        c.fillRect(px, py - ph, 2 + z2 * 10, ph);
+      }
+      var sway = Math.sin(t * 1.3) * w * .006, bx = w * .6 + sway, by = h * .9, s = h * .2;
+      scnGlow(c, bx, by - s * .8, s * 1.4, "rgba(255,225,180,.8)", .35);
+      c.save(); c.translate(bx, by); c.rotate(Math.sin(t * 1.3) * .03);
+      c.fillStyle = "#050608";
+      c.beginPath(); c.ellipse ? c.ellipse(0, -s * .25, s * .13, s * .3, 0, 0, 6.283) : c.rect(-s * .13, -s * .5, s * .26, s * .5); c.fill();
+      c.beginPath(); c.moveTo(-s * .42, -s * .55); c.lineTo(s * .42, -s * .55); c.lineTo(s * .3, -s * .3); c.lineTo(-s * .3, -s * .3); c.closePath(); c.fill();
+      c.beginPath(); c.moveTo(-s * .3, -s * .6); c.lineTo(s * .3, -s * .6); c.lineTo(s * .22, -s * 1.15); c.lineTo(-s * .22, -s * 1.15); c.closePath(); c.fill();
+      c.beginPath(); c.arc(0, -s * 1.3, s * .17, 0, 6.283); c.fill();
+      c.restore();
+      scnGlow(c, bx, by - s * .38, s * .35, "rgba(255,40,30,1)", .7);
+    },
+    skyline: function (c, t) {
+      var w = scn.w, h = scn.h, C = scn.cache, r = scnRand(77);
+      scnSky(c, ["#0a1430", "#1d3566", "#3f5f9a", "#7b8fc0"]);
+      if (!C.b) { C.b = []; var x = -10; while (x < w) { var bw = w * (.05 + r() * .07); C.b.push([x, bw, h * (.2 + r() * .45)]); x += bw + w * .01; } }
+      var lit = t * .9;
+      C.b.forEach(function (bd, i) {
+        var g = c.createLinearGradient(0, h * .82 - bd[2], 0, h * .82);
+        g.addColorStop(0, "#1a2547"); g.addColorStop(1, "#080c1a");
+        c.fillStyle = g; c.fillRect(bd[0], h * .82 - bd[2], bd[1], bd[2]);
+        var rw = scnRand(i * 13 + 1);
+        for (var yy = h * .82 - bd[2] + 6; yy < h * .8; yy += 9) for (var xx = bd[0] + 4; xx < bd[0] + bd[1] - 4; xx += 7) {
+          var on = rw();
+          if (on * 40 < lit - i * .6 && on < .55) { c.fillStyle = on < .1 ? "rgba(140,220,255,.9)" : "rgba(255,220,150,.85)"; c.fillRect(xx, yy, 3, 4); }
+        }
+      });
+      c.fillStyle = "#04060d"; c.fillRect(0, h * .82, w, h * .18);
+      var rt = scnRand(5);
+      for (var i2 = 0; i2 < 18; i2++) {
+        var lane = i2 % 2, sp = 80 + rt() * 120, len = 30 + rt() * 60;
+        var xx2 = lane ? ((rt() * w + t * sp) % (w + len)) - len : w - (((rt() * w + t * sp) % (w + len)) - len);
+        c.fillStyle = lane ? "rgba(255,70,60,.8)" : "rgba(255,245,220,.85)";
+        c.fillRect(xx2, h * (.87 + lane * .04), len, 2);
+      }
+    },
+    sunrise: function (c, t) {
+      var w = scn.w, h = scn.h, C = scn.cache;
+      if (!C.r) C.r = [scnRidge(201, .52, .09, .6), scnRidge(211, .64, .07, .5), scnRidge(223, .8, .05, .3)];
+      var rise = Math.min(1, t / 30);
+      scnSky(c, [scnMix("#151a3a", "#3d6aa0", rise), scnMix("#5b3c62", "#e9a77a", rise), "#f6c98e", "#fde2b0"]);
+      var sx = w * .62, sy = h * (.56 - rise * .14);
+      scnGlow(c, sx, sy, h * .7, "rgba(255,210,150,.95)", .7);
+      c.globalAlpha = .12;
+      c.fillStyle = "#fff6dc";
+      for (var i = 0; i < 9; i++) {
+        var an = -Math.PI / 2 + (i - 4) * .22 + Math.sin(t * .1) * .02;
+        c.beginPath(); c.moveTo(sx, sy);
+        c.lineTo(sx + Math.cos(an - .03) * w, sy + Math.sin(an - .03) * w);
+        c.lineTo(sx + Math.cos(an + .03) * w, sy + Math.sin(an + .03) * w); c.closePath(); c.fill();
+      }
+      c.globalAlpha = 1;
+      c.fillStyle = "#fff3d6"; c.beginPath(); c.arc(sx, sy, h * .045, 0, 6.283); c.fill();
+      scnFillRidge(c, C.r[0], t * 1.5, "#8f7b98", "#4b3f5e");
+      scnFog(c, .6, .05, t, .4, "rgba(255,225,200,.8)");
+      scnFillRidge(c, C.r[1], t * 3, "#3b3148", "#1c1726");
+      scnFillRidge(c, C.r[2], t * 5, "#0a080e", null);
+      var gy = scnRidgeY(C.r[2], (w * .3 + t * 5) * 1280 / w) * h;
+      scnBike(c, w * .3, gy + 2, h * .03, false, false);
+      scnTrekker(c, w * .3 + h * .09, gy + 2, h * .04, 0);
+    }
+  };
+
+  function scnSize() {
+    if (!scn.cv) return;
+    var r = scn.cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 1.5);
+    scn.w = Math.max(1, Math.round(r.width)); scn.h = Math.max(1, Math.round(r.height));
+    scn.cv.width = Math.round(scn.w * d); scn.cv.height = Math.round(scn.h * d);
+    scn.ctx.setTransform(d, 0, 0, d, 0, 0);
+    scn.cache = {};
+  }
+  function scnFrame(now) {
+    if (!scn.cv || !scn.cv.isConnected) { scn.raf = 0; return; }
+    var t = (now - scn.t0) / 1000;
+    if (scn.blend < 1) scn.blend = Math.min(1, scn.blend + .012);
+    var c = scn.ctx;
+    // a slow push-in, the camera drifting toward the subject
+    c.save();
+    var z = 1 + Math.min(t, 40) * .0015;
+    c.translate(scn.w / 2, scn.h / 2); c.scale(z, z); c.translate(-scn.w / 2, -scn.h / 2);
+    try { SCENES[scn.name](c, reduceMotion ? 14 : t); } catch (e) { /* a missing canvas feature leaves the plain frame */ }
+    c.restore();
+    scn.raf = reduceMotion ? 0 : requestAnimationFrame(scnFrame);
+  }
+  function scnStart(name, phase) {
+    scnStop();
+    var cv = el("storyStage").querySelector(".sf-canvas");
+    if (!cv || !cv.getContext || !SCENES[name]) return;
+    scn.cv = cv; scn.ctx = cv.getContext("2d"); scn.name = name;
+    scn.phase = scn.from = phase || ""; scn.blend = 1;
+    scnSize();
+    scn.t0 = performance.now();
+    scn.raf = requestAnimationFrame(scnFrame);
+  }
+  function scnStop() {
+    if (scn.raf) cancelAnimationFrame(scn.raf);
+    scn.raf = 0; scn.cv = null;
+  }
+  function scnPhase(key) {
+    if (!scn.cv || key === scn.phase) return;
+    scn.from = scn.phase; scn.phase = key; scn.blend = 0;
+    if (reduceMotion) { scn.blend = 1; scn.raf = requestAnimationFrame(scnFrame); }
+  }
+
   /* ---- the frame: one "video still" per chapter, animated in CSS ---- */
+  /* Infographics for the film. They deliberately share nothing with the
+     site's own look: cream paper cards, ink, marigold and vermilion, a serif
+     title face, like notes pinned into a travel journal. Every figure comes
+     from the chapter's own stats; an element marked data-stat="n" appears
+     when the narration reaches that stat. */
+  function igBar(label, from, to, unit, stat, note) {
+    return '<div class="ig-row" data-stat="' + stat + '"><div class="ig-lab">' + esc(label) + '</div>' +
+      '<div class="ig-track"><i class="ig-was" style="width:' + from + '%"></i><i class="ig-now" style="--w:' + to + '%"></i></div>' +
+      '<div class="ig-val">' + esc(note) + '</div></div>';
+  }
+  function storyGraphic(c) {
+    var g = "";
+    switch (c.id) {
+      case "open":
+        g = '<div class="ig-alt"><div class="ig-alt-scale"><i class="ig-alt-fill"></i><b class="ig-alt-pin">▲</b></div>' +
+          '<div class="ig-alt-k"><b>14,000 ft</b><span>4 days on foot</span><span>20–25 kg carried</span></div></div>';
+        break;
+      case "pune":
+        g = '<div class="ig-q"><span class="ig-strike">Can we build it?</span><span class="ig-qnext">Will anyone want it?</span></div>';
+        break;
+      case "fest":
+        var shields = "", stalls = "";
+        for (var i = 0; i < 8; i++) shields += '<i class="ig-shield' + (i === 7 ? " half" : "") + '" style="--d:' + i * 80 + 'ms"></i>';
+        for (var j = 0; j < 20; j++) stalls += '<i class="ig-stall" style="--d:' + j * 45 + 'ms"></i>';
+        g = '<div class="ig-grp" data-stat="0"><div class="ig-k">Sponsors · 7–8</div><div class="ig-icons">' + shields + '</div></div>' +
+          '<div class="ig-grp" data-stat="1"><div class="ig-k">Stalls · 20</div><div class="ig-grid">' + stalls + '</div></div>';
+        break;
+      case "aiesec":
+        g = '<div class="ig-podium" data-stat="0"><div class="p3"><span>3</span></div><div class="p1"><span>1</span></div><div class="p2 hot"><b>#2</b><span>in Pune</span></div></div>' +
+          '<div class="ig-k">Digital acquisition, during COVID-19</div>';
+        break;
+      case "turn":
+        g = '<ol class="ig-time">' + c.stats.map(function (st, i) {
+          return '<li data-stat="' + i + '"><b>' + esc(st.v) + '</b><span>' + esc(st.k) + '</span></li>';
+        }).join("") + '</ol>';
+        break;
+      case "yapita":
+      case "fusion":
+        g = '<div class="ig-arrows">' + c.stats.map(function (st, i) {
+          return '<div class="ig-arrow ' + (st.v === "↓" ? "down" : "up") + '" data-stat="' + i + '"><b>' + esc(st.v) + '</b><span>' + esc(st.k) + '</span></div>';
+        }).join("") + '</div>';
+        break;
+      case "cordelia":
+        g = '<div class="ig-k">Before → after</div>' +
+          igBar("Support queries", 100, 80, "", 0, "−20%") +
+          igBar("Operating cost", 100, 85, "", 1, "−15%") +
+          '<div class="ig-funnel" data-stat="3"><div class="ig-lab">Sales leads</div><div class="ig-fun"><i></i><i></i><i></i></div><div class="ig-val">filtered by Voice AI</div></div>' +
+          igBar("QA turnaround · Convin", 100, 80, "", 2, "20% faster");
+        break;
+      case "chat360":
+        g = igBar("Voice latency", 100, 50, "", 0, "−50%") +
+          '<div class="ig-grp" data-stat="1"><div class="ig-k">Channels · 5</div><div class="ig-chips">' +
+            ["Voice", "WhatsApp", "SMS", "Email", "RCS"].map(function (x, i) { return '<span style="--d:' + i * 90 + 'ms">' + x + '</span>'; }).join("") + '</div></div>' +
+          '<div class="ig-grp" data-stat="2"><div class="ig-k">Team · 8–10 people</div><div class="ig-icons">' +
+            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { return '<i class="ig-person' + (i > 7 ? " half" : "") + '" style="--d:' + i * 60 + 'ms"></i>'; }).join("") + '</div></div>';
+        break;
+      case "nosh":
+        g = '<div class="ig-grp" data-stat="0"><div class="ig-k">Monthly recurring revenue</div><div class="ig-cols"><div><i style="--h:44%"></i><span>Before</span></div><div class="hot"><i style="--h:66%"></i><span>+50%</span></div></div></div>' +
+          '<div class="ig-grp" data-stat="1"><div class="ig-k">Months to break-even</div><div class="ig-months">' +
+            [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (m) { return '<i style="--d:' + m * 70 + 'ms"' + (m === 9 ? ' class="flag"' : "") + '>' + m + '</i>'; }).join("") + '</div></div>';
+        break;
+      case "beyond":
+        var stops = ["Mumbai", "Udaipur", "Jaipur", "Gurugram", "Delhi", "Kasol"];
+        g = '<div class="ig-route"><svg viewBox="0 0 300 60" aria-hidden="true"><path d="M10 48 C 60 10, 90 56, 130 30 S 210 6, 240 34 S 280 40, 290 12"/></svg>' +
+          '<ol>' + stops.map(function (x, i) { return '<li style="--d:' + (300 + i * 260) + 'ms">' + x + '</li>'; }).join("") + '</ol>' +
+          '<div class="ig-k">Solo, on two wheels</div></div>';
+        break;
+      case "now":
+        g = '<div class="ig-badges">' + c.stats.map(function (st, i) {
+          return '<div class="ig-badge" data-stat="' + i + '"><b>' + esc(st.v) + '</b><span>' + esc(st.k) + '</span></div>';
+        }).join("") + '</div>';
+        break;
+      case "close":
+        g = '<ol class="ig-chain">' + ["Leadership", "Business", "Design", "Product", "AI", "Ownership"].map(function (x, i) {
+          return '<li style="--d:' + i * 220 + 'ms">' + x + '</li>';
+        }).join("") + '</ol>' +
+          '<div class="ig-grp ig-team"><div class="ig-k">Every chapter, a team</div><div class="ig-icons">' +
+            [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<i class="ig-person" style="--d:' + (1500 + i * 110) + 'ms"></i>'; }).join("") + '</div></div>';
+        break;
+    }
+    return g ? '<div class="ig ig-' + c.id + '" aria-hidden="true">' + g + '</div>' : "";
+  }
+
   function storyFrame(c, idx) {
     var bg = "";
-    if (c.frame === "portrait" || c.frame === "end") {
-      bg = '<img class="sf-img sf-portrait" src="images/avinash-portrait-768.webp" alt="" width="768" height="960" decoding="async">';
-    } else if (c.frame === "photo") {
+    var scene = STORY_SCENES[c.id] && !!window.CanvasRenderingContext2D;
+    if (scene) bg = '<canvas class="sf-img sf-canvas" aria-hidden="true"></canvas>';
+    if (c.frame === "photo" && !scene) {
       bg = Object.keys(PHOTOS).map(function (k) {
         var p = PHOTOS[k];
         return '<img class="sf-img sf-photo' + (k === c.bg ? " on" : "") + '" data-bg="' + k + '" src="images/places/' + p.file + '.webp" alt="" width="1280" height="720" decoding="async">';
       }).join("");
     }
+    // a video plate, where one has been made for this chapter; it sits over
+    // the still, which stays as its poster and its fallback
+    var vid = STORY_VIDEO[c.id];
+    if (vid) {
+      bg += '<video class="sf-img sf-video" src="images/story/' + vid + '.mp4" poster="images/story/' + vid + '.webp"' +
+        ' muted loop playsinline preload="auto"' + (reduceMotion ? "" : " autoplay") +
+        ' aria-hidden="true" onerror="this.remove()"></video>';
+    }
     var center = "";
-    if (c.frame === "logo") {
-      center = orgLogo(c.org, "sf-logo") || '<span class="sf-initial" aria-hidden="true">' + esc(c.org.charAt(0)) + '</span>';
-    } else if (c.frame === "year") {
+    if (c.frame === "year") {
       center = '<span class="sf-big" aria-hidden="true">' + esc(c.big) + '</span>';
     }
-    var stats = (c.stats || []).map(function (s, i) {
+    var graphic = storyGraphic(c);
+    var stats = graphic ? "" : (c.stats || []).map(function (s, i) {
       return '<div class="sf-stat" data-stat="' + i + '"><b>' + esc(s.v) + '</b><span>' + esc(s.k) + '</span></div>';
     }).join("");
-    var credit = "";
-    if (c.frame === "photo") {
-      credit = '<span class="sf-credit" id="storyCredit"></span>';
-    }
-    return '<div class="sf fr-' + c.frame + '" data-ch="' + idx + '">' +
+    return '<div class="sf fr-' + c.frame + (vid ? " has-video" : "") + (scene ? " has-scene" : "") + '" data-ch="' + idx + '">' +
       '<div class="sf-bg">' + bg + '</div>' +
       '<div class="sf-shade"></div>' +
+      '<div class="sf-grain" aria-hidden="true"></div>' +
+      graphic +
       '<div class="sf-top"><span class="sf-chapter">Chapter ' + (idx < 9 ? "0" : "") + (idx + 1) + '</span>' +
         '<span class="sf-when">' + esc(c.when) + '</span></div>' +
       '<div class="sf-body">' +
@@ -4978,24 +5979,16 @@ function bootPortfolio() {
         '<div class="sf-head">' + esc(c.head) + '</div>' +
         '<div class="sf-sub">' + esc(c.sub) + '</div>' +
         (stats ? '<div class="sf-stats' + (c.frame === "list" ? " sf-list" : "") + '">' + stats + '</div>' : "") +
-        (c.frame === "end" ?
-          '<div class="sf-actions">' +
-            '<a class="sf-act sf-act-main" href="#/contact" data-story-leave>Let\'s connect</a>' +
-            '<a class="sf-act" href="' + esc(PROFILE.resume) + '" target="_blank" rel="noreferrer">Download résumé' +
-              '<span class="sr-only"> (opens in a new tab)</span></a>' +
-            '<button class="sf-act" type="button" id="storyReplay">Play again</button>' +
-          '</div>' : "") +
-      '</div>' + credit +
+      '</div>' +
     '</div>';
   }
 
   function storySetBg(key) {
+    scnPhase(key);
     var stage = el("storyStage");
     Array.prototype.forEach.call(stage.querySelectorAll(".sf-photo"), function (n) {
       n.classList.toggle("on", n.getAttribute("data-bg") === key);
     });
-    var cr = el("storyCredit"), p = PHOTOS[key];
-    if (cr && p) cr.textContent = "Photo: " + p.credit + " · " + p.license;
   }
 
   function storyRenderChapter() {
@@ -5007,7 +6000,7 @@ function bootPortfolio() {
     el("storyNext").disabled = storyState.ch === STORY.length - 1;
     // rebuilt each time so the current segment's fill restarts, timed to
     // this chapter's estimated length
-    var chMs = c.lines.reduce(function (a, l) { return a + storyLineMs(l); }, 0);
+    var chMs = storyChapterMs(c);
     el("storyProgress").innerHTML = STORY.map(function (x, i) {
       return '<i class="story-seg' + (i < storyState.ch ? " done" : i === storyState.ch ? " now" : "") + '"' +
         (i === storyState.ch ? ' style="--seg-ms:' + chMs + 'ms"' : "") + '></i>';
@@ -5017,11 +6010,10 @@ function bootPortfolio() {
       b.classList.toggle("now", on);
       if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
-    var replay = el("storyReplay");
-    if (replay) replay.addEventListener("click", function () { storyGo(0, true); });
     // restart the frame's entrance animation
     var sf = el("storyStage").firstChild;
     if (sf) { void sf.offsetWidth; sf.classList.add("in"); }
+    scnStart(STORY_SCENES[c.id], c.bg);
   }
 
   /* Caption: the line being spoken, word by word where the voice reports
@@ -5049,61 +6041,102 @@ function bootPortfolio() {
     storyState.token++;
     clearTimeout(storyState.timer);
     if (storyHasVoice()) { try { window.speechSynthesis.cancel(); } catch (e) { /* engine gone */ } }
-    if (storyState.audio) { storyState.audio.pause(); storyState.audio = null; }
+    if (storyState.audio) {
+      var a = storyState.audio;
+      a.onended = a.onerror = a.ontimeupdate = null;
+      a.pause();
+      storyState.audio = null;
+    }
   }
 
-  /* Say one line, then call done exactly once - whichever of the voice's end
-     event, an error, or the watchdog arrives first. A newer call (pause,
-     skip, close) bumps the token, so a stale callback does nothing. */
+  /* Say one line, beat by beat, then call done exactly once. A newer call
+     (pause, skip, close) bumps the token, so a stale callback does nothing.
+     Without a voice the same beats drive the captions at reading pace, so
+     the rhythm survives with the sound off. */
   function storySay(l, idx, done) {
     var token = ++storyState.token;
     var finished = false;
+    function live() { return !finished && token === storyState.token; }
     function finish() {
-      if (finished || token !== storyState.token) return;
+      if (!live()) return;
       finished = true;
       clearTimeout(storyState.timer);
       done();
     }
-    var text = storyLineText(l);
-    var ms = storyLineMs(l);
+    var beats = storyBeats(l);
 
-    function speak() {
-      if (storyState.muted || storyState.noVoice || !storyHasVoice()) {
-        storyState.timer = setTimeout(finish, ms);
-        return;
-      }
-      var u = new window.SpeechSynthesisUtterance(text);
+    function silent(i) {
+      if (!live()) return;
+      if (i >= beats.length) { finish(); return; }
+      storyMarkWord(beats[i].start + beats[i].text.length - 1);
+      storyState.timer = setTimeout(function () { silent(i + 1); }, storyBeatMs(beats[i]) + beats[i].pause);
+    }
+
+    function speak(i) {
+      if (!live()) return;
+      if (storyState.muted || storyState.noVoice || !storyHasVoice()) { silent(i); return; }
+      if (i >= beats.length) { finish(); return; }
+      var b = beats[i];
+      var u = new window.SpeechSynthesisUtterance(b.text);
       if (!storyState.voice) storyState.voice = storyPickVoice();
       if (storyState.voice) { u.voice = storyState.voice; u.lang = storyState.voice.lang; } else { u.lang = "en-GB"; }
-      u.rate = 0.96;
-      u.pitch = 0.96;
-      u.onboundary = function (e) { if (token === storyState.token && e.name !== "sentence") storyMarkWord(e.charIndex); };
-      u.onend = finish;
+      u.rate = b.rate;
+      u.pitch = b.pitch;
+      u.volume = b.vol;
+      var ended = false;
+      function next() {
+        if (ended || !live()) return;
+        ended = true;
+        clearTimeout(storyState.timer);
+        storyMarkWord(b.start + b.text.length - 1);
+        storyState.timer = setTimeout(function () { speak(i + 1); }, b.pause);
+      }
+      u.onstart = function () { if (live()) storyMarkWord(b.start); };
+      u.onboundary = function (e) { if (live() && e.name !== "sentence") storyMarkWord(b.start + e.charIndex); };
+      u.onend = next;
       // An engine that cannot speak (no voices installed, blocked autoplay)
-      // errors at once. Fall back to captions at reading pace from here on,
-      // rather than racing through the lines.
+      // errors at once. Carry on as captions at reading pace from here.
       u.onerror = function (e) {
-        if (token !== storyState.token || e.error === "interrupted" || e.error === "canceled") return;
+        if (!live() || e.error === "interrupted" || e.error === "canceled") return;
+        ended = true;
         clearTimeout(storyState.timer);
         storyState.noVoice = true;
         var m = el("storyMute");
         if (m) { m.disabled = true; m.textContent = "Captions only"; }
-        storyState.timer = setTimeout(finish, ms);
+        silent(i);
       };
-      storyState.timer = setTimeout(finish, ms * 2.2 + 3000);
-      try { window.speechSynthesis.speak(u); } catch (e) { storyState.timer = setTimeout(finish, ms); }
+      storyState.timer = setTimeout(next, storyBeatMs(b) * 2.2 + 3000);
+      try { window.speechSynthesis.speak(u); } catch (e) { ended = true; silent(i); }
     }
 
-    if (STORY_AUDIO && !storyState.muted) {
-      var a = new Audio(STORY_AUDIO.replace(/\/?$/, "/") + STORY[storyState.ch].id + "-" + (idx + 1) + ".mp3");
+    if (STORY_AUDIO && !storyState.muted && !storyState.noAudio) {
+      // one element, reused: a phone that allowed it to play on the first
+      // tap lets it keep playing as the source changes
+      var a = storyState.player || (storyState.player = new Audio());
+      a.preload = "auto";
+      a.src = STORY_AUDIO.replace(/\/?$/, "/") + STORY[storyState.ch].id + "-" + (idx + 1) + ".mp3";
       storyState.audio = a;
       a.onended = finish;
-      a.onerror = function () { if (token === storyState.token) { storyState.audio = null; speak(); } };
+      a.ontimeupdate = function () {
+        if (!live() || !a.duration) return;
+        // move the caption along with the recording, beat by beat
+        var f = a.currentTime / a.duration, total = 0, run = 0;
+        beats.forEach(function (b) { total += b.words; });
+        for (var i = 0; i < beats.length; i++) {
+          run += beats[i].words;
+          if (run / total > f + .02) break;
+          storyMarkWord(beats[i].start + beats[i].text.length - 1);
+        }
+      };
+      a.onerror = function () { if (live()) { storyState.audio = null; storyState.noAudio = true; speak(0); } };
       var p = a.play();
-      if (p && p.catch) p.catch(function () { if (token === storyState.token) { storyState.audio = null; speak(); } });
+      if (p && p.catch) p.catch(function (e) {
+        if (!live() || (e && e.name === "AbortError")) return;
+        storyState.audio = null; speak(0);
+      });
       return;
     }
-    speak();
+    speak(0);
   }
 
   function storyPlayLine() {
@@ -5120,10 +6153,9 @@ function bootPortfolio() {
     if (!storyState.playing) return;
     storySay(l, storyState.line, function () {
       if (storyState.line < c.lines.length - 1) {
-        storyState.line++;
-        storyPlayLine();
+        storyState.timer = setTimeout(function () { storyState.line++; storyPlayLine(); }, 420);
       } else if (storyState.ch < STORY.length - 1) {
-        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, 500);
+        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, 1100);
       } else {
         storyState.ended = true;
         storySetPlaying(false);
@@ -5165,7 +6197,6 @@ function bootPortfolio() {
     var sc = el("storyScrim");
     sc.hidden = false;
     document.body.classList.add("menu-open");
-    if (lenis) lenis.stop();
     storyState.voice = storyPickVoice();
     storyGo(0, true);
     el("storyPlay").focus();
@@ -5173,10 +6204,10 @@ function bootPortfolio() {
 
   function storyClose() {
     storyStopSound();
+    scnStop();
     storySetPlaying(false, true);
     el("storyScrim").hidden = true;
     document.body.classList.remove("menu-open");
-    if (lenis) lenis.start();
     if (storyState.lastFocus && storyState.lastFocus.focus) storyState.lastFocus.focus();
   }
 
@@ -5191,7 +6222,7 @@ function bootPortfolio() {
         '<p class="story-jump-lines">' + c.lines.map(function (l) { return esc(storyLineText(l)); }).join(" ") + '</p></li>';
     }).join("");
 
-    if (!storyHasVoice()) {
+    if (!storyHasVoice() && !STORY_AUDIO) {
       storyState.muted = true;
       var m = el("storyMute");
       m.disabled = true;
@@ -5228,6 +6259,9 @@ function bootPortfolio() {
     });
     document.addEventListener("visibilitychange", function () {
       if (document.hidden && storyState.playing) storySetPlaying(false);
+    });
+    window.addEventListener("resize", function () {
+      if (scn.cv) { scnSize(); if (reduceMotion) scn.raf = requestAnimationFrame(scnFrame); }
     });
   }
 
@@ -5547,21 +6581,24 @@ function bootPortfolio() {
      each one carries its author and licence on its face as the licence asks,
      and the alt text says what the picture shows rather than implying it was
      taken on the trip. Cards about ideas, products or awards keep the icon. */
+  /* Only photos that need no attribution (CC0 or public domain) are used,
+     so none carries a credit on its face. Sources are listed in
+     assets/images/places/CREDITS.md. */
   var PHOTOS = {
     kasol: {
       file: "kasol-parvati-valley",
-      alt: "The Parvati river running through the valley at Kasol, Himachal Pradesh",
-      credit: "Alok Kumar", license: "CC BY-SA 4.0"
+      alt: "The Parvati river running over boulders below pine-covered slopes, Himachal Pradesh",
+      license: "CC0"
     },
     himalaya: {
       file: "himalaya-trek",
       alt: "A trail on the Hampta Pass trek in the Himalayas, Himachal Pradesh",
-      credit: "Photos Worldwide", license: "CC0"
+      license: "CC0"
     },
     udaipur: {
       file: "udaipur-lake-pichola",
-      alt: "The City Palace on Lake Pichola, Udaipur",
-      credit: "Jakub Hałun", license: "CC BY-SA 4.0"
+      alt: "Sunset over Lake Pichola and the hills around Udaipur",
+      license: "CC0"
     }
   };
 
@@ -5575,8 +6612,6 @@ function bootPortfolio() {
       '<img src="' + base + '-640.webp" srcset="' + base + '-640.webp 640w, ' + base + '.webp 1280w" ' +
       'sizes="' + (wide ? "(min-width: 1200px) 1100px, 100vw" : "(min-width: 760px) 42vw, 100vw") + '" ' +
       'alt="' + esc(ph.alt) + '" width="640" height="360" loading="lazy" decoding="async">' +
-      '<span class="photo-credit" title="Photo by ' + esc(ph.credit) + ', via Wikimedia Commons (' + esc(ph.license) + ')">' +
-        'Photo: ' + esc(ph.credit) + ' \u00b7 ' + esc(ph.license) + '</span>' +
       (caption ? '<figcaption>' + esc(caption) + '</figcaption>' : "") +
       '</figure>';
   }
@@ -5782,7 +6817,7 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Case studies", "Three businesses. The numbers that moved.",
-          "Enterprise Voice AI, a cruise line’s first app, and a family cafe taken to break-even. " +
+          "Enterprise Voice AI, a cruise line’s app rebuilt, and a family cafe taken to break-even. " +
           "Read the responsibility, result and full case study for each project.") +
         '<div class="results" id="selectedResults">' + results + '</div>' +
         '<button class="hero-act work-more" type="button" id="workMore" aria-expanded="false" aria-controls="selectedResults">View more case studies</button>' +
@@ -5839,7 +6874,7 @@ function bootPortfolio() {
 
   var CASE_DECISIONS = {
     "chat360": "Find and fix the real pipeline bottleneck before changing vendors.",
-    "cordelia-cruises": "Build a shared content backbone alongside the app, and automate routine support.",
+    "cordelia-cruises": "Build a shared content backbone alongside the app, and put Voice AI on routine support calls and sales lead filtering.",
     "nosh-house": "Connect digital ordering, operations and retention while balancing cash flow.",
     "yapita-health": "Use research, journey mapping and prototypes to validate the chatbot experience.",
     "events-fusion": "Tailor each pitch to the industry's buying criteria and improve the follow-up process."
@@ -5854,6 +6889,63 @@ function bootPortfolio() {
     return '<dl class="case-summary">' + fields.map(function (f) {
       return '<div><dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd></div>';
     }).join("") + '</dl>';
+  }
+
+  /* The deeper read of a case. Every sentence below restates something the
+     case's own record already says (its initiatives and learnings); nothing
+     here adds a number or a tool the record does not have. */
+  var CASE_DEPTH = {
+    "chat360": {
+      decision: [
+        ["The symptom", "Callers noticed the pause before the AI replied. End-to-end response was too slow for the rhythm of a real phone conversation."],
+        ["The tempting fix", "Swap the speech or model vendor and hope the pause goes with it."],
+        ["What I did instead", "Traced the delay across the whole pipeline, telephony through STT, the model and TTS, rather than assuming one vendor was at fault."],
+        ["The fix", "AI workflow tuning plus noise suppression, which stopped wasted processing on noisy audio before it ever reached the model. Model choice stayed per use case: GPT-4o or Azure GPT-4.1 Mini, trading quality against cost and latency."],
+        ["Why it was the right call", "In voice, perceived quality is a systems problem. No single vendor swap fixes latency; the pipeline has to be instrumented before you can fix anything."]
+      ],
+      outcomes: [
+        { v: "50%", k: "Voice latency reduction", how: "Workflow tuning and noise suppression across the STT → model → TTS chain.", so: "Conversations felt natural instead of robotic." },
+        { v: "5", k: "Channels live", how: "Voice, WhatsApp, SMS, email and RCS on the same underlying flows and analytics, each with its own delivery and fallback logic.", so: "Customers could meet their users wherever conversion happened, which unlocked broader enterprise adoption." },
+        { v: "8–10", k: "People coordinated", how: "One cross-functional team across engineering, design and QA, with dialers, models, billing and access control landing at once.", so: "A 0-to-1 launch shipped as one platform rather than separate parts." },
+        { v: "Never", k: "Charged for a failed AI call", how: "Wallet billing, query-based or per call, with deduction, refund and retry handling.", so: "Customers could trust AI usage enough to scale it." },
+        { v: "Self-serve", k: "Analytics", how: "Call, funnel, flow and keyword analytics, sentiment, lead journey, handling time, call score and cost per call.", so: "The person running a campaign can diagnose it without asking their account manager." }
+      ],
+      tools: [
+        ["Design and prototyping", ["Figma", "Lovable", "Claude AI"]],
+        ["Models", ["GPT-4o", "Azure GPT-4.1 Mini"]],
+        ["Speech synthesis", ["Murf AI", "Narration BOX"]],
+        ["Telephony and dialers", ["Ozonetel", "Tubelight", "SIP", "NEOX Dialer"]],
+        ["Adjacent conversational AI", ["Uniphore", "Kore.ai"]]
+      ],
+      ai: [
+        "In my own workflow: wireframes and prototypes came out of Figma, Lovable and Claude AI, so I could put a working idea in front of engineering and iterate on it quickly instead of handing over static screens.",
+        "In the product: AI was a cost line as much as a feature, so model choice was made per use case and every AI-consuming feature was metered through billing."
+      ],
+      aiNote: "I did not measure the time this saved, so I do not put a number on it."
+    }
+  };
+
+  function caseDepth(w) {
+    var d = CASE_DEPTH[w.slug];
+    if (!d) return "";
+    var steps = d.decision.map(function (s, i) {
+      return '<li class="cd-step"><span class="cd-n">' + (i + 1) + '</span><div><h4>' + esc(s[0]) + '</h4><p>' + esc(s[1]) + '</p></div></li>';
+    }).join("");
+    var outs = d.outcomes.map(function (o) {
+      return '<div class="cd-out"><div class="cd-fig"><span class="v num">' + esc(o.v) + '</span><span class="k">' + esc(o.k) + '</span></div>' +
+        '<dl><div><dt>How</dt><dd>' + esc(o.how) + '</dd></div><div><dt>So what</dt><dd>' + esc(o.so) + '</dd></div></dl></div>';
+    }).join("");
+    var tools = d.tools.map(function (t) {
+      return '<div class="cd-tools-row"><dt>' + esc(t[0]) + '</dt><dd>' + t[1].map(function (x) { return '<span class="chip">' + esc(x) + '</span>'; }).join("") + '</dd></div>';
+    }).join("");
+    var ai = d.ai.map(function (a) { return '<li>' + esc(a) + '</li>'; }).join("");
+    return '<div class="case-depth">' +
+      '<article class="cd-panel rv"><div class="cd-k">03 / Key decision, in full</div><ol class="cd-steps">' + steps + '</ol></article>' +
+      '<article class="cd-panel rv"><div class="cd-k">04 / Outcomes, in detail</div><div class="cd-outs">' + outs + '</div></article>' +
+      '<article class="cd-panel rv"><div class="cd-k">05 / Tools I worked with</div><dl class="cd-tools">' + tools + '</dl>' +
+        '<h4 class="cd-ai-h">How AI tools made the work faster</h4><ul class="cd-ai">' + ai + '</ul>' +
+        '<p class="cd-note">' + esc(d.aiNote) + '</p></article>' +
+    '</div>';
   }
 
   var CASE_SITE = { "nosh-house": "noshhouse" };
@@ -5913,7 +7005,7 @@ function bootPortfolio() {
           '<div><dt>team</dt><dd>' + esc(w.team) + '</dd></div>' +
         '</dl>' +
       '</div>' +
-      '<section class="case-overview" aria-label="Case study at a glance">' + caseSummary(w) + '</section>' +
+      '<section class="case-overview" aria-label="Case study at a glance">' + caseSummary(w) + caseDepth(w) + '</section>' +
 
       '<section>' +
         '<p class="lede rv">' + esc(w.overview) + '</p>' +
@@ -5996,10 +7088,117 @@ function bootPortfolio() {
       '<div data-par="0.05"><div class="steps">' + steps + '</div></div>' +
       '<p class="lede rv" style="margin-top:30px">You can see it most clearly in ' +
         '<a href="#/work/chat360">the Chat360 Voice AI launch</a> and ' +
-        '<a href="#/work/cordelia-cruises">the Cordelia mobile app</a>, both 0-to-1 builds that had to move ' +
+        '<a href="#/work/cordelia-cruises">the Cordelia app revamp</a>, both 0-to-1 builds that had to move ' +
         'through discovery, prioritization and launch against real time and team constraints.</p>' +
     '</section>';
   }
+
+  /* =========================================================
+     MY DEVELOPMENT - a road that winds between checkpoints
+     =========================================================
+     The road is drawn after layout, through a point beside each checkpoint,
+     so it always meets the cards whatever their height. Scrolling draws the
+     road ahead of the rider and lights each checkpoint the rider passes. */
+  var CASE_WALK = {
+    title: "Putting it together: a famous case, worked the way I go",
+    brief: "A widely reported airport story. Passengers kept complaining about the wait at baggage claim. The airport hired more baggage handlers and got the wait down to about eight minutes, yet the complaints carried on.",
+    note: "I had no part in this case. Based on design principles, this is the way I would reason through it, one checkpoint at a time.",
+    steps: [
+      ["Listen to the other side", "What are passengers actually objecting to? Not the minutes on a clock: the time spent standing at a carousel with nothing to do."],
+      ["Walk the journey", "Map it from the gate: roughly a one-minute walk, then most of the wait idle at the belt. The pain sits in one step, not the whole trip."],
+      ["Check the whole pipeline", "More handlers is the vendor swap of this problem: it speeds up one stage and leaves what people feel untouched. Perceived wait is a systems problem."],
+      ["Count the consequences", "Extra staff is a cost every day. Changing where people walk and where bags arrive is a cost paid once."],
+      ["Answer the right question", "The airport asked “how do we cut wait time?” Passengers were asking “why am I standing here?”"],
+      ["Let the lesson change the question", "Occupied time feels shorter than unoccupied time. So the question becomes: how do we fill the wait, not only shrink it?"]
+    ],
+    land: "Where that reasoning lands: let people walk most of the wait. The airport moved arrivals away from the main terminal and sent bags to the farthest carousel, so passengers walked for about six minutes and waited briefly. Complaints dropped to almost nothing, without making the bags any faster."
+  };
+
+  function journeyMarkup(chapters) {
+    var stops = chapters.map(function (c, i) {
+      return '<li class="jstop' + (i % 2 ? " right" : " left") + '" data-stop="' + i + '">' +
+        '<span class="jpin" aria-hidden="true">' + (i + 1) + '</span>' +
+        '<article class="jcard">' +
+          '<div class="entry-m">Checkpoint ' + (i + 1) + ' · ' + esc(c.phase) + '</div>' +
+          '<h3>' + esc(c.title) + '</h3>' +
+          '<div class="jpov" aria-label="How my point of view changed"><span class="jfrom">' + esc(c.from) + '</span>' +
+            '<span class="jarrow" aria-hidden="true">→</span><span class="jto">' + esc(c.to) + '</span></div>' +
+          '<p><b>What I learnt.</b> ' + esc(c.text) + '</p>' +
+        '</article></li>';
+    }).join("");
+    var walk = CASE_WALK.steps.map(function (st, i) {
+      return '<li><span class="jw-n">' + (i + 1) + '</span><div><h4>' + esc(st[0]) + '</h4><p>' + esc(st[1]) + '</p></div></li>';
+    }).join("");
+    return '<div class="journey" id="journey">' +
+      '<svg class="jroad" id="jroad" aria-hidden="true"><path class="jroad-base"/><path class="jroad-lit"/><path class="jroad-dash"/>' +
+        '<g class="jrider" id="jrider"><circle r="15" class="jrider-halo"/>' +
+          '<g transform="translate(-11,-9)"><circle cx="4" cy="13" r="4" class="jw"/><circle cx="18" cy="13" r="4" class="jw"/>' +
+          '<path d="M4 13 L9 6 L15 6 L18 13 M9 6 L12 1 L15 1" class="jframe"/></g></g></svg>' +
+      '<ol class="jstops">' + stops +
+        '<li class="jstop jfinal" data-stop="' + chapters.length + '"><span class="jpin" aria-hidden="true">★</span>' +
+          '<article class="jcard jcase"><div class="entry-m">Destination</div><h3>' + esc(CASE_WALK.title) + '</h3>' +
+          '<p>' + esc(CASE_WALK.brief) + '</p><p class="jcase-note">' + esc(CASE_WALK.note) + '</p>' +
+          '<ol class="jwalk">' + walk + '</ol><p class="jland">' + esc(CASE_WALK.land) + '</p></article></li>' +
+      '</ol></div>';
+  }
+
+  var J = { on: false, raf: null };
+  function journeyLayout() {
+    var box = el("journey"), svg = el("jroad");
+    if (!box || !svg) { J.on = false; return; }
+    var bw = box.offsetWidth, bh = box.offsetHeight, narrow = bw < 720;
+    svg.setAttribute("viewBox", "0 0 " + bw + " " + bh);
+    svg.setAttribute("width", bw); svg.setAttribute("height", bh);
+    var pts = [], br = box.getBoundingClientRect();
+    Array.prototype.forEach.call(box.querySelectorAll(".jpin"), function (pin) {
+      var r = pin.getBoundingClientRect();
+      pts.push({ x: r.left - br.left + r.width / 2, y: r.top - br.top + r.height / 2 });
+    });
+    if (!pts.length) return;
+    var x0 = narrow ? pts[0].x : bw / 2;
+    var d = "M " + x0.toFixed(1) + " 0 C " + x0.toFixed(1) + " " + (pts[0].y * .5).toFixed(1) + " " + pts[0].x.toFixed(1) + " " + (pts[0].y * .5).toFixed(1) + " " + pts[0].x.toFixed(1) + " " + pts[0].y.toFixed(1);
+    var swing = narrow ? 26 : Math.min(320, bw * .3);
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], dy = b.y - a.y, side = i % 2 ? 1 : -1;
+      // bow outwards between stops, so the road wanders rather than zig-zags
+      d += " C " + (a.x + side * swing).toFixed(1) + " " + (a.y + dy * .45).toFixed(1) + " " +
+        (b.x - side * swing).toFixed(1) + " " + (b.y - dy * .45).toFixed(1) + " " + b.x.toFixed(1) + " " + b.y.toFixed(1);
+    }
+    Array.prototype.forEach.call(svg.querySelectorAll("path:not(.jframe)"), function (pth) { pth.setAttribute("d", d); });
+    var lit = svg.querySelector(".jroad-lit");
+    J.path = lit; J.len = lit.getTotalLength(); J.pts = pts; J.box = box;
+    // where along the road each stop sits, for lighting them as the rider passes
+    J.stopAt = pts.map(function (pt) {
+      var lo = 0, hi = J.len;
+      for (var k = 0; k < 24; k++) { var mid = (lo + hi) / 2; if (lit.getPointAtLength(mid).y < pt.y) lo = mid; else hi = mid; }
+      return lo;
+    });
+    lit.style.strokeDasharray = J.len.toFixed(1);
+    J.on = true;
+    journeyFrame();
+  }
+  function journeyFrame() {
+    J.raf = null;
+    if (!J.on || !J.box || !J.box.isConnected) return;
+    var r = J.box.getBoundingClientRect(), vh = window.innerHeight;
+    var line = vh * .6;
+    // distance travelled = road length down to the line across the screen
+    var targetY = reduceMotion ? r.height : Math.max(0, Math.min(r.height, line - r.top));
+    var lo = 0, hi = J.len;
+    for (var k = 0; k < 22; k++) { var mid = (lo + hi) / 2; if (J.path.getPointAtLength(mid).y < targetY) lo = mid; else hi = mid; }
+    var at = lo;
+    J.path.style.strokeDashoffset = (J.len - at).toFixed(1);
+    var pt = J.path.getPointAtLength(at), ahead = J.path.getPointAtLength(Math.min(J.len, at + 2));
+    var ang = Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 180 / Math.PI;
+    var flip = Math.abs(ang) > 90;
+    el("jrider").setAttribute("transform", "translate(" + pt.x.toFixed(1) + " " + pt.y.toFixed(1) + ") rotate(" + (flip ? ang + 180 : ang).toFixed(1) + ")" + (flip ? " scale(-1 1)" : ""));
+    Array.prototype.forEach.call(J.box.querySelectorAll(".jstop"), function (stop, i) {
+      stop.classList.toggle("passed", at >= J.stopAt[i] - 4);
+    });
+  }
+  function journeyWake() { if (J.on && J.raf == null) J.raf = requestAnimationFrame(journeyFrame); }
+  window.addEventListener("scroll", journeyWake, { passive: true });
+  window.addEventListener("resize", function () { if (el("journey")) requestAnimationFrame(journeyLayout); });
 
   function viewAbout() {
     var edu = EDUCATION.map(function (e, i) {
@@ -6015,17 +7214,14 @@ function bootPortfolio() {
     }).join("");
 
     var chapters = [
-      { phase: "Leadership and business development", title: "Learning to see what matters to someone else", text: "Sponsorship work at College Fest and business development at AIESEC put me in conversations with people who had different priorities. Gathering requirements, building partnerships and coordinating execution gave me an early reason to look beyond my own view. I carry that into product work: before I propose something, I want to understand what the other person is trying to achieve." },
-      { phase: "Design and Yapita Health", title: "Moving from my assumptions to the customer's journey", text: "My UX courses and the healthcare chatbot work at Yapita Health brought structure to that curiosity. User journeys, wireframes and prototypes gave me ways to examine an experience before committing to it. I began connecting what I was learning in courses with the decisions in front of me: where might someone hesitate, what do they need to understand, and what could make the next step easier?" },
-      { phase: "Cordelia Cruises and Chat360", title: "Seeing the customer and the team together", text: "Building a customer-facing app, internal systems and Voice AI widened the set of questions I ask. A customer experiences the result, while engineering, design, support and operations each see a different part of making it work. Having worked across these roles helps me understand those perspectives together. I want a decision to make sense for the person using the product and the people responsible for delivering it." },
-      { phase: "Nosh House Cafe", title: "Taking responsibility for the whole experience", text: "Running Nosh House brought acquisition, ordering, service, retention and costs into the same picture. It made the connection between a good customer experience and a sustainable business much more immediate. I think about the consequences after a decision is made: can the team deliver it consistently, will customers come back, and does the business have the resources to keep doing it?" },
-      { phase: "Events Fusion", title: "Making an idea understandable to different people", text: "Working on enterprise decks and stakeholder communication added another perspective. The same idea needs to be understandable to people with different buying criteria. I see a connection here with UX: the order of information and the clarity of the message affect whether someone can make a decision. It keeps me asking whose question I am actually answering." },
-      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and studies at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." }
+      { phase: "Leadership and business development", title: "Learning to see what matters to someone else", text: "Sponsorship work at College Fest and business development at AIESEC put me in conversations with people who had different priorities. Gathering requirements, building partnerships and coordinating execution gave me an early reason to look beyond my own view. I carry that into product work: before I propose something, I want to understand what the other person is trying to achieve." , from: "my own view of a deal", to: "what the other person is trying to achieve" },
+      { phase: "Design and Yapita Health", title: "Moving from my assumptions to the customer's journey", text: "My UX courses and the healthcare chatbot work at Yapita Health brought structure to that curiosity. User journeys, wireframes and prototypes gave me ways to examine an experience before committing to it. I began connecting what I was learning in courses with the decisions in front of me: where might someone hesitate, what do they need to understand, and what could make the next step easier?" , from: "my assumptions about a screen", to: "the customer’s whole journey" },
+      { phase: "Cordelia Cruises and Chat360", title: "Seeing the customer and the team together", text: "Building a customer-facing app, internal systems and Voice AI widened the set of questions I ask. A customer experiences the result, while engineering, design, support and operations each see a different part of making it work. Having worked across these roles helps me understand those perspectives together. I want a decision to make sense for the person using the product and the people responsible for delivering it." , from: "the customer on their own", to: "the customer and the team that delivers" },
+      { phase: "Nosh House Cafe", title: "Taking responsibility for the whole experience", text: "Running Nosh House brought acquisition, ordering, service, retention and costs into the same picture. It made the connection between a good customer experience and a sustainable business much more immediate. I think about the consequences after a decision is made: can the team deliver it consistently, will customers come back, and does the business have the resources to keep doing it?" , from: "making the decision", to: "living with its consequences" },
+      { phase: "Events Fusion", title: "Making an idea understandable to different people", text: "Working on enterprise decks and stakeholder communication added another perspective. The same idea needs to be understandable to people with different buying criteria. I see a connection here with UX: the order of information and the clarity of the message affect whether someone can make a decision. It keeps me asking whose question I am actually answering." , from: "one message for everyone", to: "whose question I am actually answering" },
+      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and my MBA in Technology and Business Management at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
     ];
-    var chaptersHtml = chapters.map(function (chapter, i) {
-      return '<article class="about-chapter rv"><div class="entry-m">' + esc(chapter.phase) + '</div>' +
-        '<h3>' + esc(chapter.title) + '</h3><p>' + esc(chapter.text) + '</p></article>';
-    }).join("");
+    var chaptersHtml = journeyMarkup(chapters);
 
     return '<section class="portrait-layout about-intro"><div class="portrait-copy">' +
       secHead("about", "Different experiences. A wider way of thinking.") +
@@ -6033,8 +7229,9 @@ function bootPortfolio() {
       'Each role has added another lens to how I understand people and make decisions. What connects those experiences ' +
       'is a desire to understand the customer, listen to the team and keep questioning my own assumptions.</p>' +
       '</div>' + portraitMarkup(false) + '</section>' +
-      '<section>' + secHead("my development", "What each experience changed in how I think") +
-      '<div class="about-chapters">' + chaptersHtml + '</div></section>' +
+      '<section class="journey-sec">' + secHead("my development", "What each experience changed in how I think",
+        "A road, not a ladder. Scroll and ride it: each checkpoint is what I learnt there and how my point of view moved.") +
+      chaptersHtml + '</section>' +
       '<section>' + secHead("my mindset", "Curiosity, with a habit of reflection") +
       '<div class="cols">' +
         '<article class="about-chapter rv"><h3>Philomath: following questions across subjects</h3>' +
@@ -6370,9 +7567,8 @@ function bootPortfolio() {
       '<section data-scene>' +
         secHead("Now", "Current direction") +
         '<div class="story-block">' +
-          '<div class="rv"><h3>AI and agentic product management</h3>' +
-          '<p>Post Graduate Programme in Technology and Business Management at Masters&rsquo; ' +
-          'Union, building toward agentic AI product work.</p>' +
+          '<div class="rv"><h3>An MBA in technology and business management</h3>' +
+          '<p>MBA in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
           '<a class="xp-link" href="#/lab">See what I am building on my own</a></div>' +
           '<div class="recent-depiction logo-panel">' + orgLogo("Masters' Union", "hs-logo") + '</div>' +
         '</div>' +
@@ -6512,6 +7708,7 @@ function bootPortfolio() {
     var view = el("view");
     var html;
     var isHome = route === "#/";
+    rideShow(isHome);
     if (activeEntry) scrollPositions[activeEntry] = window.scrollY;
     if (activeRoute) routeScrollPositions[activeRoute] = window.scrollY;
     var entry = history.state && history.state.agPortfolioEntry;
@@ -6592,6 +7789,8 @@ function bootPortfolio() {
     preparePageLinks();
     // the lab now lives on the Chat360 case study, so bind it wherever it rendered
     if (el("lab")) labBind();
+    J.on = false;
+    if (el("journey")) { requestAnimationFrame(journeyLayout); setTimeout(journeyLayout, 900); }
 
     Array.prototype.forEach.call(view.querySelectorAll("[data-gal]"), function (btn) {
       btn.addEventListener("click", function () { galOpen(btn.getAttribute("data-gal")); });
@@ -6603,7 +7802,6 @@ function bootPortfolio() {
       if (pageHeading && (!isHome || restoreY > 0)) pageHeading.focus({ preventScroll: true });
       if (returning) {
         window.scrollTo({ top: restoreY, behavior: "instant" });
-        if (lenis) lenis.scrollTo(restoreY, { immediate: true });
         M.sy = restoreY;
         wake();
       }
@@ -6658,12 +7856,271 @@ function bootPortfolio() {
         '<span><span class="rlabel">linkedin</span><br>avinashdevg</span></a>';
   }
 
+  /* =========================================================
+     FOOTER RIDE - rate the portfolio by revving a motorbike
+     =========================================================
+     The visitor sees the road over the handlebar. Holding the throttle
+     revs the engine; letting go locks in the rating at the peak rev: a
+     little is 1, a lot is 5, past 5 is "loved it", which pulls a wheelie
+     and clears the road for a thank-you. The rating goes to the assistant's
+     Worker (/api/feedback), which keeps it in a KV store the owner reads.
+     Anything that cannot be sent waits in localStorage for the next visit. */
+  var FEEDBACK_ENDPOINT = RAG_ENDPOINT.replace(/\/api\/chat$/, "/api/feedback");
+  var RIDE_LABELS = ["", "1 · Not for me", "2 · Okay", "3 · Good", "4 · Great", "5 · Excellent", "Loved it"];
+  var R = { rev: 0, peak: 0, holding: false, locked: false, z: 0, raf: null, last: 0, visible: false, wheelie: 0, fade: 0, sent: false };
+
+  function rideMarkup() {
+    var picks = [1, 2, 3, 4, 5, 6].map(function (n) {
+      return '<button type="button" class="ride-pick" data-rate="' + n + '">' + (n > 5 ? "Loved it" : n) + '</button>';
+    }).join("");
+    return '<section class="ride" id="ride" hidden aria-labelledby="rideTitle">' +
+      '<div class="ride-head"><h2 id="rideTitle">Rate the ride</h2>' +
+        '<p>Hold the throttle to rev. A little rev is 1, a lot is 5. Keep revving past 5 if you loved it.</p></div>' +
+      '<div class="ride-stage" id="rideStage">' +
+        '<canvas id="rideCanvas" aria-hidden="true"></canvas>' +
+        '<div class="ride-gauge" aria-hidden="true"><span id="rideLevel">Idle</span></div>' +
+        '<button type="button" class="ride-throttle" id="rideThrottle" aria-describedby="rideTitle">' +
+          '<span class="ride-grip" aria-hidden="true"></span><span>Hold to rev</span></button>' +
+        '<div class="ride-thanks" id="rideThanks" hidden><b>Thank you!</b><span>That made my day.</span></div>' +
+      '</div>' +
+      '<div class="ride-picks" role="group" aria-label="Or pick a rating">' + '<span>Or pick:</span>' + picks + '</div>' +
+      '<form class="ride-form" id="rideForm" hidden>' +
+        '<p class="ride-result" id="rideResult" aria-live="polite"></p>' +
+        '<label for="rideNote">Anything you would like to tell me? <span>(optional)</span></label>' +
+        '<textarea id="rideNote" rows="3" maxlength="1000" placeholder="What worked, what did not, what you would change"></textarea>' +
+        '<div class="ride-pitch" id="ridePitch" hidden>' +
+          '<label class="ride-check"><input type="checkbox" id="rideWant"> I would like a portfolio like this, made in my own design language.</label>' +
+          '<input type="text" id="rideContact" maxlength="200" placeholder="Email or LinkedIn, so I can reach you" autocomplete="email">' +
+        '</div>' +
+        '<div class="ride-actions"><button type="submit" class="hero-act primary">Send</button>' +
+        '<button type="button" class="hero-act" id="rideAgain">Ride again</button></div>' +
+        '<p class="ride-status" id="rideStatus" aria-live="polite"></p>' +
+      '</form>' +
+    '</section>';
+  }
+
+  function rideLevel(rev) { return rev < 0.15 ? 0 : Math.min(6, Math.ceil(rev)); }
+
+  function rideSend(payload, viaBeacon) {
+    var body = JSON.stringify(payload);
+    // text/plain keeps this a simple request: no CORS preflight, and it also
+    // works from sendBeacon when the visitor leaves mid-form.
+    if (viaBeacon && navigator.sendBeacon) return Promise.resolve(navigator.sendBeacon(FEEDBACK_ENDPOINT, new Blob([body], { type: "text/plain" })));
+    if (typeof fetch !== "function") return Promise.reject(new Error("offline"));
+    return fetch(FEEDBACK_ENDPOINT, { method: "POST", headers: { "Content-Type": "text/plain" }, body: body, keepalive: true })
+      .then(function (r) { if (!r.ok) throw new Error("status " + r.status); return true; });
+  }
+  function rideQueue(payload) {
+    try { var q = JSON.parse(localStorage.getItem("ag.ride.queue") || "[]"); q.push(payload); localStorage.setItem("ag.ride.queue", JSON.stringify(q.slice(-5))); } catch (e) { /* storage blocked */ }
+  }
+  function rideFlush() {
+    var q;
+    try { q = JSON.parse(localStorage.getItem("ag.ride.queue") || "[]"); localStorage.removeItem("ag.ride.queue"); } catch (e) { return; }
+    q.forEach(function (p) { rideSend(p).catch(function () { rideQueue(p); }); });
+  }
+
+  function ridePayload() {
+    var lvl = rideLevel(R.peak);
+    return {
+      rating: lvl, note: (el("rideNote").value || "").trim(),
+      wantsPortfolio: lvl > 5 && el("rideWant").checked,
+      contact: lvl > 5 ? (el("rideContact").value || "").trim() : "",
+      page: location.hash || "#/"
+    };
+  }
+
+  function rideLock() {
+    var lvl = rideLevel(R.peak);
+    if (!lvl) { R.peak = 0; return; }
+    R.locked = true; R.sent = false;
+    var stage = el("rideStage");
+    stage.classList.add("locked");
+    el("rideForm").hidden = false;
+    el("rideResult").textContent = lvl > 5 ? "You loved it. Thank you!" : "You rated it " + RIDE_LABELS[lvl] + ".";
+    el("ridePitch").hidden = lvl <= 5;
+    el("rideStatus").textContent = "";
+    if (lvl > 5) {
+      stage.classList.add("wheelie");
+      if (reduceMotion) { R.wheelie = 1; R.fade = 1; }
+      setTimeout(function () { el("rideThanks").hidden = false; }, reduceMotion ? 0 : 1300);
+    }
+    rideWake();
+  }
+
+  function rideReset() {
+    R.rev = 0; R.peak = 0; R.locked = false; R.wheelie = 0; R.fade = 0; R.sent = false;
+    var stage = el("rideStage");
+    stage.classList.remove("locked", "wheelie");
+    el("rideThanks").hidden = true;
+    el("rideForm").hidden = true;
+    el("rideNote").value = ""; el("rideContact").value = ""; el("rideWant").checked = false;
+    el("rideLevel").textContent = "Idle";
+    rideWake();
+  }
+
+  function rideBind() {
+    var thr = el("rideThrottle");
+    if (!thr || thr.getAttribute("data-bound")) return;
+    thr.setAttribute("data-bound", "1");
+    function down(e) { if (R.locked) return; if (e) e.preventDefault(); R.holding = true; R.peak = Math.max(R.peak, R.rev); thr.classList.add("on"); rideWake(); }
+    function up() { if (!R.holding) return; R.holding = false; thr.classList.remove("on"); rideLock(); }
+    thr.addEventListener("pointerdown", function (e) { try { thr.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } down(e); });
+    thr.addEventListener("pointerup", up);
+    thr.addEventListener("pointercancel", up);
+    thr.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    thr.addEventListener("keydown", function (e) { if ((e.key === " " || e.key === "Enter") && !e.repeat) down(e); });
+    thr.addEventListener("keyup", function (e) { if (e.key === " " || e.key === "Enter") up(); });
+    Array.prototype.forEach.call(document.querySelectorAll(".ride-pick"), function (b) {
+      b.addEventListener("click", function () {
+        if (R.locked) rideReset();
+        var n = +b.getAttribute("data-rate");
+        R.rev = R.peak = n > 5 ? 5.6 : n - 0.4;
+        rideLock();
+      });
+    });
+    el("rideAgain").addEventListener("click", rideReset);
+    el("rideForm").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var p = ridePayload(), status = el("rideStatus");
+      status.textContent = "Sending…";
+      R.sent = true;
+      rideSend(p).then(function () {
+        status.textContent = "Saved. Thank you for taking the time." + (p.wantsPortfolio ? " I will be in touch." : "");
+      }).catch(function () {
+        rideQueue(p);
+        status.textContent = "Could not reach the server, so I kept it on this device and will send it on your next visit.";
+      });
+    });
+    // A rating given but not sent still counts when the visitor leaves.
+    window.addEventListener("pagehide", function () { if (R.locked && !R.sent) { R.sent = true; rideSend(ridePayload(), true); } });
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(function (en) { R.visible = en[0].isIntersecting; rideWake(); }, { threshold: 0.05 }).observe(el("rideStage"));
+    } else R.visible = true;
+    window.addEventListener("resize", function () { R.w = 0; rideWake(); });
+    rideFlush();
+  }
+
+  function rideShow(on) {
+    var ride = el("ride");
+    if (!ride) return;
+    ride.hidden = !on;
+    if (on) { rideBind(); rideWake(); }
+  }
+
+  function rideWake() { if (R.raf == null && R.visible) { R.last = 0; R.raf = requestAnimationFrame(rideFrame); } }
+
+  function rideFrame(now) {
+    R.raf = null;
+    var cv = el("rideCanvas");
+    if (!cv || !R.visible || el("ride").hidden) return;
+    var dt = R.last ? Math.min(0.05, (now - R.last) / 1000) : 0.016;
+    R.last = now;
+    if (R.holding) R.rev = Math.min(6.2, R.rev + dt * 1.55);
+    else if (!R.locked) R.rev = Math.max(0, R.rev - dt * 2.4);
+    if (R.holding) R.peak = Math.max(R.peak, R.rev);
+    var lvl = rideLevel(R.holding ? R.rev : R.peak);
+    if (!R.locked) el("rideLevel").textContent = lvl ? RIDE_LABELS[lvl] : "Idle";
+    else el("rideLevel").textContent = RIDE_LABELS[rideLevel(R.peak)];
+    if (R.locked && rideLevel(R.peak) > 5 && !reduceMotion) {
+      R.wheelie = Math.min(1, R.wheelie + dt * 1.4);
+      if (R.wheelie >= 1) R.fade = Math.min(1, R.fade + dt * 1.2);
+    }
+    var speed = reduceMotion ? 0 : 0.35 + (R.locked ? R.peak : R.rev) * 0.9;
+    R.z += dt * speed;
+    rideDraw(cv);
+    var moving = !reduceMotion || R.holding || R.rev > 0;
+    if (moving) R.raf = requestAnimationFrame(rideFrame);
+  }
+
+  function rideDraw(cv) {
+    var dpr = Math.min(2, window.devicePixelRatio || 1);
+    var w = cv.clientWidth, h = cv.clientHeight;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    var g = cv.getContext("2d");
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    var wh = R.wheelie, ease = wh * wh * (3 - 2 * wh);
+    // a wheelie pitches the camera up: the horizon drops and the bars rise
+    var hy = h * (0.42 + 0.34 * ease);
+    var shake = R.holding && !reduceMotion ? (Math.random() - .5) * R.rev * 0.5 : 0;
+    g.save();
+    g.globalAlpha = 1 - R.fade;
+    g.translate(0, shake);
+    var sky = g.createLinearGradient(0, 0, 0, hy);
+    sky.addColorStop(0, "#050807"); sky.addColorStop(1, "#173327");
+    g.fillStyle = sky; g.fillRect(0, -10, w, hy + 10);
+    // three ridge lines, parallax by distance
+    [["#0f1f18", .9, 0.03, 26], ["#122a1f", .55, 0.07, 18], ["#0b1611", .3, 0.14, 12]].forEach(function (r, i) {
+      g.fillStyle = r[0]; g.beginPath(); g.moveTo(0, hy);
+      for (var x = 0; x <= w; x += 8) {
+        var u = x / w * 6 + R.z * r[2] * 6 + i * 3;
+        g.lineTo(x, hy - r[3] * r[1] * 2.2 - Math.sin(u) * r[3] - Math.sin(u * 2.3 + 1) * r[3] * .5);
+      }
+      g.lineTo(w, hy); g.closePath(); g.fill();
+    });
+    g.fillStyle = "#070a09"; g.fillRect(0, hy, w, h - hy);
+    // the road: a trapezoid to the vanishing point
+    var cx = w / 2, bw = w * 0.9, tw = w * 0.02;
+    g.fillStyle = "#16191c";
+    g.beginPath(); g.moveTo(cx - tw, hy); g.lineTo(cx + tw, hy); g.lineTo(cx + bw / 2, h); g.lineTo(cx - bw / 2, h); g.closePath(); g.fill();
+    function at(t) { return { y: hy + (h - hy) * t, half: tw + (bw / 2 - tw) * t }; }
+    // centre dashes and roadside posts stream towards the rider
+    for (var k = 0; k < 14; k++) {
+      var f = ((k / 14 + R.z * 0.9) % 1), t0 = f * f, t1 = Math.min(1, (f + 0.035) * (f + 0.035));
+      var a0 = at(t0), a1 = at(t1);
+      g.fillStyle = "rgba(230,235,220," + (0.25 + 0.6 * f) + ")";
+      g.beginPath(); g.moveTo(cx - 1 - 3 * t0, a0.y); g.lineTo(cx + 1 + 3 * t0, a0.y); g.lineTo(cx + 1 + 3 * t1, a1.y); g.lineTo(cx - 1 - 3 * t1, a1.y); g.closePath(); g.fill();
+    }
+    for (var j = 0; j < 8; j++) {
+      var q = ((j / 8 + R.z * 0.7) % 1), tq = q * q, p = at(tq), ph = 6 + 70 * tq;
+      [-1, 1].forEach(function (side) {
+        var x = cx + side * (p.half + 10 + 60 * tq);
+        g.fillStyle = "rgba(121,179,151," + (0.2 + 0.7 * q) + ")";
+        g.fillRect(x - 1.5 - tq * 2, p.y - ph, 3 + tq * 4, ph);
+        g.fillStyle = "rgba(240,180,60," + (0.3 + 0.6 * q) + ")";
+        g.fillRect(x - 1.5 - tq * 2, p.y - ph, 3 + tq * 4, 3 + tq * 5);
+      });
+    }
+    g.restore();
+    // the handlebar, which rises through a wheelie
+    var by = h - 44 - ease * h * 0.38;
+    g.save();
+    g.globalAlpha = 1 - R.fade;
+    g.translate(cx, by + shake);
+    g.rotate(-ease * 0.12);
+    g.strokeStyle = "#2b3330"; g.lineWidth = 14; g.lineCap = "round";
+    g.beginPath(); g.moveTo(-w * 0.36, 8); g.quadraticCurveTo(-w * 0.18, -16, 0, -10); g.quadraticCurveTo(w * 0.18, -16, w * 0.36, 8); g.stroke();
+    g.strokeStyle = "#0d0f0e"; g.lineWidth = 22;
+    g.beginPath(); g.moveTo(-w * 0.44, 18); g.lineTo(-w * 0.34, 8); g.stroke();
+    g.strokeStyle = R.holding ? "#79B397" : "#0d0f0e";
+    g.beginPath(); g.moveTo(w * 0.34, 8); g.lineTo(w * 0.44, 18); g.stroke();
+    // mirrors
+    g.strokeStyle = "#2b3330"; g.lineWidth = 3;
+    [-1, 1].forEach(function (sd) { g.beginPath(); g.moveTo(sd * w * 0.26, -8); g.lineTo(sd * w * 0.3, -46); g.stroke(); g.fillStyle = "#1d2422"; g.beginPath(); g.ellipse(sd * w * 0.3, -54, 20, 11, 0, 0, Math.PI * 2); g.fill(); });
+    // the tachometer: five marks, then the red "loved it" zone
+    var rr = Math.min(64, w * 0.11);
+    g.fillStyle = "#0b0d0c"; g.beginPath(); g.arc(0, -10, rr, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = "#2b3330"; g.lineWidth = 3; g.stroke();
+    var a0g = Math.PI * 0.8, span = Math.PI * 1.4;
+    for (var m = 0; m <= 6; m++) {
+      var am = a0g + span * m / 6;
+      g.strokeStyle = m >= 5 ? "#e0564b" : "#79B397"; g.lineWidth = m >= 5 ? 4 : 2;
+      g.beginPath(); g.moveTo(Math.cos(am) * (rr - 6), -10 + Math.sin(am) * (rr - 6)); g.lineTo(Math.cos(am) * (rr - 16), -10 + Math.sin(am) * (rr - 16)); g.stroke();
+      if (m >= 1 && m <= 5) { g.fillStyle = "#cfd8d2"; g.font = "600 " + Math.round(rr * 0.2) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(m, Math.cos(am) * (rr - 27), -10 + Math.sin(am) * (rr - 27)); }
+    }
+    var rv = R.locked ? R.peak : R.rev, an = a0g + span * Math.min(6.2, rv) / 6;
+    g.strokeStyle = rv > 5 ? "#e0564b" : "#f0f4ee"; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(0, -10); g.lineTo(Math.cos(an) * (rr - 10), -10 + Math.sin(an) * (rr - 10)); g.stroke();
+    g.fillStyle = "#79B397"; g.beginPath(); g.arc(0, -10, 5, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
   function renderFooter() {
     var nav = NAV.map(function (n) {
       return '<a href="' + n.path + '">' + esc(n.label) + '</a>';
     }).join("");
 
-    el("siteFooter").innerHTML = '<div class="foot-wrap">' +
+    el("siteFooter").innerHTML = rideMarkup() + '<div class="foot-wrap">' +
       '<div class="foot-top">' +
         '<div>' +
           '<div class="foot-name">' + esc(PROFILE.name) + '</div>' +
@@ -6672,7 +8129,7 @@ function bootPortfolio() {
         '<dl class="foot-facts">' +
           '<div class="foot-fact"><dt>based in</dt><dd>Mumbai, India</dd></div>' +
           '<div class="foot-fact"><dt>currently</dt><dd>Founder, Nosh House Cafe</dd></div>' +
-          '<div class="foot-fact"><dt>studying</dt><dd>Masters\' Union, PGP in Technology &amp; Business Management</dd></div>' +
+          '<div class="foot-fact"><dt>studying</dt><dd>Masters\' Union, MBA in Technology &amp; Business Management</dd></div>' +
         '</dl>' +
       '</div>' +
       '<div class="foot-reach">' + reachLinks() + '</div>' +
@@ -6681,6 +8138,7 @@ function bootPortfolio() {
         '<span>© ' + new Date().getFullYear() + ' Avinashdev Garudapalli</span>' +
       '</div>' +
     '</div>';
+    rideShow((window.location.hash || "#/") === "#/");
   }
 
   /* =========================================================
@@ -6815,8 +8273,9 @@ function bootPortfolio() {
     if (M.introP == null) M.introP = introTarget;
     var gap = introTarget - M.introP;
     var frameRatio = Math.min(3, Math.max(0.25, (deltaTime || 16.67) / 16.67));
-    var stepCap = frameRatio / 55;
-    var stepP = gap * (1 - Math.pow(0.84, frameRatio));
+    // Follows the scroll closely: a long lag here read as sluggish scrolling.
+    var stepCap = frameRatio / 28;
+    var stepP = gap * (1 - Math.pow(0.74, frameRatio));
     if (stepP > stepCap) stepP = stepCap;
     if (stepP < -stepCap) stepP = -stepCap;
     M.introP += Math.abs(gap) < 0.004 ? gap : stepP;
@@ -6879,8 +8338,9 @@ function bootPortfolio() {
     if (M.introP == null) M.introP = targetP;
     var gap = targetP - M.introP;
     var frameRatio = Math.min(3, Math.max(0.25, (deltaTime || 16.67) / 16.67));
-    var stepCap = frameRatio / 55;
-    var stepP = gap * (1 - Math.pow(0.84, frameRatio));
+    // Follows the scroll closely: a long lag here read as sluggish scrolling.
+    var stepCap = frameRatio / 28;
+    var stepP = gap * (1 - Math.pow(0.74, frameRatio));
     if (stepP > stepCap) stepP = stepCap;
     if (stepP < -stepCap) stepP = -stepCap;
     // Snap on a wider threshold than the loop stops on (0.0015), so the last
@@ -6914,7 +8374,6 @@ function bootPortfolio() {
           var previousOverflow = root.style.overflowY;
           if (introTouchSeen) root.style.overflowY = "hidden";
           window.scrollTo({ top: span, behavior: "instant" });
-          if (lenis) lenis.scrollTo(span, { immediate: true });
           M.sy = span;
           if (introTouchSeen) requestAnimationFrame(function () {
             requestAnimationFrame(function () { root.style.overflowY = previousOverflow; refreshLayout(); });
@@ -6950,8 +8409,15 @@ function bootPortfolio() {
     M.introOut = p;
 
     el("topbar").style.opacity = clamp01((p - 0.55) / 0.3).toFixed(3);
-    var cue = el("scrollCue");
-    if (cue) cue.style.opacity = clamp01(1 - p * 2.6).toFixed(3);
+    // Both first-screen buttons leave together, and once faded they stop
+    // taking taps and focus instead of hovering invisibly over the page.
+    var acts = M.acts || (M.acts = document.querySelector(".intro-actions"));
+    if (acts) {
+      var ao = clamp01(1 - p * 2.6);
+      acts.style.opacity = ao.toFixed(3);
+      acts.style.visibility = ao < 0.02 ? "hidden" : "visible";
+      acts.style.pointerEvents = ao < 0.5 ? "none" : "";
+    }
   }
 
   function updateTrace(sy) {
@@ -7110,7 +8576,7 @@ function bootPortfolio() {
      covers the middle of the viewport.
 
      It runs on GSAP's ticker like everything else - a private rAF loop here
-     would be a second clock competing with Lenis and ScrollTrigger. */
+     would be a second clock competing with ScrollTrigger. */
   var dust = null;
 
   function setupDust() {
@@ -7540,50 +9006,9 @@ function bootPortfolio() {
 
      end is a function so the runway is re-read on resize instead of baked in
      at creation - the spacer is sized in viewport units. */
-  /* Smooth scroll.
-
-     Lenis intercepts wheel and touch input and eases the scroll position
-     rather than letting the browser jump it. That easing is most of what
-     separates a site that feels considered from one that does not, and it is
-     the piece the reference material trades on.
-
-     Two integration points matter, and getting either wrong is worse than not
-     using it at all:
-
-     1. One clock. Lenis must advance on GSAP's ticker, not its own rAF loop.
-        Two independent loops mean ScrollTrigger reads a scroll position that
-        Lenis is midway through changing, and every scroll-linked animation
-        judders by a frame. lagSmoothing(0) stops GSAP from inventing a
-        catch-up frame after a stall, which Lenis would then double-apply.
-     2. ScrollTrigger.update on every Lenis scroll event, since the browser's
-        native scroll event no longer describes what is on screen.
-
-     It is off under prefers-reduced-motion: easing someone's scroll when they
-     have asked for less motion is precisely the wrong thing.
-
-     Native scroll position stays authoritative - Lenis drives window.scrollY
-     rather than transforming a wrapper - so window.scrollTo, the spacer
-     runway, the intro's ScrollTrigger and the QA harness all keep working
-     against real coordinates. */
-  var lenis = null;
-
-  function setupLenis() {
-    if (lenis || staticIntro || !hasGsap() || typeof window.Lenis === "undefined") return;
-
-    lenis = new window.Lenis({
-      duration: 1.05,
-      // Exponential ease-out: fast handover from the finger, long tail.
-      easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); },
-      smoothWheel: true,
-      // Touch is left alone. Phone and tablet scrolling is already inertial
-      // natively, and overriding it fights the platform and drops frames.
-      syncTouch: false
-    });
-
-    lenis.on("scroll", window.ScrollTrigger.update);
-    window.gsap.ticker.add(function (time) { lenis.raf(time * 1000); });
-    window.gsap.ticker.lagSmoothing(0);
-  }
+  /* Scrolling is the browser's own. An eased wheel smoother used to sit
+     here; it made the page feel slower than every other site and fought
+     trackpad momentum and overscroll, so it was removed. */
 
   function setupIntroST(isHome) {
     if (introST) {
@@ -7891,19 +9316,6 @@ function bootPortfolio() {
   if (!staticIntro && hasGsap()) {
     document.body.classList.add("gsap");
     window.gsap.defaults({ ease: "power3.out", duration: 0.3 });
-    // Touch scrolling already uses the browser's native inertia. Only fetch
-    // the optional wheel smoother on desktops, after initial rendering.
-    if (!window.matchMedia('(pointer: coarse)').matches) {
-      var loadSmoother = function () {
-        var script = document.createElement('script');
-        script.src = 'https://cdn.jsdelivr.net/npm/lenis@1.3.26/dist/lenis.min.js';
-        script.async = true;
-        script.onload = setupLenis;
-        document.head.appendChild(script);
-      };
-      if (window.requestIdleCallback) window.requestIdleCallback(loadSmoother, { timeout: 1500 });
-      else setTimeout(loadSmoother, 0);
-    }
   }
 
   /* Reaching for anything while the page is still a preview lands the intro
@@ -7930,7 +9342,6 @@ function bootPortfolio() {
     var top = staticIntro ? el("view").getBoundingClientRect().top + window.scrollY - el("topbar").offsetHeight : Math.round(introSpan());
     if ((window.location.hash || "#/") !== "#/") top = 0;
     window.scrollTo({ top: top, behavior: "instant" });
-    if (lenis) lenis.scrollTo(top, { immediate: true });
     M.sy = top;
     if (!staticIntro) { introTarget = 1; M.introP = 1; applyIntro(1); }
     var heading = el("view").querySelector("h1");

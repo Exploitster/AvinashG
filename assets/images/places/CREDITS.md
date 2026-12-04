@@ -1,17 +1,15 @@
 # Place photographs
 
-These photos are not Avinash's own. They are freely licensed images from
-Wikimedia Commons, used on cards about the places themselves. Each photo shows
-its author and licence on its face (`PHOTOS` in `design/avinash-console.html`).
-The files here are centre-cropped to 16:9 and resized to 1280 and 640 px wide.
+These photos are not Avinash's own. Every one is CC0 (public domain), from
+Wikimedia Commons, so none needs a credit on its face: the site shows none.
+Only CC0 or public-domain photos should be added here.
+The files are centre-cropped to 16:9 and resized to 1280 and 640 px wide.
 
 | File | Original | Author | Licence |
 | --- | --- | --- | --- |
-| `kasol-parvati-valley*.webp` | [Parvati Valley river kasol.jpg](https://commons.wikimedia.org/wiki/File:Parvati_Valley_river_kasol.jpg) | Alok Kumar | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| `kasol-parvati-valley*.webp` | [Parvati river himachal pradesh.jpg](https://commons.wikimedia.org/wiki/File:Parvati_river_himachal_pradesh.jpg) | see the file page | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | `himalaya-trek*.webp` | [Mesmerising beauty of Hampta pass on Chandrataal Trek Himachal India.jpg](https://commons.wikimedia.org/wiki/File:Mesmerising_beauty_of_Hampta_pass_on_Chandrataal_Trek_Himachal_India.jpg) | Photos Worldwide | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
-| `udaipur-lake-pichola*.webp` | [20191207 Lake Pichola, City Palace, Udaipur, 1516 7254.jpg](https://commons.wikimedia.org/wiki/File:20191207_Lake_Pichola,_City_Palace,_Udaipur,_1516_7254.jpg) | Jakub Hałun | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
-
-Under CC BY-SA 4.0, the cropped and resized versions are shared under the same licence.
+| `udaipur-lake-pichola*.webp` | [Oct2025. Sunset over Lake Pichola, Udaipur, India 05.jpg](https://commons.wikimedia.org/wiki/File:Oct2025._Sunset_over_Lake_Pichola,_Udaipur,_India_05.jpg) | see the file page | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 
 # Organisation logos
 

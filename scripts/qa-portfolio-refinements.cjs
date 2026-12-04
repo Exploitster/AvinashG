@@ -143,7 +143,10 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator('#scrText').textContent(), before, 'PC text does not change on scroll');
       assert.equal(await page.locator('#scrPreview').getAttribute('opacity'), '0');
     }
-    assert.match(await page.locator('#scrollCue').innerText(), /Scroll to know more/);
+    assert.match(await page.locator('#scrollCue').textContent(), /Scroll to know more/);
+    // once scrolled, the first-screen buttons leave together and stop taking taps
+    const acts = await page.evaluate(() => { const a = getComputedStyle(document.querySelector('.intro-actions')); return { o: +a.opacity, v: a.visibility, pe: a.pointerEvents }; });
+    assert(acts.o < 0.05 && acts.v === 'hidden' && acts.pe === 'none', 'intro actions disappear on scroll: ' + JSON.stringify(acts));
     await page.evaluate(() => window.scrollTo(0, document.querySelector('#spacer').offsetHeight + 900));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#stage')).visibility === 'hidden');
     const landing = await page.locator('#view .hero h1').boundingBox();

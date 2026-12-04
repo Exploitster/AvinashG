@@ -19,10 +19,10 @@ const fs = require('node:fs');
       await page.goto(base, { waitUntil: 'domcontentloaded' });
       await page.locator('#vload').waitFor({ state: 'hidden' });
       assert.equal(await page.locator('#view h1').count(), 1, 'boot runs once after deferred dependencies');
-      assert.equal(requests.some(url => url.includes('lenis.min')), mode === 'desktop', 'wheel smoother is desktop-only');
+      assert.equal(requests.some(url => url.includes('lenis')), false, 'scrolling is native: no wheel smoother is loaded');
       assert.equal(requests.some(url => /glitch.*webp/.test(url)), mode !== 'reduced');
       assert.deepEqual(errors, []);
-      console.log('PASS deferred startup, responsive assets and optional smoother: ' + mode);
+      console.log('PASS deferred startup, responsive assets and native scrolling: ' + mode);
       await context.close();
     }
   } finally { await browser.close(); if (server) server.close(); }

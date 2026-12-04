@@ -146,3 +146,17 @@ Worker retries transient 429/5xx before giving up). Any model from
       blocked from the agent sandbox, so the deploy has to run from your machine
 - [ ] `RAG_ENDPOINT` set to the deployed URL
 - [ ] PDFs added to `rag/sources/`
+
+## Footer ratings (`/api/feedback`)
+
+The same Worker stores the homepage's rev-to-rate ratings.
+
+- **POST** `/api/feedback` with a JSON body (sent as `text/plain`, so no CORS preflight):
+  - `rating`: 1–5, or 6 for "loved it"
+  - `note`: optional
+  - `wantsPortfolio` and `contact`: kept only when `rating` is 6
+- **Storage:** each rating is written to the `FEEDBACK` KV binding, newest first. The deploy workflow finds or creates the `portfolio-feedback` namespace and binds it, using `rag/scripts/ensure-feedback-store.mjs`.
+- **If the binding is missing:** the route answers 503, and the site keeps the rating in the visitor's browser and retries on their next visit.
+- **Reading ratings:**
+  - In the Cloudflare dashboard: Storage & Databases → KV → `portfolio-feedback`.
+  - As JSON with a summary: add a repository secret `FEEDBACK_ADMIN_KEY`, run the deploy workflow, then open `https://quiet-frog-766b.avinashdevg09.workers.dev/api/feedback?key=<that key>`.

@@ -131,13 +131,13 @@ const server = createServer((req, res) => {
     await loaderPage.goto(base);
     const firstFact = await loaderPage.locator('#vloadFact:not(:empty)').innerText();
     assert.equal(firstFact.trim().split(/\s+/).length, 10);
-    const waveBefore = await loaderPage.locator('#vloadWave').innerHTML();
-    await loaderPage.clock.runFor(100);
-    assert.notEqual(await loaderPage.locator('#vloadWave').innerHTML(), waveBefore, 'voice waveform animates');
-    await loaderPage.clock.runFor(3000);
+    // the wave is a compositor animation, so it keeps moving while the page parses
+    assert(await loaderPage.locator('#vload.waving').count(), 'voice waveform animates');
+    assert.equal(await loaderPage.locator('#vloadWave i').first().evaluate(n => getComputedStyle(n).animationName), 'vwave');
+    await loaderPage.clock.runFor(1200);
     assert(await loaderPage.locator('#vload').isVisible(), 'fast load still leaves reading time');
-    await loaderPage.clock.runFor(600);
-    assert.equal(await loaderPage.locator('#vload').count(), 0);
+    await loaderPage.clock.runFor(1400);
+    assert.equal(await loaderPage.locator('#vload').count(), 0, 'a ready page clears the loader soon after the minimum');
     await loaderPage.reload();
     const nextFact = await loaderPage.locator('#vloadFact:not(:empty)').innerText();
     assert.notEqual(nextFact, firstFact, 'a new fact appears on the next load');
@@ -201,12 +201,13 @@ const server = createServer((req, res) => {
     await stalledPage.goto(base + 'loader-only.html');
     const stalledFact = await stalledPage.locator('#vloadFact:not(:empty)').innerText();
     const staticWave = await stalledPage.locator('#vloadWave').innerHTML();
-    await stalledPage.clock.runFor(3200);
+    await stalledPage.clock.runFor(4400);
     assert.notEqual(await stalledPage.locator('#vloadFact:not(:empty)').innerText(), stalledFact, 'slow loads rotate facts');
     assert.equal(await stalledPage.locator('#vloadWave').innerHTML(), staticWave, 'reduced motion keeps waveform static');
-    await stalledPage.clock.runFor(9500);
-    assert(await stalledPage.locator('#vload').isVisible(), 'the last fact retains a full reading window');
-    await stalledPage.clock.runFor(100);
+    assert.equal(await stalledPage.locator('#vload.waving').count(), 0, 'reduced motion does not start the wave');
+    await stalledPage.clock.runFor(1900);
+    assert(await stalledPage.locator('#vload').isVisible(), 'the second fact keeps a reading window');
+    await stalledPage.clock.runFor(1000);
     assert.equal(await stalledPage.locator('#vload').count(), 0, 'stalled main script cannot trap visitors');
     await stalledContext.close();
     console.log('PASS slow-load fact rotation, reduced-motion waveform and stalled-script escape');
