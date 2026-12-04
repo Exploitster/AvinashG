@@ -2967,7 +2967,7 @@
   .sf-list .sf-stat b { font-size: clamp(.82rem, 1.6vw, 1rem); min-width: 6.5em; }
   .sf-stat span { font-size: clamp(.78rem, 1.5vw, .95rem); color: rgba(255, 255, 255, .86); }
   .sf-credit {
-    position: absolute; right: 10px; bottom: 8px;
+    position: absolute; right: 10px; bottom: 8px; z-index: 3;
     max-width: calc(100% - 20px);
     padding: 2px 7px;
     font-size: .75rem;
@@ -2987,6 +2987,33 @@
     cursor: pointer;
   }
   .sf-act-main { color: #04150E; background: var(--signal); border-color: var(--signal); }
+
+  /* the film look: letterbox bars, a fine moving grain, and each chapter
+     cutting in from black rather than sliding in like a slide */
+  .sf-shade::before, .sf-shade::after {
+    content: ""; position: absolute; left: 0; right: 0; z-index: 1;
+    height: clamp(8px, 3.2vw, 30px);
+    background: #000;
+  }
+  .sf-shade::before { top: 0; }
+  .sf-shade::after { bottom: 0; }
+  .sf-top { z-index: 2; }
+  .sf-body { z-index: 2; }
+  .sf-grain {
+    position: absolute; inset: -50%;
+    pointer-events: none;
+    opacity: .09;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation: sf-grain .9s steps(4) infinite;
+  }
+  @keyframes sf-grain {
+    0% { transform: translate(0, 0); } 25% { transform: translate(-6%, 4%); }
+    50% { transform: translate(5%, -5%); } 75% { transform: translate(-3%, -7%); } 100% { transform: translate(0, 0); }
+  }
+  .sf-video { opacity: .85; }
+  .sf.in { animation: sf-cut 1.1s ease both; }
+  @keyframes sf-cut { from { filter: brightness(0); } }
+  .story-caption { font-family: var(--f-display); letter-spacing: -.005em; }
 
   /* entrance: the frame cuts in like a shot change */
   .sf.in .sf-img { animation: sf-kb 14s ease-out both; }
@@ -3067,7 +3094,7 @@
   .story-jump-lines { margin: 4px 6px 0; font-size: .9rem; line-height: 1.6; color: var(--dim); }
 
   @media (prefers-reduced-motion: reduce) {
-    .story, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg { animation: none !important; }
+    .story, .sf.in, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg, .sf-grain { animation: none !important; }
     .sf-stat { transition: none; }
   }
 </style>
@@ -4758,24 +4785,37 @@ function bootPortfolio() {
      visitors who cannot hear it. */
   var STORY_AUDIO = "";
 
-  /* A line is a string, or { t: text, s: [stat indexes to reveal], bg: photo
-     key to cut to }. A chapter's frame is drawn from its own fields. */
+  /* Video plates. A chapter whose id is listed here plays
+     images/story/<file>.mp4 (muted, looping) behind its frame, with
+     images/story/<file>.webp as the poster; chapters not listed keep their
+     still frame. Only list a clip once its files are in assets/images/story,
+     so the player never asks for a file that is not there. The shot list for
+     every chapter is in assets/images/story/SHOTS.md. */
+  var STORY_VIDEO = {};
+
+  /* A line is a string, or { t: text, m: mood, s: [stat indexes to reveal],
+     bg: photo key to cut to }. Moods set the delivery - hush, punch, lift,
+     warm - and an ellipsis in the text is a held beat. A chapter's frame is
+     drawn from its own fields. */
   var STORY = [
     {
-      id: "open", title: "Before you scroll", when: "Now", frame: "portrait",
+      id: "open", title: "Fourteen thousand feet", when: "Cold open", frame: "photo", bg: "himalaya",
       head: "Avinash Garudapalli", sub: "AI Product Manager",
       lines: [
-        "Most portfolios ask you to scroll. This one would rather tell you a story.",
-        "It is the story of someone who keeps asking two questions at once: what does the customer actually need, and what does the business need to make it work?",
-        "Give it a few minutes. By the end, you will know exactly who to call when a product has to go from nothing to something."
+        { t: "Fourteen thousand feet.", m: "hush" },
+        "The air is thin. Twenty, twenty-five kilos on the back. And the only way through… is up.",
+        { t: "Most people would call this a holiday. Avinash Garudapalli calls it practice.", m: "punch" },
+        "Because every chapter of this story starts the same way. Something heavy to carry. No map. And a decision nobody else can make for you.",
+        { t: "To see how it all fits together… we have to go back.", m: "hush" }
       ]
     },
     {
-      id: "pune", title: "An engineer in Pune", when: "2017 - 2022 · Pune", frame: "year", big: "2017",
+      id: "pune", title: "The wrong first question", when: "2017 - 2022 · Pune", frame: "year", big: "2017",
       head: "MIT Art, Design and Technology University", sub: "B.Tech, Computer Science",
       lines: [
-        "Pune, 2017. A computer science student at MIT Art, Design and Technology University.",
-        "Writing code was the syllabus. But the first real lesson came from somewhere else entirely."
+        { t: "Pune. Twenty seventeen.", m: "hush" },
+        "A computer science student at MIT Art, Design and Technology University, learning the question every engineer is trained to ask. Can we build it?",
+        { t: "It would take years to discover… that it is the wrong first question.", m: "punch" }
       ]
     },
     {
@@ -4783,19 +4823,22 @@ function bootPortfolio() {
       head: "College Fest", sub: "Sponsorship Head",
       stats: [{ v: "7–8", k: "Sponsors secured" }, { v: "20", k: "Stalls onboarded" }],
       lines: [
-        "The university was putting on its first ever engineering fest. No precedent. No budget to speak of. No mandate.",
-        { t: "As Sponsorship Head, Avinash brought in seven to eight sponsors, and onboarded twenty stalls.", s: [0, 1] },
-        "Lesson one: you can get a great deal done without authority, if people believe in what you are building."
+        "Early twenty eighteen. The university wants its first ever engineering fest.",
+        { t: "No precedent. No budget to speak of. No authority.", m: "punch" },
+        "The title was Sponsorship Head. What it really meant was this: walk into rooms where nobody owes you anything… and walk out with a yes.",
+        { t: "Seven, then eight sponsors. Twenty stalls.", m: "lift", s: [0, 1] },
+        { t: "Lesson one. People don't back your title. They back what you are building.", m: "warm" }
       ]
     },
     {
-      id: "aiesec", title: "The world went indoors", when: "Mar - Aug 2020 · Pune", frame: "logo", org: "AIESEC",
+      id: "aiesec", title: "The world went quiet", when: "Mar - Aug 2020 · Pune", frame: "logo", org: "AIESEC",
       head: "AIESEC", sub: "Business Development Manager",
       stats: [{ v: "#2", k: "In Pune, digital acquisition" }],
       lines: [
-        "Then came 2020, and the whole world went indoors.",
-        { t: "At AIESEC, while everything moved online, Avinash drove digital customer acquisition through data-driven outreach, and ranked number two in Pune.", s: [0] },
-        "Corporate partnerships, built from scratch, over a screen. Lesson two: the data tells you which door to knock on."
+        { t: "Then came twenty twenty… and the whole world went quiet.", m: "hush" },
+        "Offices emptied. Handshakes became video calls. At AIESEC, a business development role suddenly had no doors to knock on.",
+        { t: "So Avinash stopped knocking, and started reading the data instead. Who was likely to say yes, and why. By the end of it: number two in Pune for digital acquisition.", m: "lift", s: [0] },
+        { t: "Lesson two. When you can't see the customer… the numbers can.", m: "warm" }
       ]
     },
     {
@@ -4807,10 +4850,10 @@ function bootPortfolio() {
         { v: "May 2023", k: "Design for the 21st Century with Don Norman" }
       ],
       lines: [
-        "And here, the story turns.",
-        "An engineer started asking a different question. Not, can we build it? But, will anyone actually want to use it?",
-        { t: "November 2022: User Experience, The Beginner's Guide. Then UI UX Design Mastery.", s: [0, 1] },
-        { t: "Then, in May 2023, Design for the 21st Century, with Don Norman himself.", s: [2] }
+        { t: "And this… is where the story turns.", m: "hush" },
+        "Somewhere along the way, the engineer started losing sleep over a different question. Not, can we build it? But… will anyone actually want it?",
+        { t: "So, back to school. On purpose. User Experience, The Beginner's Guide. Then UI UX Design Mastery.", s: [0, 1] },
+        { t: "And in May twenty twenty-three… Design for the twenty-first century, with Don Norman himself.", m: "lift", s: [2] }
       ]
     },
     {
@@ -4818,9 +4861,10 @@ function bootPortfolio() {
       head: "Yapita Health", sub: "UI/UX Designer · Internship",
       stats: [{ v: "↑", k: "Engagement" }, { v: "↑", k: "Inbound leads" }],
       lines: [
-        "Summer 2023, Gurugram. Yapita Health was building an AI healthcare chatbot, and the early concepts had never been tested with real users.",
-        "Avinash took it from concept to a working product: research, user journeys, wireframes, prototypes, and an onboarding that made sense to patients.",
-        { t: "Engagement went up. Inbound leads went up. And a designer's instinct joined an engineer's toolkit.", s: [0, 1] }
+        { t: "Summer, twenty twenty-three. Gurugram.", m: "hush" },
+        "Yapita Health was building an AI chatbot for healthcare. A big idea, with one problem. No real user had ever tested it.",
+        { t: "Research. User journeys. Wireframes. Prototypes. And an onboarding a patient could actually follow.", m: "punch" },
+        { t: "Engagement climbed. Inbound leads climbed. And for the first time… the engineer and the designer were the same person.", m: "warm", s: [0, 1] }
       ]
     },
     {
@@ -4828,10 +4872,10 @@ function bootPortfolio() {
       head: "Cordelia Cruises", sub: "Product Analyst",
       stats: [{ v: "20%", k: "Fewer support queries" }, { v: "15%", k: "Lower operational cost" }, { v: "20%", k: "Faster QA turnaround" }],
       lines: [
-        "Next stop: Mumbai, and a cruise line whose customers had no app of their own.",
-        "At Cordelia Cruises, Avinash led the zero to one build of the company's first customer-facing mobile app, then a central content system to run every digital channel from one place.",
-        { t: "Then came AI on the support line. Voice AI and automated QA meant twenty percent fewer support queries, fifteen percent lower operating cost, and QA turnaround twenty percent faster.", s: [0, 1, 2] },
-        "But voice, it turned out, was only getting started."
+        "Next, Mumbai. The sea. And a cruise line whose guests had no app to call their own.",
+        "At Cordelia Cruises, Avinash led the zero-to-one build of that very first customer app. Then one content system, to run every digital channel from a single place.",
+        { t: "Then came AI, on the support line. Twenty percent fewer support queries. Fifteen percent lower operating cost. Quality checks, twenty percent faster.", m: "lift", s: [0, 1, 2] },
+        { t: "But in all those calls, a bigger question was waiting. What if the machine on the other end… could actually sound human?", m: "hush" }
       ]
     },
     {
@@ -4839,11 +4883,11 @@ function bootPortfolio() {
       head: "Chat360", sub: "Associate Product Manager",
       stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People coordinated" }],
       lines: [
-        "Chat360. Enterprises making calls at enormous volume wanted a Voice AI that did not sound like a robot.",
-        { t: "Avinash owned the zero to one launch of an enterprise Voice AI platform, coordinating a team of eight to ten across engineering, design and QA.", s: [2] },
-        "Telephony, dialers, speech to text, the model, speech synthesis. All of it, working together, in real time.",
-        { t: "Instead of swapping vendors, Avinash found the real bottleneck in the pipeline, and cut voice latency in half.", s: [0] },
-        { t: "Five channels went live. And then came a decision most product managers never make.", s: [1] }
+        "Chat360. Enterprises placing calls at enormous volume, and every one of them wanted a voice that didn't sound like a robot.",
+        { t: "The brief: launch a Voice AI platform from zero. Eight to ten people, across engineering, design and QA, all moving at once.", s: [2] },
+        { t: "Telephony. Dialers. Speech to text. The model. The voice. Every piece, working together… in real time.", m: "punch" },
+        { t: "The easy move was to swap vendors. Avinash went hunting for the real bottleneck instead… and cut voice latency in half.", m: "lift", s: [0] },
+        { t: "Five channels went live. And then came a decision most product managers never make.", m: "hush", s: [1] }
       ]
     },
     {
@@ -4851,10 +4895,10 @@ function bootPortfolio() {
       head: "Nosh House Cafe", sub: "Founder",
       stats: [{ v: "50%", k: "MRR growth" }, { v: "9 mo", k: "To break-even" }],
       lines: [
-        "May 2025. Avinash took over the family cafe: Nosh House, in Mumbai.",
-        "Now every metric was personal. Order value, margin, service speed. Not a dashboard someone else owns.",
-        "QR ordering, wired into the point of sale. WhatsApp campaigns, automated through Reelo. Loyalty, instead of discounts.",
-        { t: "The result: monthly recurring revenue up fifty percent, and operational break-even in nine months.", s: [0, 1] }
+        { t: "May, twenty twenty-five. The family café. Nosh House, in Mumbai.", m: "warm" },
+        "No more dashboards that someone else owns. Every order. Every margin. Every minute of service… personal now.",
+        "QR ordering, wired straight into the till. WhatsApp campaigns, running on their own through Reelo. And loyalty… instead of discounts.",
+        { t: "Monthly recurring revenue, up fifty percent. Break-even, in nine months.", m: "lift", s: [0, 1] }
       ]
     },
     {
@@ -4862,18 +4906,19 @@ function bootPortfolio() {
       head: "Events Fusion", sub: "UI/UX Designer · Project",
       stats: [{ v: "↑", k: "Client engagement" }, { v: "↓", k: "Time to close" }],
       lines: [
-        "Alongside the cafe, a project with Events Fusion, where generic decks were slowing enterprise deals down.",
-        { t: "The answer: executive-ready pitch decks, tailored to each industry. Client engagement went up, and the time to close came down.", s: [0, 1] }
+        { t: "And because one business at a time is apparently not enough… Events Fusion.", m: "warm" },
+        { t: "Generic decks were stalling enterprise deals. So Avinash built executive-ready ones, tailored to each industry. Engagement went up. Time to close came down.", s: [0, 1] }
       ]
     },
     {
-      id: "beyond", title: "When nobody is paying", when: "Beyond work", frame: "photo", bg: "himalaya",
-      head: "The Himalayas, and the long way round", sub: "14,000 ft · Mumbai to Kasol, solo",
+      id: "beyond", title: "The long way round", when: "Beyond work", frame: "photo", bg: "udaipur",
+      head: "Two wheels, two boots", sub: "Mumbai to Kasol, solo · 14,000 ft on foot",
       lines: [
-        "And when nobody is paying?",
-        "A four-day Himalayan trek at fourteen thousand feet, carrying twenty to twenty-five kilos.",
-        { t: "A solo journey from Mumbai to Kasol, the long way round. Seven stops, alone, deciding everything as it came.", bg: "kasol" },
-        "Resilience is easier to claim than to carry uphill."
+        { t: "Now… the part that never makes it onto a résumé.", m: "hush" },
+        "Mumbai to Kasol, the long way round. Udaipur. Jaipur. Gurgaon. Delhi. Seven stops. Alone. Every turn decided on the spot.",
+        { t: "The Parvati valley, at the end of it. On two wheels or on foot, the rule never changes. The plan is optional… and the road decides.", m: "warm", bg: "kasol" },
+        { t: "And the mountains? That's where we came in. Four days. Fourteen thousand feet.", bg: "himalaya" },
+        { t: "Resilience is easy to claim. It's a lot harder… to carry uphill.", m: "punch" }
       ]
     },
     {
@@ -4881,18 +4926,20 @@ function bootPortfolio() {
       head: "Masters' Union", sub: "PGP, Technology and Business Management",
       stats: [{ v: "BITS Pilani", k: "Product Management with Generative and Agentic AI" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
-        "Which brings us to now. 2026, Gurugram: the Post Graduate Programme in Technology and Business Management, at Masters' Union.",
-        { t: "Add a BITS Pilani certification in product management with generative and agentic AI, and the direction is clear: agentic AI products.", s: [0] },
-        { t: "On the side, there is already something live: Tragenie, a travel discovery product that pulls trustworthy signal out of Instagram, Reddit and Google Reviews.", s: [1] }
+        { t: "Which brings us… to now.", m: "hush" },
+        "Twenty twenty-six. Gurugram. The Post Graduate Programme in Technology and Business Management, at Masters' Union.",
+        { t: "Add a BITS Pilani certification in product management with generative and agentic AI, and the direction could not be clearer. Agentic AI products.", s: [0] },
+        { t: "And already live, on the side: Tragenie. Travel discovery that pulls honest signal out of Instagram, Reddit and Google Reviews. A traveller… building for travellers.", m: "warm", s: [1] }
       ]
     },
     {
       id: "close", title: "That's the story so far", when: "What happens next", frame: "end",
       head: "Leadership, business, design, product, AI, ownership.", sub: "Each one is why the next was possible.",
       lines: [
-        "Leadership, then business. Then design, then product, then AI. Then owning the whole thing.",
-        "Each one is why the next was possible.",
-        "That is the story so far. The next chapter could be one you write together. Let's connect."
+        "Leadership. Then business. Then design. Product. AI. And finally… owning all of it.",
+        { t: "Every chapter made the next one possible.", m: "warm" },
+        { t: "So here's the only question left. What should the next chapter be?", m: "lift" },
+        { t: "Let's write it together.", m: "warm" }
       ]
     }
   ];
@@ -4903,13 +4950,56 @@ function bootPortfolio() {
   };
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
+  function storyLineMood(l) { return (typeof l === "string" ? "" : l.m) || ""; }
 
-  /* Spoken length estimate, used for the progress bar, the fallback timer
-     when there is no voice, and the watchdog when a voice never reports
-     that it finished (some Android engines drop the end event). */
+  /* Delivery. A flat engine voice reads a paragraph at one pitch and one
+     speed; a narrator does not. Each line is spoken a sentence at a time
+     (an ellipsis also ends a beat), and each beat gets its own pace, pitch
+     and the silence after it: the line's mood sets the base, short beats
+     land slower and lower, questions lift, a held "…" waits before going
+     on, and the last beat of a line falls, the way a sentence ends aloud. */
+  var STORY_MOODS = {
+    "":    { rate: .95, pitch: 1,    vol: 1 },
+    hush:  { rate: .84, pitch: .9,   vol: .86 },
+    punch: { rate: .88, pitch: .93,  vol: 1 },
+    lift:  { rate: 1,   pitch: 1.08, vol: 1 },
+    warm:  { rate: .9,  pitch: 1.02, vol: .94 }
+  };
+
+  function storyBeats(l) {
+    var text = storyLineText(l);
+    var mood = STORY_MOODS[storyLineMood(l)] || STORY_MOODS[""];
+    var parts = text.match(/[^.?!…]+(?:[.?!…]+["'’”)]*|$)/g) || [text];
+    var at = 0, beats = [];
+    parts.forEach(function (raw, i) {
+      var start = text.indexOf(raw, at);
+      at = start + raw.length;
+      var t = raw.trim();
+      if (!t) return;
+      var words = t.split(/\s+/).length;
+      var held = /…$/.test(t), asks = /\?["'’”)]*$/.test(t), last = i === parts.length - 1;
+      var rate = mood.rate, pitch = mood.pitch, pause = 280;
+      if (words <= 4) { rate -= .06; pitch -= .03; pause = 460; }
+      if (held) { rate -= .04; pause = 720; }
+      if (asks) { pitch += .1; pause = 560; }
+      if (last && !asks) pitch -= .04;
+      // a small alternation so consecutive sentences never sit on one note
+      pitch += (beats.length % 2 ? .04 : -.02);
+      beats.push({
+        text: t.replace(/…$/, ","), start: start + raw.indexOf(t),
+        rate: Math.max(.7, rate), pitch: Math.max(.6, Math.min(1.4, pitch)), vol: mood.vol,
+        pause: last ? 0 : pause, words: words
+      });
+    });
+    return beats;
+  }
+
+  /* Spoken length estimate, used for the progress bar, the captions-only
+     pace, and the watchdog when a voice never reports that it finished (some
+     Android engines drop the end event). */
+  function storyBeatMs(b) { return Math.max(900, b.words * 400 / b.rate + 250); }
   function storyLineMs(l) {
-    var words = storyLineText(l).split(/\s+/).length;
-    return Math.max(2200, words * 390 + 500);
+    return Math.max(2200, storyBeats(l).reduce(function (a, b) { return a + storyBeatMs(b) + b.pause; }, 0) + 500);
   }
 
   function storyTotalMin() {
@@ -4918,17 +5008,21 @@ function bootPortfolio() {
     return Math.max(1, Math.round(ms / 60000));
   }
 
-  /* Pick the most natural English voice the device has. Neural voices name
-     themselves "Natural" (Edge) or ship as Google's network voices (Chrome);
-     Apple's premium voices come next. Anything English beats nothing. */
+  /* Pick the most human English voice the device has. The best are the
+     neural voices: Microsoft's "Online (Natural)" voices in Edge, Apple's
+     Premium and Enhanced downloads, Google's network voices in Chrome. Male
+     narrators first, for a documentary register; anything English beats
+     nothing. */
   function storyPickVoice() {
     if (!("speechSynthesis" in window)) return null;
     var voices = window.speechSynthesis.getVoices() || [];
     var en = voices.filter(function (v) { return /^en(-|_|$)/i.test(v.lang || ""); });
     if (!en.length) return null;
     var prefs = [
-      /(Andrew|Brian|Christopher|Guy|Ryan|Davis).*Natural/i,
-      /Natural/i,
+      /(Andrew|Brian|Christopher|Guy|Davis|Ryan|Thomas|Eric|Steffan|Roger).*(Online|Natural)/i,
+      /\b(Daniel|Oliver|Arthur|Evan|Nathan|Aaron|Tom)\b.*(Premium|Enhanced)/i,
+      /(Online|Natural|Neural)/i,
+      /(Premium|Enhanced)/i,
       /Google UK English Male/i,
       /Google US English/i,
       /Google UK English Female/i,
@@ -4954,6 +5048,14 @@ function bootPortfolio() {
         return '<img class="sf-img sf-photo' + (k === c.bg ? " on" : "") + '" data-bg="' + k + '" src="images/places/' + p.file + '.webp" alt="" width="1280" height="720" decoding="async">';
       }).join("");
     }
+    // a video plate, where one has been made for this chapter; it sits over
+    // the still, which stays as its poster and its fallback
+    var vid = STORY_VIDEO[c.id];
+    if (vid) {
+      bg += '<video class="sf-img sf-video" src="images/story/' + vid + '.mp4" poster="images/story/' + vid + '.webp"' +
+        ' muted loop playsinline preload="auto"' + (reduceMotion ? "" : " autoplay") +
+        ' aria-hidden="true" onerror="this.remove()"></video>';
+    }
     var center = "";
     if (c.frame === "logo") {
       center = orgLogo(c.org, "sf-logo") || '<span class="sf-initial" aria-hidden="true">' + esc(c.org.charAt(0)) + '</span>';
@@ -4967,9 +5069,10 @@ function bootPortfolio() {
     if (c.frame === "photo") {
       credit = '<span class="sf-credit" id="storyCredit"></span>';
     }
-    return '<div class="sf fr-' + c.frame + '" data-ch="' + idx + '">' +
+    return '<div class="sf fr-' + c.frame + (vid ? " has-video" : "") + '" data-ch="' + idx + '">' +
       '<div class="sf-bg">' + bg + '</div>' +
       '<div class="sf-shade"></div>' +
+      '<div class="sf-grain" aria-hidden="true"></div>' +
       '<div class="sf-top"><span class="sf-chapter">Chapter ' + (idx < 9 ? "0" : "") + (idx + 1) + '</span>' +
         '<span class="sf-when">' + esc(c.when) + '</span></div>' +
       '<div class="sf-body">' +
@@ -5052,58 +5155,87 @@ function bootPortfolio() {
     if (storyState.audio) { storyState.audio.pause(); storyState.audio = null; }
   }
 
-  /* Say one line, then call done exactly once - whichever of the voice's end
-     event, an error, or the watchdog arrives first. A newer call (pause,
-     skip, close) bumps the token, so a stale callback does nothing. */
+  /* Say one line, beat by beat, then call done exactly once. A newer call
+     (pause, skip, close) bumps the token, so a stale callback does nothing.
+     Without a voice the same beats drive the captions at reading pace, so
+     the rhythm survives with the sound off. */
   function storySay(l, idx, done) {
     var token = ++storyState.token;
     var finished = false;
+    function live() { return !finished && token === storyState.token; }
     function finish() {
-      if (finished || token !== storyState.token) return;
+      if (!live()) return;
       finished = true;
       clearTimeout(storyState.timer);
       done();
     }
-    var text = storyLineText(l);
-    var ms = storyLineMs(l);
+    var beats = storyBeats(l);
 
-    function speak() {
-      if (storyState.muted || storyState.noVoice || !storyHasVoice()) {
-        storyState.timer = setTimeout(finish, ms);
-        return;
-      }
-      var u = new window.SpeechSynthesisUtterance(text);
+    function silent(i) {
+      if (!live()) return;
+      if (i >= beats.length) { finish(); return; }
+      storyMarkWord(beats[i].start + beats[i].text.length - 1);
+      storyState.timer = setTimeout(function () { silent(i + 1); }, storyBeatMs(beats[i]) + beats[i].pause);
+    }
+
+    function speak(i) {
+      if (!live()) return;
+      if (storyState.muted || storyState.noVoice || !storyHasVoice()) { silent(i); return; }
+      if (i >= beats.length) { finish(); return; }
+      var b = beats[i];
+      var u = new window.SpeechSynthesisUtterance(b.text);
       if (!storyState.voice) storyState.voice = storyPickVoice();
       if (storyState.voice) { u.voice = storyState.voice; u.lang = storyState.voice.lang; } else { u.lang = "en-GB"; }
-      u.rate = 0.96;
-      u.pitch = 0.96;
-      u.onboundary = function (e) { if (token === storyState.token && e.name !== "sentence") storyMarkWord(e.charIndex); };
-      u.onend = finish;
+      u.rate = b.rate;
+      u.pitch = b.pitch;
+      u.volume = b.vol;
+      var ended = false;
+      function next() {
+        if (ended || !live()) return;
+        ended = true;
+        clearTimeout(storyState.timer);
+        storyMarkWord(b.start + b.text.length - 1);
+        storyState.timer = setTimeout(function () { speak(i + 1); }, b.pause);
+      }
+      u.onstart = function () { if (live()) storyMarkWord(b.start); };
+      u.onboundary = function (e) { if (live() && e.name !== "sentence") storyMarkWord(b.start + e.charIndex); };
+      u.onend = next;
       // An engine that cannot speak (no voices installed, blocked autoplay)
-      // errors at once. Fall back to captions at reading pace from here on,
-      // rather than racing through the lines.
+      // errors at once. Carry on as captions at reading pace from here.
       u.onerror = function (e) {
-        if (token !== storyState.token || e.error === "interrupted" || e.error === "canceled") return;
+        if (!live() || e.error === "interrupted" || e.error === "canceled") return;
+        ended = true;
         clearTimeout(storyState.timer);
         storyState.noVoice = true;
         var m = el("storyMute");
         if (m) { m.disabled = true; m.textContent = "Captions only"; }
-        storyState.timer = setTimeout(finish, ms);
+        silent(i);
       };
-      storyState.timer = setTimeout(finish, ms * 2.2 + 3000);
-      try { window.speechSynthesis.speak(u); } catch (e) { storyState.timer = setTimeout(finish, ms); }
+      storyState.timer = setTimeout(next, storyBeatMs(b) * 2.2 + 3000);
+      try { window.speechSynthesis.speak(u); } catch (e) { ended = true; silent(i); }
     }
 
     if (STORY_AUDIO && !storyState.muted) {
       var a = new Audio(STORY_AUDIO.replace(/\/?$/, "/") + STORY[storyState.ch].id + "-" + (idx + 1) + ".mp3");
       storyState.audio = a;
       a.onended = finish;
-      a.onerror = function () { if (token === storyState.token) { storyState.audio = null; speak(); } };
+      a.ontimeupdate = function () {
+        if (!live() || !a.duration) return;
+        // move the caption along with the recording, beat by beat
+        var f = a.currentTime / a.duration, total = 0, run = 0;
+        beats.forEach(function (b) { total += b.words; });
+        for (var i = 0; i < beats.length; i++) {
+          run += beats[i].words;
+          if (run / total > f + .02) break;
+          storyMarkWord(beats[i].start + beats[i].text.length - 1);
+        }
+      };
+      a.onerror = function () { if (live()) { storyState.audio = null; speak(0); } };
       var p = a.play();
-      if (p && p.catch) p.catch(function () { if (token === storyState.token) { storyState.audio = null; speak(); } });
+      if (p && p.catch) p.catch(function () { if (live()) { storyState.audio = null; speak(0); } });
       return;
     }
-    speak();
+    speak(0);
   }
 
   function storyPlayLine() {
@@ -5120,10 +5252,9 @@ function bootPortfolio() {
     if (!storyState.playing) return;
     storySay(l, storyState.line, function () {
       if (storyState.line < c.lines.length - 1) {
-        storyState.line++;
-        storyPlayLine();
+        storyState.timer = setTimeout(function () { storyState.line++; storyPlayLine(); }, 420);
       } else if (storyState.ch < STORY.length - 1) {
-        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, 500);
+        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, 1100);
       } else {
         storyState.ended = true;
         storySetPlaying(false);

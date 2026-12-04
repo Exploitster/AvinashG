@@ -27,17 +27,18 @@ mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
 }
-/* Organisation logos and place photographs: every file in these folders is
-   published, so adding one needs no edit here. Stale copies are cleared first
+/* Organisation logos, place photographs, and story mode's voice-over and
+   video clips: every file in these folders is published, so adding one
+   needs no edit here. Stale copies are cleared first
    so a file deleted from assets/ does not live on in docs/. */
-for (const dir of ["logos", "places"]) {
+for (const dir of ["logos", "places", "story"]) {
   const from = resolve(root, "assets/images", dir);
   const to = resolve(root, "docs/images", dir);
   rmSync(to, { recursive: true, force: true });
   if (!existsSync(from)) continue;
   mkdirSync(to, { recursive: true });
   for (const name of readdirSync(from)) {
-    if (/\.(webp|svg|png|jpe?g)$/i.test(name)) copyFileSync(resolve(from, name), resolve(to, name));
+    if (/\.(webp|svg|png|jpe?g|mp4|webm|mp3|m4a)$/i.test(name)) copyFileSync(resolve(from, name), resolve(to, name));
   }
 }
 

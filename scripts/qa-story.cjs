@@ -42,7 +42,7 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
         assert.equal(await page.locator("#storyCount").innerText(), "1 / 13");
 
         const first = await page.locator("#storyCaption").innerText();
-        assert.match(first, /Most portfolios ask you to scroll/, "the story opens on its hook");
+        assert.match(first, /Fourteen thousand feet/, "the story opens cold, on its hook");
         await page.waitForFunction(f => document.getElementById("storyCaption").innerText !== f, first, { timeout: 9000 });
 
         await page.locator("#storyNext").click();
@@ -72,6 +72,36 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
       await page.close();
       console.log(`PASS story launcher${width === 390 || width === 1440 ? " and player" : ""} at ${width}px`);
     }
+    // Delivery: with a voice present, lines are spoken a sentence at a time
+    // with varied pace and pitch, the best neural voice is chosen, and a held
+    // "…" suspends instead of ending the sentence.
+    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+    await page.addInitScript(() => {
+      window.__said = [];
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+      const voices = [{ name: "Fred", lang: "en-US" }, { name: "Microsoft Andrew Online (Natural) - English (United States)", lang: "en-US" }];
+      Object.defineProperty(window, "speechSynthesis", { value: {
+        getVoices: () => voices, cancel() {}, addEventListener() {},
+        speak(u) {
+          window.__said.push({ t: u.text, r: u.rate, p: u.pitch, v: u.voice && u.voice.name });
+          setTimeout(() => u.onend && u.onend({}), 30);
+        }
+      } });
+    });
+    await page.goto(base + "#/experience");
+    await page.waitForTimeout(600);
+    await page.getByText("Skip intro").click().catch(() => {});
+    await page.waitForTimeout(900);
+    await page.locator("#storyLaunch").click();
+    await page.waitForFunction(() => document.getElementById("storyCount").innerText.startsWith("2 /"), null, { timeout: 30000 });
+    const said = await page.evaluate(() => window.__said);
+    assert.match(said[0].v, /Natural/, "the neural voice is preferred");
+    assert.ok(said.length >= 10, "the opening is spoken beat by beat");
+    assert.ok(new Set(said.map(s => s.p.toFixed(2))).size >= 5, "pitch moves between beats");
+    assert.ok(new Set(said.map(s => s.r.toFixed(2))).size >= 3, "pace moves between beats");
+    assert.ok(said.every(s => !/…/.test(s.t)), "held beats are not read out as punctuation");
+    await page.close();
+    console.log(`PASS narrated delivery: ${said.length} beats, voice "${said[0].v}"`);
   } finally {
     await browser.close();
     if (server) server.close();
