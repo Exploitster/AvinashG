@@ -1474,18 +1474,45 @@
   /* ---------- footer ride ---------- */
   .ride { max-width: 1080px; margin: 0 auto; padding: 46px 20px 10px; }
   .ride-head h2 { margin: 0; font-family: var(--f-display); font-size: clamp(1.5rem, 3vw, 2rem); }
-  .ride-head p { margin: 8px 0 0; color: var(--dim); max-width: 60ch; }
-  .ride-stage { position: relative; margin-top: 20px; height: clamp(260px, 38vw, 380px); border-radius: 20px; overflow: hidden; border: 1px solid var(--rule-2); background: #050807; box-shadow: 0 20px 40px -18px rgba(0,0,0,.8); touch-action: none; user-select: none; -webkit-user-select: none; }
-  .ride-stage canvas { display: block; width: 100%; height: 100%; }
-  .ride-gauge { position: absolute; left: 16px; top: 14px; padding: 7px 12px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid var(--rule-2); font-family: var(--f-mono); font-size: .82rem; color: var(--paper); }
-  .ride-throttle { position: absolute; right: 14px; bottom: 14px; min-height: 52px; padding: 10px 18px; display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; border: 1px solid var(--signal); background: rgba(10,12,11,.82); color: var(--signal); font: inherit; font-weight: 600; cursor: pointer; touch-action: none; transition: background-color .2s, color .2s, transform .2s; }
-  .ride-throttle.on { background: var(--signal); color: var(--ground); transform: scale(.97); }
+  .ride-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .ride-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--dim); font-size: .92rem; line-height: 1.45; }
+  .ride-steps b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--signal-rgb), .14); color: var(--signal); font-family: var(--f-mono); font-size: .85rem; }
+  .ride-steps strong { color: var(--paper); font-weight: 600; }
+  .ride-steps li.hot { border-color: rgba(224, 86, 75, .45); }
+  .ride-steps li.hot b { background: rgba(224, 86, 75, .16); color: #ff8a7a; }
+  @media (max-width: 720px) { .ride-steps { grid-template-columns: 1fr; } }
+  .ride-stage { position: relative; margin-top: 16px; height: clamp(300px, 44vw, 460px); border-radius: 20px; overflow: hidden; border: 1px solid var(--rule-2); background: #07080a; box-shadow: 0 20px 40px -18px rgba(0,0,0,.8); touch-action: none; user-select: none; -webkit-user-select: none; }
+  .ride-world, .ride-cockpit, .ride-bike { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .ride-world { transition: opacity .2s linear; }
+  .ride-bike { opacity: 0; pointer-events: none; }
+  .ride-cockpit { pointer-events: none; }
+  .rc-seg { fill: #1c2226; stroke: #2c353b; stroke-width: 1.5; transition: fill .12s; }
+  .rc-seg.on { fill: #79B397; }
+  .rc-seg.red.on { fill: #ff4d3d; }
+  .rc-tick { fill: #8c979e; font: 600 11px var(--f-mono); text-anchor: middle; }
+  .rc-cap { fill: #6f7a81; font: 600 10px var(--f-mono); letter-spacing: .08em; }
+  .rc-big { fill: #f3f6f2; font: 700 44px var(--f-display); text-anchor: middle; }
+  .rc-word { fill: #79B397; font: 700 12px var(--f-mono); text-anchor: end; letter-spacing: .06em; }
+  .rc-gear { fill: #f2a33a; font: 700 26px var(--f-mono); }
+  .rc-glow { opacity: 0; transition: opacity .15s; }
+  .revving .rc-glow { opacity: 1; }
+  .rb-num { fill: #f4efe6; font: 800 34px var(--f-display); font-style: italic; }
+  .ride-gauge { position: absolute; left: 16px; top: 14px; display: grid; gap: 1px; padding: 8px 14px; border-radius: 14px; background: rgba(5,7,9,.62); border: 1px solid var(--rule-2); backdrop-filter: blur(6px); color: var(--paper); font-weight: 600; }
+  .ride-gauge-k { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dim-2); font-weight: 500; }
+  .ride-throttle { position: absolute; right: 14px; bottom: 14px; z-index: 3; min-height: 56px; padding: 12px 20px; display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; border: 1px solid var(--signal); background: rgba(10,12,11,.86); color: var(--signal); font: inherit; font-weight: 700; cursor: pointer; touch-action: none; box-shadow: 0 0 0 0 rgba(var(--signal-rgb), .5); animation: rideBeckon 2.2s ease-out infinite; transition: background-color .15s, color .15s, transform .15s; }
+  .ride-throttle.on { background: var(--signal); color: var(--ground); transform: scale(.97); animation: none; }
+  .ride-stage.used .ride-throttle { animation: none; }
+  @keyframes rideBeckon { 0% { box-shadow: 0 0 0 0 rgba(var(--signal-rgb), .55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(var(--signal-rgb), 0); } }
   .ride-grip { width: 22px; height: 12px; border-radius: 6px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px); opacity: .8; }
-  .ride-stage.locked .ride-throttle { opacity: .4; pointer-events: none; }
-  .ride-stage.wheelie .ride-throttle, .ride-stage.wheelie .ride-gauge { opacity: 0; transition: opacity .6s; }
-  .ride-thanks { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 6px; animation: rideIn .7s var(--md-ease) both; }
+  .ride-hint { position: absolute; right: 22px; bottom: 82px; z-index: 3; padding: 6px 12px; border-radius: 10px; background: var(--signal); color: var(--ground); font-weight: 700; font-size: .85rem; pointer-events: none; animation: rideBob 1.6s ease-in-out infinite; transition: opacity .3s; }
+  .ride-hint::after { content: ""; position: absolute; right: 26px; bottom: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--signal); }
+  @keyframes rideBob { 50% { transform: translateY(-5px); } }
+  .ride-stage.used .ride-hint { opacity: 0; }
+  .ride-stage.locked .ride-throttle { opacity: .5; pointer-events: none; animation: none; }
+  .ride-stage.wheelie .ride-throttle, .ride-stage.wheelie .ride-gauge, .ride-stage.wheelie .ride-hint { opacity: 0; transition: opacity .4s; }
+  .ride-thanks { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; text-align: center; gap: 6px; background: radial-gradient(60% 60% at 50% 50%, rgba(5,7,9,.2), rgba(5,7,9,.75)); animation: rideIn .7s var(--md-ease) both; }
   .ride-thanks b { font-family: var(--f-display); font-size: clamp(2rem, 6vw, 3.4rem); color: var(--signal); }
-  .ride-thanks span { color: var(--dim); }
+  .ride-thanks span { color: var(--paper); }
   @keyframes rideIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
   .ride-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: .88rem; color: var(--dim-2); }
   .ride-pick { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; cursor: pointer; }
@@ -1500,7 +1527,8 @@
   .ride-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--signal); }
   .ride-actions { display: flex; gap: 10px; flex-wrap: wrap; }
   .ride-status { margin: 0; font-size: .9rem; color: var(--dim); }
-  @media (max-width: 560px) { .ride-throttle { right: 10px; bottom: 10px; } .ride-gauge { left: 10px; top: 10px; } }
+  @media (max-width: 560px) { .ride-throttle { right: 10px; bottom: 10px; } .ride-gauge { left: 10px; top: 10px; } .ride-hint { right: 18px; bottom: 78px; } }
+  @media (prefers-reduced-motion: reduce) { .ride-throttle, .ride-hint { animation: none; } }
   /* ---------- footer ---------- */
   .site-footer {
     position: relative;
@@ -3112,11 +3140,6 @@
     pointer-events: none;
     opacity: .09;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-    animation: sf-grain .9s steps(4) infinite;
-  }
-  @keyframes sf-grain {
-    0% { transform: translate(0, 0); } 25% { transform: translate(-6%, 4%); }
-    50% { transform: translate(5%, -5%); } 75% { transform: translate(-3%, -7%); } 100% { transform: translate(0, 0); }
   }
   .sf-video { opacity: .85; }
   .sf-canvas { display: block; }
@@ -3127,8 +3150,9 @@
       radial-gradient(120% 90% at 50% 40%, transparent 45%, rgba(0, 0, 0, .55) 100%),
       linear-gradient(to top, rgba(0, 0, 0, .78), rgba(0, 0, 0, 0) 50%);
   }
-  .sf.in { animation: sf-cut 1.1s ease both; }
-  @keyframes sf-cut { from { filter: brightness(0); } }
+  .sf.in { animation: sf-fade .9s cubic-bezier(.4, 0, .2, 1) both; }
+  .sf.out { pointer-events: none; }
+  .sf.out .sf-body, .sf.out .sf-top { opacity: 0; transition: opacity .35s ease; }
   .story-caption { font-family: var(--f-display); letter-spacing: -.005em; }
 
   /* entrance: the frame cuts in like a shot change */
@@ -5305,14 +5329,16 @@ function bootPortfolio() {
   function storyMs(c, i) {
     return (STORY_AUDIO && STORY_AUDIO_MS[c.id + "-" + (i + 1)]) || storyLineMs(c.lines[i]);
   }
+  // the breath between lines, and between chapters: short, like speech
+  var STORY_LINE_GAP = 180, STORY_CHAPTER_GAP = 450;
   function storyChapterMs(c) {
     var ms = 0;
-    for (var i = 0; i < c.lines.length; i++) ms += storyMs(c, i) + 420;
+    for (var i = 0; i < c.lines.length; i++) ms += storyMs(c, i) + STORY_LINE_GAP;
     return ms;
   }
   function storyTotalMin() {
     var ms = 0;
-    STORY.forEach(function (c) { ms += storyChapterMs(c) + 1100; });
+    STORY.forEach(function (c) { ms += storyChapterMs(c) + STORY_CHAPTER_GAP; });
     return Math.max(1, Math.round(ms / 60000));
   }
 
@@ -5838,7 +5864,7 @@ function bootPortfolio() {
   }
   function scnStart(name, phase) {
     scnStop();
-    var cv = el("storyStage").querySelector(".sf-canvas");
+    var cv = storyCurrentFrame().querySelector(".sf-canvas");
     if (!cv || !cv.getContext || !SCENES[name]) return;
     scn.cv = cv; scn.ctx = cv.getContext("2d"); scn.name = name;
     scn.phase = scn.from = phase || ""; scn.blend = 1;
@@ -5983,9 +6009,12 @@ function bootPortfolio() {
     '</div>';
   }
 
+  function storyCurrentFrame() {
+    return el("storyStage").lastElementChild || el("storyStage");
+  }
   function storySetBg(key) {
     scnPhase(key);
-    var stage = el("storyStage");
+    var stage = storyCurrentFrame();
     Array.prototype.forEach.call(stage.querySelectorAll(".sf-photo"), function (n) {
       n.classList.toggle("on", n.getAttribute("data-bg") === key);
     });
@@ -5993,7 +6022,16 @@ function bootPortfolio() {
 
   function storyRenderChapter() {
     var c = STORY[storyState.ch];
-    el("storyStage").innerHTML = storyFrame(c, storyState.ch);
+    // chapters dissolve into each other: the outgoing frame stays underneath,
+    // frozen, while the new one fades in over it, then it is dropped
+    var stage = el("storyStage");
+    Array.prototype.forEach.call(stage.querySelectorAll(".sf.out"), function (n) { stage.removeChild(n); });
+    var old = stage.querySelector(".sf");
+    if (old) {
+      old.classList.add("out");
+      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, reduceMotion ? 0 : 900);
+    }
+    stage.insertAdjacentHTML("beforeend", storyFrame(c, storyState.ch));
     if (c.frame === "photo") storySetBg(c.bg);
     el("storyCount").textContent = (storyState.ch + 1) + " / " + STORY.length;
     el("storyPrev").disabled = storyState.ch === 0;
@@ -6011,7 +6049,7 @@ function bootPortfolio() {
       if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
     });
     // restart the frame's entrance animation
-    var sf = el("storyStage").firstChild;
+    var sf = storyCurrentFrame();
     if (sf) { void sf.offsetWidth; sf.classList.add("in"); }
     scnStart(STORY_SCENES[c.id], c.bg);
   }
@@ -6145,7 +6183,7 @@ function bootPortfolio() {
     storyCaption(storyLineText(l));
     if (typeof l !== "string") {
       (l.s || []).forEach(function (i) {
-        var st = el("storyStage").querySelector('[data-stat="' + i + '"]');
+        var st = storyCurrentFrame().querySelector('[data-stat="' + i + '"]');
         if (st) st.classList.add("on");
       });
       if (l.bg) storySetBg(l.bg);
@@ -6153,9 +6191,9 @@ function bootPortfolio() {
     if (!storyState.playing) return;
     storySay(l, storyState.line, function () {
       if (storyState.line < c.lines.length - 1) {
-        storyState.timer = setTimeout(function () { storyState.line++; storyPlayLine(); }, 420);
+        storyState.timer = setTimeout(function () { storyState.line++; storyPlayLine(); }, STORY_LINE_GAP);
       } else if (storyState.ch < STORY.length - 1) {
-        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, 1100);
+        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, STORY_CHAPTER_GAP);
       } else {
         storyState.ended = true;
         storySetPlaying(false);
@@ -7867,23 +7905,221 @@ function bootPortfolio() {
      Anything that cannot be sent waits in localStorage for the next visit. */
   var FEEDBACK_ENDPOINT = RAG_ENDPOINT.replace(/\/api\/chat$/, "/api/feedback");
   var RIDE_LABELS = ["", "1 · Not for me", "2 · Okay", "3 · Good", "4 · Great", "5 · Excellent", "Loved it"];
-  var R = { rev: 0, peak: 0, holding: false, locked: false, z: 0, raf: null, last: 0, visible: false, wheelie: 0, fade: 0, sent: false };
+  var RIDE_WORDS = ["Idle", "Not for me", "Okay", "Good", "Great", "Excellent", "Loved it"];
+  var R = { rev: 0, peak: 0, holding: false, locked: false, z: 0, raf: null, last: 0, visible: false, wt: 0, spin: 0, sent: false, thanked: false, t: 0 };
 
+  /* The world: a sunset road seen over the bars. Everything is vector, so it
+     stays sharp at any size; the moving parts are a handful of elements that
+     rideFrame repositions every frame with transforms. */
+  function rideWorldSvg() {
+    var far = "M0 300 L0 236 L70 214 L140 232 L220 180 L300 222 L360 196 L450 240 L520 202 L610 176 L690 226 L770 198 L860 238 L930 190 L1010 216 L1090 186 L1200 236 L1200 300 Z";
+    var near = "M0 300 L0 268 L90 250 L170 266 L250 240 L340 262 L430 246 L520 270 L600 252 L690 266 L780 238 L880 262 L960 248 L1060 268 L1130 252 L1200 268 L1200 300 Z";
+    var dashes = "", posts = "";
+    for (var i = 0; i < 12; i++) dashes += '<polygon class="rd" points="0,0 0,0 0,0 0,0"/>';
+    for (var j = 0; j < 14; j++) posts += '<g class="rp"><rect x="-3" y="-60" width="6" height="60" rx="2" fill="#d9dfe3"/><rect x="-3" y="-60" width="6" height="12" fill="#f2a33a"/></g>';
+    return '<svg class="ride-world" id="rideWorld" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<linearGradient id="rwSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0e1c"/><stop offset=".45" stop-color="#2a2140"/><stop offset=".8" stop-color="#b8584a"/><stop offset="1" stop-color="#f0a35a"/></linearGradient>' +
+        '<radialGradient id="rwSun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fff2c8"/><stop offset=".35" stop-color="#ffc06a"/><stop offset="1" stop-color="#ff9a4a" stop-opacity="0"/></radialGradient>' +
+        '<linearGradient id="rwGround" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1a1418"/><stop offset="1" stop-color="#07080a"/></linearGradient>' +
+        '<linearGradient id="rwRoad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2a30"/><stop offset="1" stop-color="#15161a"/></linearGradient>' +
+      '</defs>' +
+      '<rect width="1200" height="300" fill="url(#rwSky)"/>' +
+      '<circle cx="600" cy="292" r="120" fill="url(#rwSun)"/>' +
+      '<g id="rwFar" fill="#3b2c47"><path d="' + far + '"/><path transform="translate(1200 0)" d="' + far + '"/></g>' +
+      '<g id="rwNear" fill="#1d1724"><path d="' + near + '"/><path transform="translate(1200 0)" d="' + near + '"/></g>' +
+      '<rect y="300" width="1200" height="220" fill="url(#rwGround)"/>' +
+      '<polygon points="588,300 612,300 1160,520 40,520" fill="url(#rwRoad)"/>' +
+      '<polygon points="589,300 592,300 92,520 62,520" fill="#e9e4da" opacity=".7"/>' +
+      '<polygon points="608,300 611,300 1138,520 1108,520" fill="#e9e4da" opacity=".7"/>' +
+      '<g id="rwDashes" fill="#f3efe6">' + dashes + '</g>' +
+      '<g id="rwPosts">' + posts + '</g>' +
+    '</svg>';
+  }
+
+  /* The cockpit of a sport bike, from the rider's seat: smoked screen, a
+     colour dash with the rev scale that doubles as the rating scale, clip-on
+     bars and the tank. */
+  function rideCockpitSvg() {
+    var segs = "";
+    for (var i = 0; i < 6; i++) {
+      var x = 492 + i * 37;
+      segs += '<rect class="rc-seg' + (i === 5 ? " red" : "") + '" data-n="' + (i + 1) + '" x="' + x + '" y="272" width="33" height="16" rx="3"/>' +
+        '<text class="rc-tick" x="' + (x + 16.5) + '" y="304">' + (i < 5 ? i + 1 : "MAX") + '</text>';
+    }
+    return '<svg class="ride-cockpit" id="rideCockpit" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<linearGradient id="rcScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6c8" stop-opacity=".08"/><stop offset="1" stop-color="#0b1015" stop-opacity=".72"/></linearGradient>' +
+        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b4a"/><stop offset=".5" stop-color="#c3102a"/><stop offset="1" stop-color="#5e0614"/></linearGradient>' +
+        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e01d34"/><stop offset=".55" stop-color="#9c0c22"/><stop offset="1" stop-color="#3a040c"/></linearGradient>' +
+        '<linearGradient id="rcMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c737a"/><stop offset=".5" stop-color="#2a2f34"/><stop offset="1" stop-color="#121518"/></linearGradient>' +
+        '<linearGradient id="rcGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11161b"/><stop offset="1" stop-color="#05070a"/></linearGradient>' +
+        '<linearGradient id="rcGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset=".5" stop-color="#16181b"/><stop offset="1" stop-color="#050607"/></linearGradient>' +
+      '</defs>' +
+      '<g class="rc-body">' +
+        // fairing flanks and the smoked screen
+        '<path d="M300 520 C330 410 380 330 452 268 L470 300 C430 360 410 430 404 520 Z" fill="url(#rcRed)"/>' +
+        '<path d="M900 520 C870 410 820 330 748 268 L730 300 C770 360 790 430 796 520 Z" fill="url(#rcRed)"/>' +
+        '<path d="M452 268 C500 170 560 128 600 124 C640 128 700 170 748 268 C700 250 650 244 600 244 C550 244 500 250 452 268 Z" fill="url(#rcScreen)" stroke="#1b2128" stroke-width="3"/>' +
+        '<path d="M486 238 C520 182 560 152 590 144" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="4" stroke-linecap="round"/>' +
+        // mirrors on the fairing
+        '<path d="M392 262 C364 250 336 252 322 266 C318 284 342 292 380 286 Z" fill="#0d1013" stroke="#3a4148" stroke-width="2"/>' +
+        '<path d="M808 262 C836 250 864 252 878 266 C882 284 858 292 820 286 Z" fill="#0d1013" stroke="#3a4148" stroke-width="2"/>' +
+        // the dash
+        '<rect x="474" y="238" width="252" height="132" rx="18" fill="#0a0c0e" stroke="url(#rcMetal)" stroke-width="5"/>' +
+        '<rect x="484" y="248" width="232" height="112" rx="12" fill="url(#rcGlass)"/>' +
+        '<text class="rc-cap" x="492" y="264">RPM · YOUR RATING</text>' +
+        segs +
+        '<text class="rc-big" id="rcBig" x="600" y="346">–</text>' +
+        '<text class="rc-word" id="rcWord" x="708" y="346">IDLE</text>' +
+        '<text class="rc-gear" id="rcGear" x="496" y="346">N</text>' +
+        // top yoke and clip-on bars
+        '<path d="M486 376 L714 376 L700 418 L500 418 Z" fill="url(#rcMetal)"/>' +
+        '<circle cx="524" cy="396" r="7" fill="#9aa3ab"/><circle cx="676" cy="396" r="7" fill="#9aa3ab"/>' +
+        '<path d="M500 392 L330 432 L326 446 L506 410 Z" fill="#202429"/>' +
+        '<path d="M700 392 L870 432 L874 446 L694 410 Z" fill="#202429"/>' +
+        '<g class="rc-lever"><path d="M346 420 C310 404 270 404 236 414" fill="none" stroke="#b9c0c6" stroke-width="7" stroke-linecap="round"/></g>' +
+        '<g class="rc-lever"><path d="M854 420 C890 404 930 404 964 414" fill="none" stroke="#b9c0c6" stroke-width="7" stroke-linecap="round"/></g>' +
+        '<rect x="322" y="420" width="44" height="36" rx="8" transform="rotate(-13 344 438)" fill="#14171a" stroke="#2c3238"/>' +
+        '<rect x="834" y="420" width="44" height="36" rx="8" transform="rotate(13 856 438)" fill="#14171a" stroke="#2c3238"/>' +
+        '<g transform="rotate(-13 280 452)"><rect x="232" y="436" width="96" height="34" rx="16" fill="url(#rcGrip)"/>' +
+          '<path d="M246 440 V466 M258 440 V466 M270 440 V466 M282 440 V466 M294 440 V466 M306 440 V466" stroke="#000" stroke-opacity=".5" stroke-width="3"/></g>' +
+        '<g transform="rotate(13 920 452)"><g class="rc-throttle" id="rcThrottle"><rect x="872" y="436" width="96" height="34" rx="16" fill="url(#rcGrip)"/>' +
+          '<path d="M886 440 V466 M898 440 V466 M910 440 V466 M922 440 V466 M934 440 V466 M946 440 V466" stroke="#000" stroke-opacity=".5" stroke-width="3"/>' +
+          '<rect class="rc-glow" x="872" y="436" width="96" height="34" rx="16" fill="none" stroke="#79B397" stroke-width="4"/></g></g>' +
+        // the tank
+        '<path d="M430 520 C440 470 500 432 600 428 C700 432 760 470 770 520 Z" fill="url(#rcTank)"/>' +
+        '<path d="M584 430 L616 430 L626 520 L574 520 Z" fill="#f4efe6" opacity=".9"/>' +
+        '<ellipse cx="600" cy="470" rx="34" ry="14" fill="#2a2f34" stroke="#9aa3ab" stroke-width="3"/>' +
+        '<path d="M470 488 C510 456 560 444 590 442" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="5" stroke-linecap="round"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  /* The superbike in profile, rider tucked in, for the "loved it" wheelie.
+     Wheels are separate groups so they can spin; the whole bike pivots on
+     the rear tyre's contact patch. */
+  // one wheel: tyre, rim, five split spokes, and a disc (front) or sprocket (rear)
+  function rideWheel(cx, front) {
+    var cy = 440, spokes = "";
+    for (var i = 0; i < 5; i++) {
+      spokes += '<path transform="rotate(' + (i * 72) + ' ' + cx + ' ' + cy + ')" d="M' + (cx - 4) + ' ' + (cy - 14) + ' L' + (cx - 8) + ' ' + (cy - 60) + ' L' + (cx - 1) + ' ' + (cy - 63) + ' L' + (cx + 1) + ' ' + (cy - 63) + ' L' + (cx + 8) + ' ' + (cy - 60) + ' L' + (cx + 4) + ' ' + (cy - 14) + ' Z" fill="url(#rbAlloy)"/>';
+    }
+    var c = ' cx="' + cx + '" cy="' + cy + '"';
+    return '<g class="rb-wheel">' +
+      '<circle' + c + ' r="90" fill="#08090b"/>' +
+      '<circle' + c + ' r="84" fill="none" stroke="#1c1f23" stroke-width="5"/>' +
+      '<circle' + c + ' r="88" fill="none" stroke="#2e3338" stroke-width="1.5"/>' +
+      '<circle' + c + ' r="68" fill="#0f1114" stroke="#c3102a" stroke-width="4"/>' +
+      '<g class="rb-spin">' +
+        (front
+          ? '<circle' + c + ' r="50" fill="none" stroke="url(#rbDisc)" stroke-width="12"/><circle' + c + ' r="50" fill="none" stroke="#0f1114" stroke-width="3" stroke-dasharray="3 7"/>'
+          : '<circle' + c + ' r="36" fill="none" stroke="#9aa3ab" stroke-width="6" stroke-dasharray="4 3"/>') +
+        spokes +
+      '</g>' +
+      '<circle' + c + ' r="15" fill="#22262a" stroke="#c8ced3" stroke-width="3"/>' +
+      '<circle' + c + ' r="5" fill="#c8ced3"/>' +
+    '</g>';
+  }
+  // the superbike in profile, drawn in a 1000 x 560 box with the road at y 528;
+  // rbFit scales it so the whole bike stays in frame at the top of the wheelie
+  function rideBikeSvg() {
+    return '<svg class="ride-bike" id="rideBike" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4458"/><stop offset=".45" stop-color="#d0142e"/><stop offset="1" stop-color="#6a0716"/></linearGradient>' +
+        '<linearGradient id="rbBodyHi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
+        '<linearGradient id="rbAlloy" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#262b30"/><stop offset=".5" stop-color="#9aa3ab"/><stop offset="1" stop-color="#262b30"/></linearGradient>' +
+        '<linearGradient id="rbDisc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="1" stop-color="#6d767e"/></linearGradient>' +
+        '<linearGradient id="rbTi" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2e6ea"/><stop offset=".45" stop-color="#8a939b"/><stop offset="1" stop-color="#3a4046"/></linearGradient>' +
+        '<linearGradient id="rbGold" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6420"/><stop offset=".5" stop-color="#f6cf6a"/><stop offset="1" stop-color="#8a6420"/></linearGradient>' +
+        '<linearGradient id="rbEngine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3036"/><stop offset="1" stop-color="#0d0f12"/></linearGradient>' +
+        '<linearGradient id="rbScreen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fd0e0" stop-opacity=".75"/><stop offset="1" stop-color="#1b2a33" stop-opacity=".9"/></linearGradient>' +
+        '<linearGradient id="rbVisor" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fe0c2"/><stop offset="1" stop-color="#1d3b48"/></linearGradient>' +
+        '<linearGradient id="rbLeather" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#363b42"/><stop offset="1" stop-color="#0c0d10"/></linearGradient>' +
+        '<radialGradient id="rbLamp" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#fffbe8"/><stop offset="1" stop-color="#ffd27a"/></radialGradient>' +
+      '</defs>' +
+      '<g class="rb-lines" id="rbLines" stroke="#f3efe6" stroke-linecap="round">' +
+        '<path d="M-260 300 H40" stroke-width="5"/><path d="M-200 380 H120" stroke-width="3"/><path d="M-320 240 H-20" stroke-width="3"/><path d="M-240 470 H60" stroke-width="4"/>' +
+      '</g>' +
+      '<ellipse class="rb-shadow" id="rbShadow" cx="505" cy="541" rx="330" ry="12" fill="#000" opacity=".5"/>' +
+      '<g id="rbFit" transform="translate(78 108) scale(.8)">' +
+      '<g id="rbBike">' +
+        // rear: swingarm, chain, sprocket side
+        '<path d="M244 428 L476 384 C486 382 494 390 492 400 L488 414 L256 456 Z" fill="url(#rbAlloy)"/>' +
+        '<path d="M250 404 L478 372 M252 476 L480 418" stroke="#4a535c" stroke-width="3"/>' +
+        rideWheel(250, false) +
+        // underslung exhaust and headers
+        '<path d="M676 352 C700 420 660 470 590 478 L470 482 C450 482 444 466 458 458 L590 448 C630 444 648 410 640 360 Z" fill="url(#rbTi)"/>' +
+        '<path d="M340 330 L470 372 L462 398 L334 360 Z" fill="url(#rbTi)"/>' +
+        '<path d="M330 326 C318 330 314 348 322 362 L338 362 C332 350 334 336 344 330 Z" fill="#1a1d20" stroke="#9aa3ab" stroke-width="2"/>' +
+        // engine block and frame spar
+        '<path d="M452 322 L640 300 L664 372 L640 450 L486 456 L452 410 Z" fill="url(#rbEngine)"/>' +
+        '<path d="M474 340 L630 322 M474 358 L636 340 M474 376 L640 358 M474 394 L640 378" stroke="#3e464e" stroke-width="5" stroke-linecap="round"/>' +
+        '<circle cx="540" cy="424" r="22" fill="#262b30" stroke="#9aa3ab" stroke-width="4"/>' +
+        '<path d="M470 300 L690 248 L702 276 L486 330 Z" fill="#3a4148"/>' +
+        // front: fork, wheel, fender, caliper
+        '<path d="M690 226 L716 220 L770 440 L748 446 Z" fill="url(#rbGold)"/>' +
+        '<path d="M718 316 L740 310 L772 440 L752 446 Z" fill="#23272b"/>' +
+        rideWheel(760, true) +
+        '<path d="M700 372 C716 330 780 316 826 342 L818 356 C778 336 730 346 714 380 Z" fill="url(#rbBody)"/>' +
+        '<path d="M722 398 C724 384 736 376 748 378 L756 404 L734 414 Z" fill="url(#rbGold)"/>' +
+        // subframe, undertail and rear hugger
+        '<path d="M226 250 L430 300 L470 330 L420 340 L300 300 Z" fill="#15171a"/>' +
+        '<path d="M196 380 C210 342 250 326 300 334 L296 348 C256 344 226 356 212 384 Z" fill="#15171a"/>' +
+        // bodywork: tail, seat, tank, nose and belly pan as one sleek shell
+        '<path d="M196 226 C250 222 330 236 400 246 L560 250 C590 222 650 210 700 214 L760 230 C810 246 850 268 884 300 C890 306 886 314 878 314 L840 316 C800 320 768 340 750 372 L716 420 C700 446 680 458 650 462 L520 470 C500 470 492 456 504 444 L560 400 C600 360 600 330 560 316 L420 300 C340 290 270 270 210 246 C196 240 190 230 196 226 Z" fill="url(#rbBody)"/>' +
+        // tank highlight, seat, tail light, side vent
+        '<path d="M570 246 C600 224 650 216 696 220 L700 232 C656 230 612 238 584 256 Z" fill="url(#rbBodyHi)"/>' +
+        '<path d="M392 244 L556 250 C548 262 530 266 510 266 L404 262 Z" fill="#121316"/>' +
+        '<path d="M196 226 L214 228 L212 240 L198 236 Z" fill="#ff3b30"/>' +
+        '<path d="M640 330 L710 300 L724 316 L656 350 Z" fill="#111215" opacity=".85"/>' +
+        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#c3102a" stroke-width="3"/>' +
+        // livery: a white stripe running nose to tail, and the race number
+        '<path d="M232 240 C320 262 420 280 540 294 C620 300 720 290 860 296" fill="none" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/>' +
+        '<path d="M520 470 L650 462 C668 460 680 452 690 440 L540 448 Z" fill="#111215"/>' +
+        '<text x="772" y="330" class="rb-num" transform="rotate(-8 772 330)">AG</text>' +
+        // headlight and windscreen
+        '<path d="M838 286 L880 300 L872 310 L832 304 Z" fill="url(#rbLamp)"/>' +
+        '<path d="M716 218 C744 196 776 186 806 190 L812 200 C790 214 772 236 760 230 Z" fill="url(#rbScreen)"/>' +
+        '<path d="M728 214 C752 200 774 194 796 194" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-linecap="round"/>' +
+        // rider, tucked behind the screen
+        '<g class="rb-rider">' +
+          '<path d="M444 246 C470 196 560 164 650 158 C690 156 716 170 722 190 L700 206 C660 196 590 206 540 232 L470 262 Z" fill="url(#rbLeather)"/>' +
+          '<path d="M462 238 C500 196 570 176 648 170" fill="none" stroke="#79B397" stroke-width="6" stroke-linecap="round"/>' +
+          '<path d="M650 186 L728 230 L718 244 L640 204 Z" fill="url(#rbLeather)"/>' +
+          '<path d="M716 228 L740 236 L734 250 L712 244 Z" fill="#0c0d10"/>' +
+          '<path d="M460 250 C510 248 570 262 616 300 L600 318 C560 290 520 280 474 282 Z" fill="url(#rbLeather)"/>' +
+          '<path d="M600 300 L618 302 L560 356 L540 350 Z" fill="url(#rbLeather)"/>' +
+          '<path d="M532 346 L566 352 L570 366 L524 364 Z" fill="#0c0d10"/>' +
+          '<ellipse cx="702" cy="160" rx="44" ry="38" fill="#f4efe6"/>' +
+          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#c3102a"/>' +
+          '<path d="M704 152 C722 144 742 148 746 164 L742 180 C726 176 712 174 700 176 Z" fill="url(#rbVisor)"/>' +
+          '<path d="M664 172 C680 186 704 194 730 194" fill="none" stroke="#0c0d10" stroke-width="4" opacity=".4"/>' +
+        '</g>' +
+      '</g>' +
+      '</g>' +
+    '</svg>';
+  }
   function rideMarkup() {
     var picks = [1, 2, 3, 4, 5, 6].map(function (n) {
       return '<button type="button" class="ride-pick" data-rate="' + n + '">' + (n > 5 ? "Loved it" : n) + '</button>';
     }).join("");
     return '<section class="ride" id="ride" hidden aria-labelledby="rideTitle">' +
-      '<div class="ride-head"><h2 id="rideTitle">Rate the ride</h2>' +
-        '<p>Hold the throttle to rev. A little rev is 1, a lot is 5. Keep revving past 5 if you loved it.</p></div>' +
+      '<div class="ride-head"><h2 id="rideTitle">Rate this portfolio by revving a superbike</h2>' +
+        '<ol class="ride-steps" id="rideHow">' +
+          '<li><b>1</b><span><strong>Press and hold</strong> the throttle (or Space)</span></li>' +
+          '<li><b>2</b><span>Watch the dash climb, then <strong>let go</strong> at your rating</span></li>' +
+          '<li class="hot"><b>3</b><span>Loved it? Hold into the <strong>red, past 5</strong>, for a wheelie</span></li>' +
+        '</ol></div>' +
       '<div class="ride-stage" id="rideStage">' +
-        '<canvas id="rideCanvas" aria-hidden="true"></canvas>' +
-        '<div class="ride-gauge" aria-hidden="true"><span id="rideLevel">Idle</span></div>' +
-        '<button type="button" class="ride-throttle" id="rideThrottle" aria-describedby="rideTitle">' +
-          '<span class="ride-grip" aria-hidden="true"></span><span>Hold to rev</span></button>' +
+        rideWorldSvg() + rideBikeSvg() + rideCockpitSvg() +
+        '<div class="ride-gauge" aria-live="polite"><span class="ride-gauge-k">Your rating</span><span id="rideLevel">Not yet</span></div>' +
+        '<div class="ride-hint" id="rideHint" aria-hidden="true">Hold me</div>' +
+        '<button type="button" class="ride-throttle" id="rideThrottle" aria-describedby="rideHow">' +
+          '<span class="ride-grip" aria-hidden="true"></span><span id="rideThrLabel">Hold to rev</span></button>' +
         '<div class="ride-thanks" id="rideThanks" hidden><b>Thank you!</b><span>That made my day.</span></div>' +
       '</div>' +
-      '<div class="ride-picks" role="group" aria-label="Or pick a rating">' + '<span>Or pick:</span>' + picks + '</div>' +
+      '<div class="ride-picks" role="group" aria-label="Or pick a rating">' + '<span>Rather tap? Pick a rating:</span>' + picks + '</div>' +
       '<form class="ride-form" id="rideForm" hidden>' +
         '<p class="ride-result" id="rideResult" aria-live="polite"></p>' +
         '<label for="rideNote">Anything you would like to tell me? <span>(optional)</span></label>' +
@@ -7931,30 +8167,31 @@ function bootPortfolio() {
 
   function rideLock() {
     var lvl = rideLevel(R.peak);
-    if (!lvl) { R.peak = 0; return; }
-    R.locked = true; R.sent = false;
+    if (!lvl) { R.peak = 0; el("rideThrLabel").textContent = "Hold a little longer"; return; }
+    R.locked = true; R.sent = false; R.wt = 0; R.thanked = false;
     var stage = el("rideStage");
     stage.classList.add("locked");
+    el("rideThrLabel").textContent = "Rated " + RIDE_LABELS[lvl];
     el("rideForm").hidden = false;
     el("rideResult").textContent = lvl > 5 ? "You loved it. Thank you!" : "You rated it " + RIDE_LABELS[lvl] + ".";
     el("ridePitch").hidden = lvl <= 5;
     el("rideStatus").textContent = "";
     if (lvl > 5) {
       stage.classList.add("wheelie");
-      if (reduceMotion) { R.wheelie = 1; R.fade = 1; }
-      setTimeout(function () { el("rideThanks").hidden = false; }, reduceMotion ? 0 : 1300);
+      if (reduceMotion) { R.wt = 9; R.thanked = true; el("rideThanks").hidden = false; }
     }
     rideWake();
   }
 
   function rideReset() {
-    R.rev = 0; R.peak = 0; R.locked = false; R.wheelie = 0; R.fade = 0; R.sent = false;
+    R.rev = 0; R.peak = 0; R.locked = false; R.wt = 0; R.sent = false; R.thanked = false;
     var stage = el("rideStage");
-    stage.classList.remove("locked", "wheelie");
+    stage.classList.remove("locked", "wheelie", "used");
     el("rideThanks").hidden = true;
     el("rideForm").hidden = true;
     el("rideNote").value = ""; el("rideContact").value = ""; el("rideWant").checked = false;
-    el("rideLevel").textContent = "Idle";
+    el("rideLevel").textContent = "Not yet";
+    el("rideThrLabel").textContent = "Hold to rev";
     rideWake();
   }
 
@@ -7962,8 +8199,19 @@ function bootPortfolio() {
     var thr = el("rideThrottle");
     if (!thr || thr.getAttribute("data-bound")) return;
     thr.setAttribute("data-bound", "1");
-    function down(e) { if (R.locked) return; if (e) e.preventDefault(); R.holding = true; R.peak = Math.max(R.peak, R.rev); thr.classList.add("on"); rideWake(); }
-    function up() { if (!R.holding) return; R.holding = false; thr.classList.remove("on"); rideLock(); }
+    function down(e) {
+      if (R.locked) return;
+      if (e) e.preventDefault();
+      R.holding = true; R.peak = Math.max(R.peak, R.rev);
+      thr.classList.add("on"); el("rideStage").classList.add("revving", "used");
+      el("rideThrLabel").textContent = "Revving… let go to rate";
+      rideWake();
+    }
+    function up() {
+      if (!R.holding) return;
+      R.holding = false; thr.classList.remove("on"); el("rideStage").classList.remove("revving");
+      rideLock();
+    }
     thr.addEventListener("pointerdown", function (e) { try { thr.setPointerCapture(e.pointerId); } catch (x) { /* older browsers */ } down(e); });
     thr.addEventListener("pointerup", up);
     thr.addEventListener("pointercancel", up);
@@ -7975,6 +8223,7 @@ function bootPortfolio() {
         if (R.locked) rideReset();
         var n = +b.getAttribute("data-rate");
         R.rev = R.peak = n > 5 ? 5.6 : n - 0.4;
+        el("rideStage").classList.add("used");
         rideLock();
       });
     });
@@ -7996,7 +8245,7 @@ function bootPortfolio() {
     if ("IntersectionObserver" in window) {
       new IntersectionObserver(function (en) { R.visible = en[0].isIntersecting; rideWake(); }, { threshold: 0.05 }).observe(el("rideStage"));
     } else R.visible = true;
-    window.addEventListener("resize", function () { R.w = 0; rideWake(); });
+    R.els = null;
     rideFlush();
   }
 
@@ -8009,110 +8258,103 @@ function bootPortfolio() {
 
   function rideWake() { if (R.raf == null && R.visible) { R.last = 0; R.raf = requestAnimationFrame(rideFrame); } }
 
+  function rideClamp(v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
+  function rideOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+  function rideInCubic(t) { return t * t * t; }
+  function rideOutBack(t) { var c = 1.4; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); }
+  function rideInOut(t) { return t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+
   function rideFrame(now) {
     R.raf = null;
-    var cv = el("rideCanvas");
-    if (!cv || !R.visible || el("ride").hidden) return;
+    if (!el("rideWorld") || !R.visible || el("ride").hidden) return;
     var dt = R.last ? Math.min(0.05, (now - R.last) / 1000) : 0.016;
-    R.last = now;
-    if (R.holding) R.rev = Math.min(6.2, R.rev + dt * 1.55);
+    R.last = now; R.t += dt;
+    if (R.holding) R.rev = Math.min(6.2, R.rev + dt * 1.25);
     else if (!R.locked) R.rev = Math.max(0, R.rev - dt * 2.4);
     if (R.holding) R.peak = Math.max(R.peak, R.rev);
-    var lvl = rideLevel(R.holding ? R.rev : R.peak);
-    if (!R.locked) el("rideLevel").textContent = lvl ? RIDE_LABELS[lvl] : "Idle";
-    else el("rideLevel").textContent = RIDE_LABELS[rideLevel(R.peak)];
-    if (R.locked && rideLevel(R.peak) > 5 && !reduceMotion) {
-      R.wheelie = Math.min(1, R.wheelie + dt * 1.4);
-      if (R.wheelie >= 1) R.fade = Math.min(1, R.fade + dt * 1.2);
-    }
-    var speed = reduceMotion ? 0 : 0.35 + (R.locked ? R.peak : R.rev) * 0.9;
+    var wheelie = R.locked && rideLevel(R.peak) > 5;
+    if (wheelie && !reduceMotion) R.wt += dt;
+    var shown = R.locked ? R.peak : R.rev;
+    var speed = reduceMotion ? 0 : 0.25 + shown * 0.55 + (wheelie ? Math.min(R.wt, 2.5) * 0.8 : 0);
     R.z += dt * speed;
-    rideDraw(cv);
+    rideDraw(shown, wheelie);
     var moving = !reduceMotion || R.holding || R.rev > 0;
     if (moving) R.raf = requestAnimationFrame(rideFrame);
   }
 
-  function rideDraw(cv) {
-    var dpr = Math.min(2, window.devicePixelRatio || 1);
-    var w = cv.clientWidth, h = cv.clientHeight;
-    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
-    var g = cv.getContext("2d");
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    g.clearRect(0, 0, w, h);
-    var wh = R.wheelie, ease = wh * wh * (3 - 2 * wh);
-    // a wheelie pitches the camera up: the horizon drops and the bars rise
-    var hy = h * (0.42 + 0.34 * ease);
-    var shake = R.holding && !reduceMotion ? (Math.random() - .5) * R.rev * 0.5 : 0;
-    g.save();
-    g.globalAlpha = 1 - R.fade;
-    g.translate(0, shake);
-    var sky = g.createLinearGradient(0, 0, 0, hy);
-    sky.addColorStop(0, "#050807"); sky.addColorStop(1, "#173327");
-    g.fillStyle = sky; g.fillRect(0, -10, w, hy + 10);
-    // three ridge lines, parallax by distance
-    [["#0f1f18", .9, 0.03, 26], ["#122a1f", .55, 0.07, 18], ["#0b1611", .3, 0.14, 12]].forEach(function (r, i) {
-      g.fillStyle = r[0]; g.beginPath(); g.moveTo(0, hy);
-      for (var x = 0; x <= w; x += 8) {
-        var u = x / w * 6 + R.z * r[2] * 6 + i * 3;
-        g.lineTo(x, hy - r[3] * r[1] * 2.2 - Math.sin(u) * r[3] - Math.sin(u * 2.3 + 1) * r[3] * .5);
+  function rideEls() {
+    if (R.els && R.els.world.isConnected) return R.els;
+    var st = el("rideStage");
+    R.els = {
+      world: el("rideWorld"), far: el("rwFar"), near: el("rwNear"),
+      dashes: st.querySelectorAll("#rwDashes .rd"), posts: st.querySelectorAll("#rwPosts .rp"),
+      cockpit: el("rideCockpit"), body: st.querySelector(".rc-body"), throttle: el("rcThrottle"),
+      segs: st.querySelectorAll(".rc-seg"), big: el("rcBig"), word: el("rcWord"), gear: el("rcGear"),
+      bike: el("rideBike"), bikeG: el("rbBike"), wheels: st.querySelectorAll(".rb-spin"), lines: el("rbLines"), shadow: el("rbShadow"),
+      level: el("rideLevel")
+    };
+    return R.els;
+  }
+
+  function rideDraw(shown, wheelie) {
+    var E = rideEls();
+    var lvl = rideLevel(shown);
+    // parallax hills, looped
+    E.far.setAttribute("transform", "translate(" + (-(R.z * 40) % 1200).toFixed(1) + " 0)");
+    E.near.setAttribute("transform", "translate(" + (-(R.z * 110) % 1200).toFixed(1) + " 0)");
+    // the road streams towards the rider: one perspective rule for all of it
+    function at(f) { var t = Math.pow(f, 2.1); return { y: 300 + 220 * t, half: 12 + 548 * t, t: t }; }
+    for (var i = 0; i < E.dashes.length; i++) {
+      var f = (i / E.dashes.length + R.z * 0.6) % 1, a = at(f), b = at(Math.min(1, f + 0.045));
+      var w0 = 1 + 9 * a.t, w1 = 1 + 9 * b.t;
+      E.dashes[i].setAttribute("points", (600 - w0) + "," + a.y.toFixed(1) + " " + (600 + w0) + "," + a.y.toFixed(1) + " " + (600 + w1) + "," + b.y.toFixed(1) + " " + (600 - w1) + "," + b.y.toFixed(1));
+      E.dashes[i].setAttribute("opacity", (0.2 + 0.8 * f).toFixed(2));
+    }
+    for (var j = 0; j < E.posts.length; j++) {
+      var side = j % 2 ? 1 : -1, q = (Math.floor(j / 2) / (E.posts.length / 2) + R.z * 0.45) % 1, p = at(q);
+      var x = 600 + side * (p.half + 30 + 120 * p.t), s = 0.08 + 1.5 * p.t;
+      E.posts[j].setAttribute("transform", "translate(" + x.toFixed(1) + " " + p.y.toFixed(1) + ") scale(" + s.toFixed(3) + ")");
+      E.posts[j].setAttribute("opacity", (0.15 + 0.85 * q).toFixed(2));
+    }
+    // the dash: rev segments double as the rating scale
+    for (var k = 0; k < E.segs.length; k++) E.segs[k].classList.toggle("on", shown > k + 0.15);
+    E.big.textContent = lvl === 0 ? "–" : lvl > 5 ? "MAX" : String(lvl);
+    E.word.textContent = RIDE_WORDS[lvl].toUpperCase();
+    E.gear.textContent = lvl === 0 ? "N" : String(Math.min(6, lvl));
+    E.level.textContent = lvl ? RIDE_LABELS[lvl] : "Not yet";
+    // engine vibration grows with revs; smooth sine, not random jitter
+    var vib = reduceMotion ? 0 : (0.4 + shown * 0.9) * Math.sin(R.t * 70);
+    var grip = R.holding ? -10 : 0;
+    E.throttle.setAttribute("transform", "rotate(" + grip + " 920 452)");
+    // the wheelie: the cockpit drops away, the bike crosses the whole frame,
+    // lifts on its rear wheel, holds it, and rides out
+    var wt = R.wt, drop = wheelie ? rideInOut(rideClamp(wt / 0.55)) : 0;
+    E.body.setAttribute("transform", "translate(0 " + (vib * 0.6 + drop * 300).toFixed(2) + ")");
+    E.cockpit.style.opacity = (1 - drop).toFixed(3);
+    if (wheelie) {
+      var enter = rideOutCubic(rideClamp((wt - 0.2) / 0.9));
+      var lift = rideOutBack(rideClamp((wt - 1.0) / 0.7));
+      var exit = rideInCubic(rideClamp((wt - 2.9) / 0.9));
+      var bx = -1150 + 1150 * enter + 1400 * exit;
+      var ang = -26 * lift + (wt > 1.7 && wt < 3.2 ? Math.sin((wt - 1.7) * 5) * 1.6 : 0);
+      E.bike.style.opacity = "1";
+      E.bikeG.setAttribute("transform", "translate(" + bx.toFixed(1) + " 0) rotate(" + ang.toFixed(2) + " 250 530)");
+      E.shadow.setAttribute("transform", "translate(" + bx.toFixed(1) + " 0)");
+      E.shadow.setAttribute("rx", (330 - 130 * lift).toFixed(0));
+      E.shadow.setAttribute("cx", (505 - 190 * lift).toFixed(0));
+      E.lines.setAttribute("transform", "translate(" + (bx + ((R.t * 900) % 300)).toFixed(1) + " 0)");
+      E.lines.setAttribute("opacity", (0.5 * enter * (1 - exit)).toFixed(2));
+      R.spin = (R.spin + 1200 * Math.min(1, 0.3 + wt) * (1 / 60)) % 360;
+      for (var m = 0; m < E.wheels.length; m++) {
+        var cx = m === 0 ? 250 : 760;
+        E.wheels[m].setAttribute("transform", "rotate(" + R.spin.toFixed(1) + " " + cx + " 440)");
       }
-      g.lineTo(w, hy); g.closePath(); g.fill();
-    });
-    g.fillStyle = "#070a09"; g.fillRect(0, hy, w, h - hy);
-    // the road: a trapezoid to the vanishing point
-    var cx = w / 2, bw = w * 0.9, tw = w * 0.02;
-    g.fillStyle = "#16191c";
-    g.beginPath(); g.moveTo(cx - tw, hy); g.lineTo(cx + tw, hy); g.lineTo(cx + bw / 2, h); g.lineTo(cx - bw / 2, h); g.closePath(); g.fill();
-    function at(t) { return { y: hy + (h - hy) * t, half: tw + (bw / 2 - tw) * t }; }
-    // centre dashes and roadside posts stream towards the rider
-    for (var k = 0; k < 14; k++) {
-      var f = ((k / 14 + R.z * 0.9) % 1), t0 = f * f, t1 = Math.min(1, (f + 0.035) * (f + 0.035));
-      var a0 = at(t0), a1 = at(t1);
-      g.fillStyle = "rgba(230,235,220," + (0.25 + 0.6 * f) + ")";
-      g.beginPath(); g.moveTo(cx - 1 - 3 * t0, a0.y); g.lineTo(cx + 1 + 3 * t0, a0.y); g.lineTo(cx + 1 + 3 * t1, a1.y); g.lineTo(cx - 1 - 3 * t1, a1.y); g.closePath(); g.fill();
+      E.world.style.opacity = (1 - rideClamp((wt - 3.2) / 0.6) * 0.85).toFixed(3);
+      if (!R.thanked && wt > 3.4) { R.thanked = true; el("rideThanks").hidden = false; }
+    } else {
+      E.bike.style.opacity = "0";
+      E.world.style.opacity = "1";
     }
-    for (var j = 0; j < 8; j++) {
-      var q = ((j / 8 + R.z * 0.7) % 1), tq = q * q, p = at(tq), ph = 6 + 70 * tq;
-      [-1, 1].forEach(function (side) {
-        var x = cx + side * (p.half + 10 + 60 * tq);
-        g.fillStyle = "rgba(121,179,151," + (0.2 + 0.7 * q) + ")";
-        g.fillRect(x - 1.5 - tq * 2, p.y - ph, 3 + tq * 4, ph);
-        g.fillStyle = "rgba(240,180,60," + (0.3 + 0.6 * q) + ")";
-        g.fillRect(x - 1.5 - tq * 2, p.y - ph, 3 + tq * 4, 3 + tq * 5);
-      });
-    }
-    g.restore();
-    // the handlebar, which rises through a wheelie
-    var by = h - 44 - ease * h * 0.38;
-    g.save();
-    g.globalAlpha = 1 - R.fade;
-    g.translate(cx, by + shake);
-    g.rotate(-ease * 0.12);
-    g.strokeStyle = "#2b3330"; g.lineWidth = 14; g.lineCap = "round";
-    g.beginPath(); g.moveTo(-w * 0.36, 8); g.quadraticCurveTo(-w * 0.18, -16, 0, -10); g.quadraticCurveTo(w * 0.18, -16, w * 0.36, 8); g.stroke();
-    g.strokeStyle = "#0d0f0e"; g.lineWidth = 22;
-    g.beginPath(); g.moveTo(-w * 0.44, 18); g.lineTo(-w * 0.34, 8); g.stroke();
-    g.strokeStyle = R.holding ? "#79B397" : "#0d0f0e";
-    g.beginPath(); g.moveTo(w * 0.34, 8); g.lineTo(w * 0.44, 18); g.stroke();
-    // mirrors
-    g.strokeStyle = "#2b3330"; g.lineWidth = 3;
-    [-1, 1].forEach(function (sd) { g.beginPath(); g.moveTo(sd * w * 0.26, -8); g.lineTo(sd * w * 0.3, -46); g.stroke(); g.fillStyle = "#1d2422"; g.beginPath(); g.ellipse(sd * w * 0.3, -54, 20, 11, 0, 0, Math.PI * 2); g.fill(); });
-    // the tachometer: five marks, then the red "loved it" zone
-    var rr = Math.min(64, w * 0.11);
-    g.fillStyle = "#0b0d0c"; g.beginPath(); g.arc(0, -10, rr, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = "#2b3330"; g.lineWidth = 3; g.stroke();
-    var a0g = Math.PI * 0.8, span = Math.PI * 1.4;
-    for (var m = 0; m <= 6; m++) {
-      var am = a0g + span * m / 6;
-      g.strokeStyle = m >= 5 ? "#e0564b" : "#79B397"; g.lineWidth = m >= 5 ? 4 : 2;
-      g.beginPath(); g.moveTo(Math.cos(am) * (rr - 6), -10 + Math.sin(am) * (rr - 6)); g.lineTo(Math.cos(am) * (rr - 16), -10 + Math.sin(am) * (rr - 16)); g.stroke();
-      if (m >= 1 && m <= 5) { g.fillStyle = "#cfd8d2"; g.font = "600 " + Math.round(rr * 0.2) + "px system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(m, Math.cos(am) * (rr - 27), -10 + Math.sin(am) * (rr - 27)); }
-    }
-    var rv = R.locked ? R.peak : R.rev, an = a0g + span * Math.min(6.2, rv) / 6;
-    g.strokeStyle = rv > 5 ? "#e0564b" : "#f0f4ee"; g.lineWidth = 3;
-    g.beginPath(); g.moveTo(0, -10); g.lineTo(Math.cos(an) * (rr - 10), -10 + Math.sin(an) * (rr - 10)); g.stroke();
-    g.fillStyle = "#79B397"; g.beginPath(); g.arc(0, -10, 5, 0, Math.PI * 2); g.fill();
-    g.restore();
   }
 
   function renderFooter() {

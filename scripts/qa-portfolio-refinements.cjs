@@ -252,5 +252,38 @@ const assert = require('node:assert/strict');
     await links.close();
     console.log('PASS dynamic assistant citation and external product new-tab destinations');
 
+    // the footer ride: hold to rev, let go to rate; past 5 the bike wheelies
+    // across the frame and stays whole inside it at the top of the lift
+    for (const width of [390, 1280]) {
+      const ride = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ride.newPage();
+      const errors = [], sent = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/api/feedback', route => { sent.push(route.request().postData()); route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"ok":true}' }); });
+      await page.goto(base);
+      await page.getByText('Skip intro').click().catch(() => {});
+      await page.locator('#rideStage').scrollIntoViewIfNeeded();
+      assert.equal(await page.locator('#rideHow li').count(), 3, 'the ride explains itself in three steps');
+      const t = await page.locator('#rideThrottle').boundingBox();
+      assert(t.height >= 44, 'throttle is a comfortable target');
+      await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+      await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up();
+      const rated = await page.locator('#rideLevel').innerText();
+      assert.match(rated, /^[1-5] · /, `revving gives a rating (${rated})`);
+      await page.waitForFunction(() => document.getElementById('rideForm') && !document.getElementById('rideForm').hidden, null, { timeout: 5000 }).catch(() => {});
+      await page.locator('#rideAgain').click();
+      await page.locator('.ride-pick[data-rate="6"]').click();
+      await page.waitForTimeout(2200);
+      const fit = await page.evaluate(() => {
+        const s = document.getElementById('rideStage').getBoundingClientRect(), b = document.getElementById('rbBike').getBoundingClientRect();
+        return { inside: b.left >= s.left - 3 && b.right <= s.right + 3 && b.top >= s.top - 3 && b.bottom <= s.bottom + 3, b: [b.left, b.top, b.right, b.bottom].map(Math.round), s: [s.left, s.top, s.right, s.bottom].map(Math.round) };
+      });
+      assert(fit.inside, `the whole bike stays in frame mid-wheelie at ${width}px (${JSON.stringify(fit)})`);
+      await page.locator('#rideThanks').waitFor({ state: 'visible', timeout: 4000 });
+      assert.deepEqual(errors, []);
+      await ride.close();
+    }
+    console.log('PASS footer ride: rev to rate, and a wheelie that stays whole in frame');
+
   } finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

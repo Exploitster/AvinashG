@@ -4,9 +4,10 @@
 
 The files `<chapter id>-<line number>.mp3` are the narration, one per line of `STORY` in `design/avinash-console.html`.
 
-- **How they're made:** recorded locally with Kokoro, a free open-source neural voice under the Apache 2.0 licence, using `scripts/render-story-voice.py`, which also documents the setup.
-- **Voice:** `hm_omega`, an Indian male voice, at a conversational pace. The script is first person: I tell my own story.
-- **Mood and pauses:** each line's mood sets its pace, and the beats are joined with timed silences, so the pauses fall where the script puts them.
+- **How they're made:** recorded locally with Chatterbox, Resemble AI's free open-source neural voice under the MIT licence, using `scripts/render-story-voice.py`, which also documents the setup.
+- **Voice:** Chatterbox's own default voice, chosen because it sounds the most natural of the voices tried. The script is first person: I tell my own story.
+- **Pace:** each line is spoken in one breath, not split into beats, and pauses inside a line are capped, so the telling stays brisk. Each line's mood sets how much feeling goes into it.
+- **Checked:** Whisper transcribes every take, and a take that drifts from the script is recorded again.
 
 ## Pictures
 

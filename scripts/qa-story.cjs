@@ -122,7 +122,7 @@ const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
       await rec.evaluate(n => document.querySelectorAll("#storyScript [data-jump]")[n].click(), i);
       await rec.waitForTimeout(450);
       const ink = await rec.evaluate(() => {
-        const cv = document.querySelector("#storyStage .sf-canvas");
+        const cv = document.querySelector("#storyStage > .sf:last-child .sf-canvas");
         if (!cv) return -1;
         const d = cv.getContext("2d").getImageData(0, 0, cv.width, cv.height).data;
         const seen = new Set();
