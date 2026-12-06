@@ -36,3 +36,6 @@ yarn-error.log*
 /rag/worker/node_modules/
 /rag/worker/.dev.vars
 /rag/worker/dist/
+
+# Python bytecode
+__pycache__/
