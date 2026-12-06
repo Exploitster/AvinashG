@@ -42,7 +42,7 @@ GAP = 0.28         # no silence inside a line is held longer than this
 # for Gurugram [ɡʊɾʊɡɾaːm], Pune [puɳe], Udaipur [ʊdəjpʊɾ]; AIESEC's own
 # "eye-sek"; Convin, the contact-centre QA platform, said "con-vin".
 SAY = [
-    ("Gurugram", "Guru-graam"), ("Pune", "Poonay"), ("Udaipur", "Ooday-pur"),
+    ("Gurugram", "Gurugraam"), ("Pune", "Poonay"), ("Udaipur", "Ooday-pur"),
     ("Kasol", "Kasole"), ("Parvati", "Paarvati"),
     ("AIESEC", "Eye-sec"), ("Convin's", "Con-vin's"), ("Convin", "Con-vin"),
     ("Chat360", "Chat three-sixty"), ("Tragenie", "Tra-genie"), ("Yapita", "Yaa-pita"),
