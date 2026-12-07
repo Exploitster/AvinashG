@@ -10,7 +10,8 @@
  *                     frame every two seconds so seeking lands quickly
  *   film-poster.webp  an early frame, shown before the visitor presses play
  *   film.en.vtt       the captions, timed from the recordings
- * and updates STORY_FILM (length and chapter starts) in the source.
+ * and updates STORY_FILM (length, chapter starts and a version for the
+ * files' URLs) in the source.
  *
  * How: the page is built with its film engine left in (build-site.mjs
  * --film-render) and opened with ?film-render. Playwright's clock is
@@ -142,7 +143,11 @@ function mux(t, out) {
   ffmpeg(["-ss", "3", "-i", mp4, "-frames:v", "1", "-c:v", "libwebp", "-quality", "74", path.join(outDir, "film-poster.webp")]);
   execFileSync(python, [path.join(root, "scripts/story-captions.py"), "write", timeline, STORY, path.join(outDir, "film.en.vtt")], { stdio: "inherit" });
   if (!partial) {
-    const film = { dur: +t.seconds.toFixed(2), ch: t.chapters.map(c => +(c.ms / 1000).toFixed(2)) };
+    // the version the page puts in the files' URLs, so a new render is never
+    // hidden behind a cached old one
+    const hash = require("node:crypto").createHash("sha1");
+    for (const f of ["film.mp4", "film-poster.webp", "film.en.vtt"]) hash.update(fs.readFileSync(path.join(STORY, f)));
+    const film = { dur: +t.seconds.toFixed(2), ch: t.chapters.map(c => +(c.ms / 1000).toFixed(2)), v: hash.digest("hex").slice(0, 10) };
     const src = fs.readFileSync(SRC, "utf8");
     const next = src.replace(/var STORY_FILM = \{[^\n]*\};/, "var STORY_FILM = " + JSON.stringify(film) + ";");
     if (next === src && !src.includes(JSON.stringify(film))) throw new Error("STORY_FILM not found in the source");

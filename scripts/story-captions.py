@@ -10,8 +10,8 @@ each caption starts on the word it opens with. Caption text is always the
 script's wording, never Whisper's. A caption is one sentence, or part of a
 long one, and at most two lines.
 
-`check` transcribes the finished film and reports, for captions spread
-through it, how far each caption's start is from the moment its first word
+`check` transcribes the finished film around captions spread through it
+and reports how far each caption's start is from the moment its first word
 is heard. It fails when any is more than 0.3 s out.
 
 Needs faster-whisper, already in the environment render-story-voice.py uses.
@@ -21,7 +21,7 @@ import json
 import re
 import sys
 
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel, decode_audio
 
 LINE_CHARS = 42          # one caption line
 CUE_CHARS = 2 * LINE_CHARS
@@ -152,11 +152,18 @@ def read_vtt(path):
 
 def check(film, vtt, samples=16):
     cues = read_vtt(vtt)
-    heard = words_of(film)
-    said = [norm(w[0]) for w in heard]
+    # Each sampled caption is checked against a short window of the film
+    # around it: Whisper's word times drift over a long recording, so one
+    # pass over the whole film misplaces words by up to half a second.
+    audio = decode_audio(film, sampling_rate=16000)
     picks = sorted({round(i * (len(cues) - 1) / (samples - 1)) for i in range(samples)})
     worst, measured = 0.0, 0
     for c in (cues[i] for i in picks):
+        t0 = max(0.0, c["start"] - 4)
+        segs, _ = model().transcribe(audio[int(t0 * 16000):int((c["start"] + 6) * 16000)],
+                                     word_timestamps=True, beam_size=5, vad_filter=False)
+        heard = [(w.word.strip(), t0 + w.start) for s in segs for w in s.words if w.word.strip()]
+        said = [norm(w[0]) for w in heard]
         # match the caption's first two words, so a common word like "it"
         # is not found in the sentence before
         lead = [norm(w) for w in c["text"].split()[:2]]

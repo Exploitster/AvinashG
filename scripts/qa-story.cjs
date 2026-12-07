@@ -66,7 +66,7 @@ const playing = page => page.waitForFunction(() => {
       const page = await browser.newPage({ viewport: { width, height: width < 700 ? 780 : 900 } });
       const errors = [], fetched = [];
       page.on("pageerror", e => errors.push(e.message));
-      page.on("request", r => { if (MEDIA.test(r.url())) fetched.push(r.url().split("/").pop()); });
+      page.on("request", r => { if (MEDIA.test(r.url())) fetched.push(r.url().split("?")[0].split("/").pop()); });
       await page.goto(base + "#/experience");
       await page.waitForTimeout(600);
       await page.getByText("Skip intro").click().catch(() => {});
@@ -107,7 +107,7 @@ const playing = page => page.waitForFunction(() => {
         assert.equal(bar.over, 0, `the player does not overflow at ${width}px`);
         for (const c of bar.out) {
           assert.ok(c.left >= 0 && c.right <= width, `${c.name} inside the viewport at ${width}px`);
-          if (c.name !== "Seek") assert.ok(c.h >= 44, `${c.name} is 44px tall at ${width}px (${c.h})`);
+          if (c.name !== "Seek") assert.ok(Math.round(c.h) >= 44, `${c.name} is 44px tall at ${width}px (${c.h})`);
         }
         const pic = await page.locator(".sv-pic").boundingBox(), cap = await page.locator("#svCap").boundingBox();
         assert.ok(cap.y >= pic.y + pic.height - 1, "captions sit under the picture, never over the film's titles or cards");
@@ -128,7 +128,8 @@ const playing = page => page.waitForFunction(() => {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
       const errors = [];
       page.on("pageerror", e => errors.push(e.message));
-      await page.addInitScript(() => localStorage.clear());
+      // start from no saved choices, once: a reload later must keep them
+      await page.addInitScript(() => { if (!sessionStorage.getItem("qa-cleared")) { localStorage.clear(); sessionStorage.setItem("qa-cleared", "1"); } });
       await openStory(page, base);
       await page.locator("#svBig").click();
       await playing(page);
@@ -262,7 +263,7 @@ const playing = page => page.waitForFunction(() => {
     // A video that fails to load
     {
       const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
-      await page.route("**/film.mp4", r => r.abort());
+      await page.route(/\/film\.mp4(\?|$)/, r => r.abort());
       await openStory(page, base);
       await page.locator("#svBig").click();
       await page.locator(".sv-err").waitFor({ state: "visible", timeout: 8000 });
@@ -270,7 +271,7 @@ const playing = page => page.waitForFunction(() => {
       await page.locator(".sv-chap").click();
       assert.ok(await page.locator("#storyScript").isVisible(), "the chapter list still opens");
       assert.match(await page.locator("#storyScript").innerText(), /Fourteen thousand feet/, "and the script is readable");
-      await page.unroute("**/film.mp4");
+      await page.unroute(/\/film\.mp4(\?|$)/);
       await page.locator('.sv-err [data-act="retry"]').click();
       await playing(page);
       await page.close();
