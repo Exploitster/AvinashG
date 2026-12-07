@@ -78,11 +78,11 @@ On the homepage, the opening loader covers the page for several seconds, but the
 ### Key Technical Decisions
 
 - KTD1. Pre-render the film to MP4 from the existing in-page engine, recorded frame by frame on a virtual clock, rather than building a live in-browser timeline. A media element gives native seeking, playback rate, buffering and exact sound-to-picture sync. The current stalls come from chaining 52 audio files with timers. The cost is a file of roughly 10 to 15 MB, fetched only on demand (R9). Implements R1–R4 and R7.
-- KTD2. Captions are a WebVTT file attached as a track and drawn by the player's own caption layer (track mode hidden, listening to cue changes), rather than burned into the picture or drawn by the browser. Cue times come from each line's recorded start offset in the render plus Whisper word timestamps for sentence splits. Lines with matching sentence counts split at Whisper's sentence ends. Other lines split in proportion to character length. Implements R5.
-- KTD3. The film engine stays in `design/avinash-console.html`, reachable only through a render-only switch (a `film-render` query parameter) that the render script sets. This keeps the single-source rule in `AGENTS.md` and keeps re-rendering possible. Visitors never run it. Rejected: deleting the engine, which would make the film impossible to re-render; moving it to a separate design file, which splits the source of truth.
+- KTD2. Captions are a WebVTT file attached as a track and drawn by the player's own caption layer (track mode hidden, listening to cue changes), rather than burned into the picture or drawn by the browser. The one exception is iOS native fullscreen (KTD6), where the browser draws the same track because the page's own layer cannot show there. Cue times come from each line's recorded start offset in the render plus Whisper word timestamps for sentence splits. Lines with matching sentence counts split at Whisper's sentence ends. Other lines split in proportion to character length. Implements R5.
+- KTD3. The film engine stays in `design/avinash-console.html`, reachable only through a render-only switch (a `film-render` query parameter) that the render script sets. This keeps the single-source rule in `AGENTS.md` and keeps re-rendering possible. Visitors never run it, and never download it: the engine (scene drawing, infographics, line-by-line playback) sits in one marked region of the source, which `scripts/build-site.mjs` strips from `docs/index.html`. The render script loads the unstripped source. Under the switch the engine builds its own minimal stage and must not depend on the visitor dialog's controls: element lookups are null-guarded, and it exposes an explicit end-of-film flag for the recorder instead of the recorder reading a button label. Rejected: deleting the engine, which would make the film impossible to re-render; moving it to a separate design file, which splits the source of truth.
 - KTD4. Encode at 1280x720, H.264 High profile, constant quality around CRF 26, `+faststart`, AAC 96 kbps, with a WebP poster from an early frame. One rendition. The scenes are smooth gradients that compress well, so a smaller second rendition is not needed.
-- KTD5. While the loader is visible on the homepage, the page does not scroll. The root element is set to `overflow: hidden`, and wheel, touchmove and scroll-key input are cancelled. The visitor's first scroll attempt during the loader dismisses the loader instead of moving the page. When the loader closes on `#/` without a skip request, the page is pinned to the top before the intro starts. Implements R8.
-- KTD6. Custom controls rather than the `controls` attribute, so every browser gets the same controls and look. Fullscreen applies to the player container so the caption layer stays visible. iOS Safari has no element fullscreen, so it falls back to the video's own fullscreen, with the caption track switched to the browser's own display there. Implements R2–R6.
+- KTD5. While the loader is visible on the homepage, the page does not scroll. The root element is set to `overflow: hidden`, and wheel, touchmove and scroll-key input are cancelled. The visitor's first scroll attempt during the loader dismisses the loader instead of moving the page. Wheel input stays cancelled after the loader is removed until no wheel event has arrived for about 250 ms, so the tail of a trackpad flick that dismissed the loader is swallowed whole rather than scrolling through the intro. Key events aimed at the loader's own buttons and links ("Skip intro", résumé) are never cancelled. When the loader closes on `#/` without a skip request, the page is pinned to the top before the intro starts. Implements R8.
+- KTD6. Custom controls rather than the `controls` attribute, so every browser gets the same controls and look. Fullscreen applies to the player container so the caption layer stays visible. iOS Safari has no element fullscreen, so it falls back to the video's own fullscreen, with the caption track switched to the browser's own display there (the exception named in KTD2); the page's caption layer resumes on exit. Implements R2–R6.
 
 ### High-Level Technical Design
 
@@ -124,7 +124,7 @@ stateDiagram-v2
 - Speed choices are 0.75x, 1x, 1.25x, 1.5x, 1.75x and 2x. The request names "1x up to 2x". 0.75x is added because slowing down is part of the YouTube pattern the user cited.
 - Captions default to on. The visitor's caption and speed choices are remembered in localStorage.
 - Keyboard shortcuts follow YouTube: Space and K play or pause, J and L skip 10 s, the arrow keys skip 5 s, C toggles captions, M mutes, F toggles fullscreen, Shift+< and Shift+> change speed, and 0–9 jump to that tenth of the film.
-- On touch screens, double-tapping the left or right third of the video skips 10 s. The controls hide after 2.5 s of playback and come back on tap or pointer move.
+- On touch screens, a tap while the controls are hidden only reveals them. A tap while they are visible toggles play/pause, after the double-tap window (about 250 ms) has passed. A double-tap on the left or right third skips 10 s and flashes a skip indicator; a double-tap on the middle third does nothing. The controls hide after 2.5 s of playback and come back on tap, pointer move or keyboard focus. They never auto-hide while paused, while a menu is open, or while a control has focus.
 
 ---
 
@@ -139,19 +139,19 @@ stateDiagram-v2
 **Dependencies:** none.
 
 **Files:**
-- `scripts/render-story-film.cjs` (new; grows from the session's virtual-clock recorder)
+- `scripts/render-story-film.cjs` (new; port the session prototype at `/tmp/claude-0/-home-user-AvinashG/4df63a01-8daf-539d-82d0-9e0f03cf3dba/scratchpad/film.cjs` and `filmmux.py` when present, otherwise write it from KTD1's method. The repo holds no recorder yet)
 - `scripts/story-captions.py` (new)
 - `design/avinash-console.html` (render-only switch, `STORY_FILM` constant)
 - `assets/images/story/film.mp4`, `assets/images/story/film-poster.webp`, `assets/images/story/film.en.vtt` (generated)
-- `scripts/build-site.mjs` (already copies `assets/images/story/` to `docs/images/story/`; confirm the new files ship)
+- `scripts/build-site.mjs` (copies story assets by extension filter; add `vtt` so `film.en.vtt` ships, and strip the marked film-engine region from `docs/index.html` per KTD3)
 
 **Approach:**
-1. Add the render-only switch. With `film-render` in the query string, the page opens the story at 1280x720 stage size with only the stage visible: no top bar, no caption strip, no controls. The engine runs exactly as today.
+1. Add the render-only switch. With `film-render` in the query string, the page opens the story at 1280x720 stage size with only the stage visible: no top bar, no caption strip, no controls. The engine draws and times the film exactly as today, but builds its own stage and does not touch the visitor dialog's controls (KTD3). It sets an end-of-film flag the recorder polls.
 2. The recorder sets the virtual clock, fakes media playback from the mp3 durations, and syncs Web Animations to the virtual clock on every frame. It records 30 fps stage frames into ffmpeg, logs each line's start offset, then mixes the mp3s in at those offsets.
 3. The caption script transcribes each line's mp3 with word timestamps. It splits each script line into sentence cues of at most two caption lines and writes WebVTT cues offset by each line's start time. Cue text is the script's own wording, never Whisper's.
 4. The recorder writes the film duration and each chapter's start time into the `STORY_FILM` constant in the source.
 
-**Patterns to follow:** the session recorder (`film.cjs`) and muxer, `scripts/lib/browser.cjs` for launching, `scripts/render-story-voice.py` for the Whisper and ffmpeg conventions.
+**Patterns to follow:** the session prototype named under Files, when present, `scripts/lib/browser.cjs` for launching, `scripts/render-story-voice.py` for the Whisper and ffmpeg conventions.
 
 **Test scenarios:**
 - Running the render on a clean checkout produces all three files and updates `STORY_FILM` with 13 chapter starts in ascending order.
@@ -174,7 +174,7 @@ stateDiagram-v2
 - `scripts/qa-story.cjs` (rewritten for the player)
 
 **Approach:**
-1. The dialog holds a `video` element with `preload="none"`, `playsinline`, the poster, and the VTT track. A caption layer sits over the video, and the control bar sits under it.
+1. The dialog holds a `video` element with `preload="none"` and `playsinline`. The poster and the track's source are set from script when the dialog first opens, not in the static markup, because a poster attribute downloads even inside a hidden dialog (R9). A caption layer sits over the video, and the control bar sits under it.
 2. The control bar has these controls:
    - play/pause
    - back 10 s and forward 10 s
@@ -183,9 +183,12 @@ stateDiagram-v2
    - speed menu, captions toggle and mute/volume
    - the script list as chapters
    - fullscreen
-3. Keyboard shortcuts and touch gestures follow the Assumptions. Shortcuts apply only while the dialog is open and focus is not in a text field.
-4. Loading shows a spinner. A media error shows a short message and keeps the script list readable. Closing the dialog pauses the video and returns focus to the launcher, as today.
-5. The "About N min" label comes from `STORY_FILM`.
+3. Narrow screens: below about 480px the bar becomes two rows. The scrubber and times sit on the top row. The bottom row holds at most six 44px targets: play, back 10, forward 10, captions, speed, and a "more" button whose menu (44px rows) holds mute, chapters and fullscreen. Wider screens show every control in one row.
+4. Accessibility: the scrubber is a slider with a spoken value such as "1:20 of 4:43, chapter 3", and its arrow keys step 5 s while the global handler ignores them. Toggles report pressed state. The speed and "more" menus report expanded state, close on Esc and return focus to their button. Global shortcuts skip events that a focused button, slider or menu already handles. The caption layer is not a live region, so screen readers do not read every cue over the voice.
+5. Captions: bottom-centred on a semi-opaque dark plate, sized to the video width and never below 11.5px. They rise above the control bar while it shows. On portrait phones they sit in the space below the picture. They must not cover the infographic card's content in any chapter.
+6. Keyboard shortcuts and touch gestures follow the Assumptions. Shortcuts apply only while the dialog is open and focus is not in a text field.
+7. A centre overlay on the video has four states, each with a 44px or larger control: a large play button over the poster (Ready), a spinner (Loading), a replay button (Ended), and a short message with a Retry button (Error), with the script list still usable. Closing the dialog pauses the video and returns focus to the launcher, as today.
+8. The "About N min" label comes from `STORY_FILM`.
 
 **Patterns to follow:** the existing dialog's focus trap and close behaviour (`storyOpen`, `storyClose`). Reuse the footer ride's pointer-capture handling (`rideBind`) for scrubber dragging. Use the site's tap-target and type-size rules from the QA audit.
 
@@ -199,10 +202,15 @@ stateDiagram-v2
 - Clicking chapter 7 in the script list seeks to chapter 7's start time.
 - At 320px and 390px widths the control bar fits without horizontal overflow, and every control is at least 44px tall.
 - Escape closes the dialog, pauses playback, and returns focus to `#storyLaunch`.
-- A failing video source shows the error message, and the script list still opens.
+- A failing video source shows the error message with a Retry button, and the script list still opens. Ended shows a replay button that restarts from 0.
+- Opening the homepage fetches no poster; opening the story fetches the poster but not the MP4.
+- On a touch emulation, one tap with hidden controls reveals them without pausing; a double-tap on the right third adds 10 s without pausing.
+- The scrubber exposes a slider role and a readable value; Space on a focused button activates that button only.
+- In iOS native fullscreen (emulated or checked on the preview), captions still show.
+- In a screenshot of every chapter, the caption does not overlap the infographic card.
 - The film shows no links or buttons inside the picture (the no-CTA rule carries over).
 
-**Verification:** `scripts/qa-story.cjs` passes, and a manual watch-through at 1x and 2x shows no stall.
+**Verification:** `scripts/qa-story.cjs` passes, and a manual watch-through at 1x and 2x shows no stall. After the new dialog markup lands, a short render (the recorder's max-seconds option, about 30 s of film) still runs and finds the end flag, proving U2 did not break re-rendering.
 
 ### U3. Keep the homepage intro from being consumed behind the loader
 
@@ -217,7 +225,7 @@ stateDiagram-v2
 - `scripts/qa-portfolio-refinements.cjs` (new scenario)
 
 **Approach:**
-1. While the loader shows on `#/`, set the root element to `overflow: hidden` and cancel wheel, touchmove and scroll keys. The first such input dismisses the loader early, through the same path the loader's own timeout uses.
+1. While the loader shows on `#/`, set the root element to `overflow: hidden` and cancel wheel, touchmove and scroll keys, except key events aimed at the loader's own buttons and links. The first such input dismisses the loader early, through the same path the loader's own timeout uses. Keep cancelling wheel input after removal until 250 ms pass with no wheel event (KTD5).
 2. On dismissal without a skip request, pin the page to the top and reset the intro progress to 0 before the intro listens to scroll.
 3. "Skip intro" keeps its current behaviour of jumping to content. Non-home routes are unaffected.
 
@@ -225,7 +233,9 @@ stateDiagram-v2
 
 **Test scenarios:**
 - Three mouse-wheel notches while the loader shows: when it closes, `scrollY` is 0, the stage is fully opaque and the monitor intro is visible.
-- A wheel input during the loader closes the loader within 300 ms.
+- A wheel input during the loader starts its exit within 300 ms and removes it within 800 ms.
+- A 1.5 s stream of decaying wheel deltas (a trackpad flick) that starts during the loader leaves `scrollY` at 0 after the stream ends.
+- Tabbing to "Skip intro" and pressing Space or Enter skips to content.
 - "Skip intro" still lands at the content heading.
 - Loading `#/work` directly shows content at the top, with no intro and no scroll lock left behind.
 - After the loader closes, normal scrolling plays the intro, as the existing "fast wheel handoff" test expects.
@@ -259,7 +269,8 @@ stateDiagram-v2
 
 **Test scenarios:**
 - `scripts/qa-lighthouse.cjs` reports mobile Performance ≥ 90 and desktop ≥ 95, and Accessibility, Best Practices and SEO ≥ 95.
-- No story media (mp4, mp3, vtt) is requested during homepage load.
+- No story media (mp4, mp3, vtt, poster webp) is requested during homepage load.
+- The built `docs/index.html` contains none of the film engine's scene-drawing code.
 
 **Verification:** scores meet Success Criteria, and `qa-performance` still passes.
 
@@ -297,7 +308,7 @@ stateDiagram-v2
 
 - R1–R10 hold, and every unit's verification passes.
 - The film, poster and captions are committed under `assets/images/story/`, built into `docs/`, and play on the Vercel preview.
-- The line-by-line engine no longer runs for visitors. It is reachable only through the render-only switch.
+- The line-by-line engine no longer runs for visitors and is not shipped to them. It is reachable only through the render-only switch on the source.
 - No leftover scratch code, debug logging or unused player markup in the diff.
 - The PR body lists the Lighthouse scores before and after, and the deferred items.
 
@@ -307,4 +318,4 @@ stateDiagram-v2
 - Loader gate and skip path: `design/avinash-console.html` (`window.__vload`, `finish()`, `skipIntroToContent`).
 - Intro progress and landing: `introTick`, `updateIntro`, `applyIntro`, `setupIntroST` in `design/avinash-console.html`.
 - Current player: `storyPlayLine`, `storySay`, `storyRenderChapter` in `design/avinash-console.html`.
-- Session film recorder: virtual-clock frame capture with Playwright's clock and Web Animations sync, 8583 frames at 30 fps, 283 s, 0 page errors.
+- Session film recorder: virtual-clock frame capture with Playwright's clock and Web Animations sync, 8583 frames at 30 fps (about 286 s), 0 page errors. A full render took about 25 minutes.
