@@ -3842,7 +3842,7 @@
     <span class="sl-text"><span class="sl-kicker">No scrolling</span><span class="sl-label">Hear my story</span></span>
   </button>
   <a class="cta-top" href="#/contact">Let's connect</a>
-  <button class="nav-toggle" id="navToggle" aria-expanded="false" aria-controls="navDrawer">
+  <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navDrawer">
     <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="nav-toggle-label">Menu</span>
   </button>
@@ -5410,7 +5410,7 @@ function bootPortfolio() {
   /* The rendered film: its length in seconds, and the second each chapter
      starts, in STORY order. Written by scripts/render-story-film.cjs from
      the render itself; do not edit by hand. */
-  var STORY_FILM = {"dur":286.1,"ch":[0,13.75,22.15,39.52,54.42,72.25,91.44,136.58,183.22,215.26,230.09,249.77,270.36]};
+  var STORY_FILM = {"dur":286.1,"ch":[0,13.75,22.15,39.52,54.42,72.25,91.44,136.58,183.22,215.26,230.09,249.77,270.36],"v":"b42f4f633f"};
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
 
@@ -5422,6 +5422,9 @@ function bootPortfolio() {
      are attached when the dialog first opens, the video when it first
      plays. */
   var STORY_SRC = "images/story/film";
+  // the film's files keep their names when it is rendered again, so their
+  // URLs carry its version (STORY_FILM.v) and can be cached for a year
+  function svUrl(ext) { return STORY_SRC + ext + (STORY_FILM.v ? "?v=" + STORY_FILM.v : ""); }
   var STORY_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
   var sv = { v: null, pending: 0, ch: -1, menu: null, menuBtn: null, hideT: 0, tapT: 0, tap: null, drag: false, raf: 0, lastFocus: null };
 
@@ -5444,7 +5447,7 @@ function bootPortfolio() {
   function svFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 
   function svPlay() {
-    if (!sv.v.getAttribute("src")) sv.v.src = STORY_SRC + ".mp4";
+    if (!sv.v.getAttribute("src")) sv.v.src = svUrl(".mp4");
     var p = sv.v.play();
     if (p && p.catch) p.catch(function () { /* blocked or interrupted: the play button stays */ });
   }
@@ -5544,7 +5547,7 @@ function bootPortfolio() {
     else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
     else if (sv.v.webkitEnterFullscreen) {
       // iPhone: only the video itself can go full screen
-      if (!sv.v.getAttribute("src")) sv.v.src = STORY_SRC + ".mp4";
+      if (!sv.v.getAttribute("src")) sv.v.src = svUrl(".mp4");
       sv.v.webkitEnterFullscreen();
     }
   }
@@ -5731,10 +5734,10 @@ function bootPortfolio() {
     document.body.classList.add("menu-open");
     // attached here, not in the markup: a poster downloads even while the
     // dialog is hidden, and every page load would pay for it
-    if (!sv.v.getAttribute("poster")) sv.v.setAttribute("poster", STORY_SRC + "-poster.webp");
+    if (!sv.v.getAttribute("poster")) sv.v.setAttribute("poster", svUrl("-poster.webp"));
     var tr = el("svTrack");
     if (!tr.getAttribute("src")) {
-      tr.src = STORY_SRC + ".en.vtt";
+      tr.src = svUrl(".en.vtt");
       if (svTrack()) svTrack().mode = "hidden";
     }
     svState();

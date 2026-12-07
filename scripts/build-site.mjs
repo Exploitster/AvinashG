@@ -85,7 +85,9 @@ for (const [from, to, cdn] of VENDOR) {
   if (!body.includes(cdn)) {
     throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
   }
-  body = body.split(cdn).join("vendor/" + to);
+  // the version rides in the URL, so the host can cache these for a year
+  // and an upgrade is still fetched at once
+  body = body.split(cdn).join("vendor/" + to + "?v=" + /@([^/]+)\//.exec(cdn)[1]);
 }
 if (body.includes("cdn.jsdelivr.net")) {
   throw new Error("a CDN URL survived vendoring - add it to VENDOR or fix the version in the source");
