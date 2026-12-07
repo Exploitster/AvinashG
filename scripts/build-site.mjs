@@ -19,16 +19,31 @@ const { resumeUrl } = createRequire(import.meta.url)("./lib/site.cjs");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
-const OUT = resolve(root, "docs/index.html");
+/* --film-render builds the page the film recorder opens
+   (scripts/render-story-film.cjs): the same page with the film engine left
+   in, written next to index.html for the length of the render. The ordinary
+   build strips that engine, which visitors never run, and deletes any
+   leftover copy of the render page so it never ships. */
+const FILM_RENDER = process.argv.includes("--film-render");
+const OUT = resolve(root, FILM_RENDER ? "docs/film-render.html" : "docs/index.html");
 
 let body = readFileSync(SRC, "utf8");
+const ENGINE = /\/\* film-engine:start\b[\s\S]*?\/\* film-engine:end \*\//g;
+const engines = body.match(ENGINE) || [];
+if (engines.length !== 2) {
+  throw new Error(`expected the film engine's two marked regions (styles and script), found ${engines.length}`);
+}
+if (!FILM_RENDER) {
+  body = body.replace(ENGINE, "");
+  rmSync(resolve(root, "docs/film-render.html"), { force: true });
+}
 const RESUME_URL = resumeUrl(body);
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
 }
-/* Organisation logos, place photographs, and story mode's voice-over and
-   video clips: every file in these folders is published, so adding one
+/* Organisation logos, place photographs, and story mode's film, poster,
+   captions and voice-over: every file in these folders is published, so adding one
    needs no edit here. Stale copies are cleared first
    so a file deleted from assets/ does not live on in docs/. */
 for (const dir of ["logos", "places", "story"]) {
@@ -38,7 +53,7 @@ for (const dir of ["logos", "places", "story"]) {
   if (!existsSync(from)) continue;
   mkdirSync(to, { recursive: true });
   for (const name of readdirSync(from)) {
-    if (/\.(webp|svg|png|jpe?g|mp4|webm|mp3|m4a)$/i.test(name)) copyFileSync(resolve(from, name), resolve(to, name));
+    if (/\.(webp|svg|png|jpe?g|mp4|webm|mp3|m4a|vtt)$/i.test(name)) copyFileSync(resolve(from, name), resolve(to, name));
   }
 }
 

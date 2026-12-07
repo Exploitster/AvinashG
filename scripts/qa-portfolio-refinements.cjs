@@ -200,6 +200,84 @@ const assert = require('node:assert/strict');
     await touchPage.waitForFunction(y => scrollY > y + 200, touchLandingY);
     await touchContext.close();
     console.log('PASS native touch swipe handoff');
+    // The page must not move behind the loader: scrolling there used to run
+    // the monitor intro unseen, so the visitor landed past it.
+    async function loaderPage(hash) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const p = await ctx.newPage();
+      await p.goto(base + (hash || ''), { waitUntil: 'commit' });
+      await p.locator('#vload.on').waitFor();
+      await p.mouse.move(640, 400);
+      return { ctx, p };
+    }
+    const atIntro = p => p.evaluate(() => ({ y: scrollY, stage: getComputedStyle(document.querySelector('#stage')).visibility }));
+    {
+      const { ctx, p } = await loaderPage();
+      const t0 = Date.now();
+      for (let i = 0; i < 3; i++) await p.mouse.wheel(0, 120);
+      await p.locator('#vload.out').waitFor({ timeout: 300 });
+      await p.locator('#vload').waitFor({ state: 'detached', timeout: 800 });
+      assert(Date.now() - t0 < 1200, 'wheel input dismisses the loader promptly');
+      await p.waitForTimeout(400);
+      const s = await atIntro(p);
+      assert(s.y === 0 && s.stage !== 'hidden', 'three wheel notches on the loader leave the intro at its start: ' + JSON.stringify(s));
+      // and the intro still scrolls once the gesture is over
+      await p.mouse.wheel(0, 300);
+      await p.waitForFunction(() => scrollY > 100);
+      await ctx.close();
+    }
+    {
+      // a trackpad flick keeps sending wheel events after the loader has gone
+      const { ctx, p } = await loaderPage();
+      for (let i = 0, d = 160; i < 30; i++, d *= 0.9) { await p.mouse.wheel(0, Math.max(4, Math.round(d))); await p.waitForTimeout(50); }
+      await p.locator('#vload').waitFor({ state: 'detached' });
+      await p.waitForTimeout(400);
+      const s = await atIntro(p);
+      assert(s.y === 0 && s.stage !== 'hidden', 'a decaying flick across the loader does not carry into the intro: ' + JSON.stringify(s));
+      await ctx.close();
+    }
+    {
+      // Space on the page, and a reload after scrolling (the browser restores
+      // the old position), both used to land past the monitor
+      for (const how of ['space', 'reload']) {
+        const { ctx, p } = await loaderPage();
+        if (how === 'space') await p.keyboard.press('Space');
+        else {
+          await p.locator('#vload').waitFor({ state: 'detached' });
+          await p.evaluate(() => scrollTo(0, 1500));
+          await p.waitForTimeout(400);
+          await p.reload({ waitUntil: 'commit' });
+        }
+        await p.locator('#vload').waitFor({ state: 'detached' });
+        await p.waitForTimeout(400);
+        const s = await atIntro(p);
+        assert(s.y === 0 && s.stage !== 'hidden', how + ' leaves the intro at its start: ' + JSON.stringify(s));
+        await ctx.close();
+      }
+    }
+    {
+      // keyboard: Tab to "Skip intro" and press Space or Enter
+      for (const key of ['Space', 'Enter']) {
+        const { ctx, p } = await loaderPage();
+        await p.locator('#loaderSkip').focus();
+        await p.keyboard.press(key);
+        await p.locator('#vload').waitFor({ state: 'detached' });
+        await p.waitForFunction(() => getComputedStyle(document.querySelector('#stage')).visibility === 'hidden');
+        assert(await p.locator('#view .hero h1').isVisible(), key + ' on Skip intro goes to the portfolio');
+        await ctx.close();
+      }
+    }
+    {
+      // a deep link is not pinned to the top, and scrolls normally after the loader
+      const { ctx, p } = await loaderPage('#/work');
+      await p.locator('#vload').waitFor({ state: 'detached' });
+      await p.waitForTimeout(300);
+      const y = await p.evaluate(() => scrollY);
+      await p.mouse.wheel(0, 400);
+      await p.waitForFunction(start => scrollY > start + 100, y);
+      await ctx.close();
+    }
+    console.log('PASS the page holds still behind the loader; wheel, flick and keys leave the intro at its start');
     for (const scenario of ['normal', 'blocked-gif', 'reduced-motion']) {
       const portraitContext = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: scenario === 'reduced-motion' ? 'reduce' : 'no-preference' });
       const portraitPage = await portraitContext.newPage();

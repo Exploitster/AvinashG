@@ -3044,9 +3044,164 @@
   }
   .story-close:hover { border-color: var(--signal); }
 
-  /* the "video frame" */
-  .story-stage { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
-  @media (max-width: 640px) { .story-stage { aspect-ratio: 4 / 5; } }
+  /* the player: picture, caption strip, then the control bar */
+  .sv { position: relative; display: flex; flex-direction: column; background: #000; color: var(--paper); }
+  .sv-pic { position: relative; aspect-ratio: 16 / 9; background: #000; overflow: hidden; }
+  .sv-video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #000; object-fit: contain; }
+  .sv-video::cue { font-size: 1.1em; background: rgba(0, 0, 0, .72); }
+  .sv-hit { position: absolute; inset: 0; z-index: 1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  .sv-mid { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; pointer-events: none; }
+  .sv-mid > * { grid-area: 1 / 1; display: none; pointer-events: auto; }
+  .sv-big {
+    width: 76px; height: 76px; place-items: center;
+    color: #04150E; background: var(--signal); border: 0; border-radius: 50%; cursor: pointer;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, .55);
+  }
+  .sv-big svg { width: 32px; height: 32px; fill: currentColor; stroke: currentColor; }
+  .sv-again svg { fill: none; }
+  .sv:not(.is-started):not(.is-playing) .sv-start,
+  .sv.is-ended .sv-again { display: grid; }
+  .sv.is-ended .sv-start { display: none; }
+  .sv.is-loading:not(.is-error) .sv-spin { display: block; }
+  .sv.is-error .sv-err { display: grid; }
+  .sv.is-error .sv-start, .sv.is-error .sv-spin { display: none; }
+  .sv-spin { width: 48px; height: 48px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .22); border-top-color: var(--signal); animation: sv-spin .8s linear infinite; pointer-events: none !important; }
+  @keyframes sv-spin { to { transform: rotate(360deg); } }
+  .sv-err { gap: 10px; justify-items: center; padding: 16px 20px; text-align: center; background: rgba(0, 0, 0, .78); border-radius: 12px; }
+  .sv-err p { margin: 0; font-size: .95rem; }
+  .sv-pill {
+    min-height: 44px; padding: 8px 20px; font: inherit; font-size: .9rem; font-weight: 600;
+    color: #04150E; background: var(--signal); border: 0; border-radius: 999px; cursor: pointer;
+  }
+  .sv-flash {
+    position: absolute; z-index: 2; top: 50%; padding: 10px 16px; margin-top: -22px;
+    font-family: var(--f-mono); font-size: .95rem; color: #fff;
+    background: rgba(0, 0, 0, .6); border-radius: 999px; opacity: 0; pointer-events: none;
+  }
+  .sv-flash.left { left: 12%; } .sv-flash.right { right: 12%; }
+  .sv-flash.go { animation: sv-flash .7s ease-out; }
+  @keyframes sv-flash { 0% { opacity: 1; transform: scale(.9); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; } }
+
+  /* captions sit in their own strip under the picture, so they never cover
+     the film's titles or its infographic cards */
+  .sv-cap {
+    min-height: 3.2em; margin: 0; padding: 12px 20px 4px;
+    font-family: var(--f-display); font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.45;
+    white-space: pre-line; text-align: center; color: var(--paper);
+  }
+  .sv.cc-off .sv-cap { visibility: hidden; }
+
+  .sv-bar { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; padding: 6px 12px 12px; }
+  .sv-seek { position: relative; order: 0; flex: 1 1 100%; height: 32px; display: flex; align-items: center; cursor: pointer; touch-action: none; border-radius: 6px; }
+  .sv-rail { position: relative; flex: 1; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .2); transition: height .15s; }
+  .sv-seek:hover .sv-rail, .sv-seek.dragging .sv-rail, .sv-seek:focus-visible .sv-rail { height: 6px; }
+  .sv-buf, .sv-fill { position: absolute; inset: 0; border-radius: inherit; transform: scaleX(0); transform-origin: left; }
+  .sv-buf { background: rgba(255, 255, 255, .32); }
+  .sv-fill { background: var(--signal); }
+  .sv-ticks i { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -1px; background: #000; }
+  .sv-knob { position: absolute; top: 50%; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 3px rgba(0, 0, 0, .35); }
+  .sv-tip {
+    position: absolute; bottom: 100%; margin-bottom: 4px; transform: translateX(-50%);
+    padding: 4px 8px; white-space: nowrap; font-size: .8rem; color: #fff;
+    background: rgba(0, 0, 0, .85); border-radius: 6px; opacity: 0; pointer-events: none; transition: opacity .12s;
+  }
+  .sv-tip.on { opacity: 1; }
+  .sv-time { order: 4; padding: 0 6px; font-family: var(--f-mono); font-size: .8rem; color: var(--dim); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sv-br { display: none; }
+  .sv-btn {
+    position: relative; min-width: 44px; height: 44px; padding: 0 10px;
+    display: inline-flex; align-items: center; justify-content: center; gap: 2px;
+    font: inherit; font-size: .86rem; font-weight: 600; color: var(--paper);
+    background: transparent; border: 1px solid transparent; border-radius: 10px; cursor: pointer;
+  }
+  .sv-btn:hover { background: rgba(255, 255, 255, .08); }
+  .sv-btn svg { width: 22px; height: 22px; fill: currentColor; stroke: currentColor; }
+  .sv-btn b { font-size: .68rem; font-family: var(--f-mono); }
+  .sv-back svg, .sv-fwd svg { width: 16px; height: 16px; }
+  .sv-playbtn { order: 1; } .sv-back { order: 2; } .sv-fwd { order: 3; }
+  .sv-gap { order: 5; flex: 1; }
+  .sv-cc { order: 6; } .sv-bar > .sv-pop:not(.sv-narrow) { order: 7; } .sv-mute { order: 8; } .sv-chap { order: 9; } .sv-full { order: 10; } .sv-narrow { order: 11; }
+  .sv-playbtn .i-pause, .sv-playbtn.on .i-play { display: none; }
+  .sv-playbtn.on .i-pause { display: inline; }
+  .sv-cc { letter-spacing: .04em; }
+  .sv-cc[aria-pressed="true"] { box-shadow: inset 0 -3px 0 var(--signal); }
+  .sv-mute .i-x, .sv.is-muted .sv-mute .i-waves { display: none; }
+  .sv.is-muted .sv-mute .i-x { display: inline; }
+  .sv-chap { border-color: var(--rule); border-radius: 999px; padding: 0 14px; }
+  .sv-chap[aria-expanded="true"] { border-color: var(--signal); color: var(--signal); }
+  .sv-pop { position: relative; }
+  .sv-narrow { display: none; }
+  .sv-menu {
+    position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 5; min-width: 150px; padding: 6px;
+    display: grid; background: #111517; border: 1px solid var(--rule); border-radius: 12px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .6);
+  }
+  .sv-menu[hidden] { display: none; }
+  .sv-menu button {
+    min-height: 44px; padding: 0 14px; text-align: left; font: inherit; font-size: .9rem;
+    color: var(--paper); background: none; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .sv-menu button:hover, .sv-menu button:focus-visible { background: rgba(255, 255, 255, .08); }
+  .sv-menu [aria-checked="true"] { color: var(--signal); }
+  .sv-menu [aria-checked="true"]::before { content: "✓ "; }
+  .sv :focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
+
+  /* narrow screens: scrubber and times on one row, at most six controls
+     on the next, the rest behind "more" */
+  @media (max-width: 599px) {
+    .sv-seek { flex: 1 1 auto; }
+    .sv-time { order: 1; padding: 0 0 0 4px; }
+    .sv-br { display: block; order: 1; flex-basis: 100%; height: 0; }
+    .sv-playbtn, .sv-back, .sv-fwd, .sv-cc, .sv-bar > .sv-pop, .sv-narrow { order: 2; }
+    .sv-bar { justify-content: space-between; padding: 4px 6px 8px; gap: 0; }
+    .sv-gap, .sv-wide { display: none; }
+    .sv-narrow { display: block; }
+    .sv-btn { padding: 0 6px; }
+    .sv-cap { padding: 10px 14px 2px; }
+  }
+
+  /* full screen: the picture fills it, captions and the bar sit over the
+     bottom, and the bar fades away during playback */
+  .sv:fullscreen { justify-content: center; }
+  .sv:-webkit-full-screen { justify-content: center; }
+  .sv:fullscreen .sv-pic { position: absolute; inset: 0; aspect-ratio: auto; }
+  .sv:-webkit-full-screen .sv-pic { position: absolute; inset: 0; aspect-ratio: auto; }
+  .sv:fullscreen .sv-cap, .sv:fullscreen .sv-bar { position: absolute; left: 0; right: 0; transition: opacity .3s, bottom .3s; }
+  .sv:-webkit-full-screen .sv-cap, .sv:-webkit-full-screen .sv-bar { position: absolute; left: 0; right: 0; transition: opacity .3s, bottom .3s; }
+  .sv:fullscreen .sv-bar { bottom: 0; padding-top: 28px; background: linear-gradient(to top, rgba(0, 0, 0, .8), transparent); }
+  .sv:-webkit-full-screen .sv-bar { bottom: 0; padding-top: 28px; background: linear-gradient(to top, rgba(0, 0, 0, .8), transparent); }
+  .sv:fullscreen .sv-cap { z-index: 2; bottom: 112px; min-height: 0; pointer-events: none; }
+  .sv:-webkit-full-screen .sv-cap { z-index: 2; bottom: 112px; min-height: 0; pointer-events: none; }
+  .sv:fullscreen .sv-cap:not(:empty) { justify-self: center; margin: 0 auto; width: fit-content; max-width: 80%; padding: 6px 14px; background: rgba(0, 0, 0, .72); border-radius: 6px; }
+  .sv:-webkit-full-screen .sv-cap:not(:empty) { justify-self: center; margin: 0 auto; width: fit-content; max-width: 80%; padding: 6px 14px; background: rgba(0, 0, 0, .72); border-radius: 6px; }
+  .sv.idle .sv-bar { opacity: 0; pointer-events: none; }
+  .sv.idle .sv-cap { bottom: 28px; }
+  .sv.idle, .sv.idle .sv-hit { cursor: none; }
+  @media (prefers-reduced-motion: reduce) {
+    .sv-spin { animation-duration: 2s; }
+    .sv-flash.go { animation: none; }
+  }
+
+  .story-script { margin: 0; padding: 4px 16px 18px; list-style: none; border-top: 1px solid var(--rule); }
+  .story-script[hidden] { display: none; }
+  .story-script li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
+  .story-jump {
+    display: grid; gap: 2px; width: 100%; min-height: 44px;
+    padding: 4px 6px; text-align: left;
+    font: inherit; color: var(--paper);
+    background: none; border: 0; border-radius: 8px; cursor: pointer;
+  }
+  .story-jump:hover .story-jump-t, .story-jump.now .story-jump-t { color: var(--signal); }
+  .story-jump-k { font-family: var(--f-mono); font-size: .75rem; color: var(--dim-2); }
+  .story-jump-t { font-weight: 600; }
+  .story-jump-lines { margin: 4px 6px 0; font-size: .9rem; line-height: 1.6; color: var(--dim); }
+  @media (prefers-reduced-motion: reduce) { .story { animation: none; } }
+
+  /* film-engine:start - the film's own styles, used only when the page
+     renders the film (?film-render); the build strips them */
+  /* the film's frames */
+  html.film-render, html.film-render body { overflow: hidden; }
+  .film-stage { position: fixed; left: 0; top: 0; z-index: 2147483647; width: 1280px; height: 720px; background: #000; overflow: hidden; }
   .sf { position: absolute; inset: 0; color: #fff; }
   .sf-bg { position: absolute; inset: 0; }
   .sf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -3141,7 +3296,6 @@
     opacity: .09;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   }
-  .sf-video { opacity: .85; }
   .sf-canvas { display: block; }
   .has-scene .sf-bg { background: #000; animation: none; }
   .has-scene .sf-portrait { opacity: .55; }
@@ -3153,7 +3307,6 @@
   .sf.in { animation: sf-fade .9s cubic-bezier(.4, 0, .2, 1) both; }
   .sf.out { pointer-events: none; }
   .sf.out .sf-body, .sf.out .sf-top { opacity: 0; transition: opacity .35s ease; }
-  .story-caption { font-family: var(--f-display); letter-spacing: -.005em; }
 
   /* entrance: the frame cuts in like a shot change */
   .sf.in .sf-img:not(.sf-canvas) { animation: sf-kb 14s ease-out both; }
@@ -3165,78 +3318,9 @@
   @keyframes sf-rise { from { opacity: 0; transform: translateY(16px); } }
   @keyframes sf-fade { from { opacity: 0; } }
 
-  /* caption, progress and controls */
-  .story-caption {
-    min-height: 3.4em;
-    margin: 0;
-    padding: 16px 20px 6px;
-    font-size: clamp(1rem, 2vw, 1.2rem);
-    line-height: 1.5;
-    color: var(--paper);
-  }
-  .story-caption.tracking span { color: var(--dim-2); transition: color .2s; }
-  .story-caption.tracking span.said { color: var(--paper); }
-  .story-progress { display: flex; gap: 4px; padding: 8px 20px 0; }
-  .story-seg { flex: 1; height: 3px; border-radius: 2px; background: var(--rule-2); }
-  .story-seg.done { background: var(--signal); }
-  .story-seg.now {
-    background: linear-gradient(90deg, var(--signal) 50%, var(--rule-2) 50%);
-    background-size: 200% 100%;
-    background-position: 100% 0;
-    animation: seg-fill var(--seg-ms, 20s) linear forwards;
-    animation-play-state: paused;
-  }
-  .story-scrim.is-playing .story-seg.now { animation-play-state: running; }
-  @keyframes seg-fill { to { background-position: 0 0; } }
-  .story-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px 16px 16px; }
-  .story-bar-gap { flex: 1; }
-  .story-ctl {
-    width: 44px; height: 44px;
-    display: grid; place-items: center;
-    color: var(--paper);
-    background: var(--panel-2);
-    border: 1px solid var(--rule);
-    border-radius: 50%;
-    cursor: pointer;
-  }
-  .story-ctl svg { width: 18px; height: 18px; fill: currentColor; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; }
-  .story-ctl:disabled { opacity: .4; cursor: default; }
-  .story-play { width: 52px; height: 52px; color: #04150E; background: var(--signal); border-color: var(--signal); }
-  .story-play .i-pause, .story-play.is-playing .i-play { display: none; }
-  .story-play.is-playing .i-pause { display: block; }
-  .story-count { min-width: 3.5em; font-family: var(--f-mono); font-size: .8rem; color: var(--dim); }
-  .story-btn {
-    min-height: 44px;
-    padding: 8px 14px;
-    font: inherit; font-size: .86rem;
-    color: var(--paper);
-    background: transparent;
-    border: 1px solid var(--rule);
-    border-radius: 999px;
-    cursor: pointer;
-  }
-  .story-btn:hover, .story-ctl:not(:disabled):hover { border-color: var(--signal); }
-  .story-btn:disabled { color: var(--dim); cursor: default; }
-  @media (max-width: 480px) { .story-bar-gap { flex-basis: 100%; height: 0; } }
-
-  .story-script { margin: 0; padding: 4px 16px 18px; list-style: none; border-top: 1px solid var(--rule); }
-  .story-script[hidden] { display: none; }
-  .story-script li { padding: 10px 0; border-bottom: 1px solid var(--rule); }
-  .story-jump {
-    display: grid; gap: 2px; width: 100%; min-height: 44px;
-    padding: 4px 6px; text-align: left;
-    font: inherit; color: var(--paper);
-    background: none; border: 0; border-radius: 8px; cursor: pointer;
-  }
-  .story-jump:hover .story-jump-t, .story-jump.now .story-jump-t { color: var(--signal); }
-  .story-jump-k { font-family: var(--f-mono); font-size: .75rem; color: var(--dim-2); }
-  .story-jump-t { font-weight: 600; }
-  .story-jump-lines { margin: 4px 6px 0; font-size: .9rem; line-height: 1.6; color: var(--dim); }
-
-
   /* ---------- the film's own look (shares nothing with the site's) ----------
      A travel journal: cream paper, ink, marigold, vermilion, a serif face. */
-  .story { --j-paper: #F4ECDD; --j-ink: #1E1A15; --j-mari: #F2A33A; --j-verm: #D64933; --j-indigo: #2B3A67; --j-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .film-stage { --j-paper: #F4ECDD; --j-ink: #1E1A15; --j-mari: #F2A33A; --j-verm: #D64933; --j-indigo: #2B3A67; --j-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
   .sf-chapter { color: var(--j-mari); }
   .sf-top { font-family: var(--j-serif); letter-spacing: .08em; }
   .sf-title { font-family: var(--j-serif); font-weight: 700; letter-spacing: -.01em; color: var(--j-paper); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
@@ -3346,9 +3430,10 @@
     .ig, .ig *, .ig *::before, .ig *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }
   }
   @media (prefers-reduced-motion: reduce) {
-    .story, .sf.in, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg, .sf-grain { animation: none !important; }
+    .sf.in, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg, .sf-grain { animation: none !important; }
     .sf-stat { transition: none; }
   }
+  /* film-engine:end */
 </style>
 
 <div class="vload" id="vload" aria-label="Opening animation">
@@ -3378,6 +3463,10 @@
       if (gate.done) return;
       gate.done = true;
       if (node && node.parentNode) node.parentNode.removeChild(node);
+      // the visitor starts at the top of the monitor intro, unless they
+      // asked to skip it
+      if (!gate.skipRequested && /^#?\/?$/.test(location.hash)) window.scrollTo(0, 0);
+      release();
       var cbs = gate.cbs;
       gate.cbs = [];
       for (var i = 0; i < cbs.length; i++) {
@@ -3405,6 +3494,42 @@
         if (skip) skip.addEventListener(eventName, requestSkip);
         if (resume && eventName === "click") resume.addEventListener(eventName, openResume);
       });
+    }
+
+    /* The page must not move behind the loader. Scrolling there used to run
+       the monitor intro unseen: three wheel notches spent a third of it, a
+       flick all of it, and the visitor landed past it as if the page had
+       scrolled itself. So while the loader shows, wheel, touch and scroll
+       keys are cancelled, and the first of them dismisses the loader
+       instead. A trackpad flick keeps sending wheel events for a second or
+       more, so after the loader goes, wheel input stays cancelled until it
+       has been quiet for 250 ms: the gesture that dismissed the loader never
+       carries on into the intro. The loader's own buttons and links keep
+       their keys. */
+    var SCROLL_KEYS = { " ": 1, Spacebar: 1, PageDown: 1, PageUp: 1, ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 };
+    var active = { passive: false, capture: true }, lastWheel = 0, holding = false;
+    function hold(event) {
+      if (event.type === "keydown" && (!SCROLL_KEYS[event.key] || (node && node.contains(event.target)))) return;
+      if (event.type === "wheel") lastWheel = Date.now();
+      if (event.cancelable) event.preventDefault();
+      if (!gate.done) leave();
+    }
+    function release() {
+      if (!holding) return;
+      window.removeEventListener("touchmove", hold, active);
+      window.removeEventListener("keydown", hold, active);
+      (function quiet() {
+        var since = Date.now() - lastWheel;
+        if (since < 250) { setTimeout(quiet, 250 - since); return; }
+        window.removeEventListener("wheel", hold, active);
+        holding = false;
+      })();
+    }
+    if (node) {
+      holding = true;
+      window.addEventListener("wheel", hold, active);
+      window.addEventListener("touchmove", hold, active);
+      window.addEventListener("keydown", hold, active);
     }
 
     if (!node) { finish(); return; }
@@ -3773,28 +3898,56 @@
     <div class="story-top">
       <div>
         <div class="story-title" id="storyTitle">My story, narrated</div>
-        <div class="story-note" id="storyNote"><span id="storyMinutes">A few minutes</span> · sit back, or skip ahead</div>
+        <div class="story-note" id="storyNote"><span id="storyMinutes">A few minutes</span> · Space to play, J and L to skip 10 seconds</div>
       </div>
       <button class="story-close" id="storyClose" type="button" aria-label="Close the story">✕</button>
     </div>
-    <div class="story-stage" id="storyStage"></div>
-    <p class="story-caption" id="storyCaption" aria-live="polite"></p>
-    <div class="story-progress" id="storyProgress" aria-hidden="true"></div>
-    <div class="story-bar">
-      <button class="story-ctl" id="storyPrev" type="button" aria-label="Previous chapter">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14M19 5L9 12l10 7z"/></svg>
-      </button>
-      <button class="story-ctl story-play" id="storyPlay" type="button" aria-pressed="false" aria-label="Play the story">
-        <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>
-        <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></svg>
-      </button>
-      <button class="story-ctl" id="storyNext" type="button" aria-label="Next chapter">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14M5 5l10 7-10 7z"/></svg>
-      </button>
-      <span class="story-count" id="storyCount" aria-label="Chapter">1 / 1</span>
-      <span class="story-bar-gap"></span>
-      <button class="story-btn" id="storyMute" type="button" aria-pressed="false">Sound on</button>
-      <button class="story-btn" id="storyScriptBtn" type="button" aria-expanded="false" aria-controls="storyScript">Read the script</button>
+    <!-- The film is one video. Its poster and caption track are attached
+         when the dialog first opens, and the video itself on first play,
+         so a visitor who never opens the story downloads none of it. -->
+    <div class="sv" id="sv">
+      <div class="sv-pic">
+        <video class="sv-video" id="svVideo" preload="none" playsinline aria-label="My story, narrated">
+          <track id="svTrack" kind="captions" srclang="en" label="English">
+        </video>
+        <div class="sv-hit" id="svHit" aria-hidden="true"></div>
+        <div class="sv-flash" id="svFlash" aria-hidden="true"></div>
+        <div class="sv-mid">
+          <button class="sv-big sv-start" id="svBig" type="button" data-act="play" aria-label="Play the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5l12 7.5-12 7.5z"/></svg></button>
+          <button class="sv-big sv-again" type="button" data-act="replay" aria-label="Watch again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="sv-spin" aria-hidden="true"></span>
+          <div class="sv-err"><p>The video didn't load.</p><button class="sv-pill" type="button" data-act="retry">Retry</button></div>
+        </div>
+      </div>
+      <p class="sv-cap" id="svCap" aria-hidden="true"></p>
+      <div class="sv-bar">
+        <div class="sv-seek" id="svSeek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
+          <div class="sv-rail" id="svRail"><i class="sv-buf" id="svBuf"></i><i class="sv-fill" id="svFill"></i><span class="sv-ticks" id="svTicks"></span><b class="sv-knob" id="svKnob"></b></div>
+          <span class="sv-tip" id="svTip" aria-hidden="true"></span>
+        </div>
+        <span class="sv-time"><span id="svCur">0:00</span> / <span id="svDur">0:00</span></span>
+        <span class="sv-br" aria-hidden="true"></span>
+        <button class="sv-btn sv-playbtn" id="svPlay" type="button" data-act="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4l13 8-13 8z"/><path class="i-pause" d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></svg></button>
+        <button class="sv-btn sv-back" type="button" data-act="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L4 12l7 7M20 5l-7 7 7 7" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>10</b></button>
+        <button class="sv-btn sv-fwd" type="button" data-act="fwd" aria-label="Forward 10 seconds"><b>10</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5l7 7-7 7M4 5l7 7-7 7" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="sv-gap"></span>
+        <button class="sv-btn sv-cc" id="svCc" type="button" data-act="cc" aria-pressed="true" aria-label="Captions on">CC</button>
+        <div class="sv-pop">
+          <button class="sv-btn sv-rate" id="svRateBtn" type="button" data-act="speed" aria-haspopup="true" aria-expanded="false" aria-controls="svRates" aria-label="Playback speed, 1×">1×</button>
+          <div class="sv-menu" id="svRates" role="menu" aria-label="Playback speed" hidden></div>
+        </div>
+        <button class="sv-btn sv-wide sv-mute" type="button" data-act="mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="i-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="1.8" stroke-linecap="round"/><path class="i-x" d="M16 9l5 6M21 9l-5 6" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="sv-btn sv-wide sv-chap" type="button" data-act="chapters" aria-expanded="false" aria-controls="storyScript">Chapters</button>
+        <button class="sv-btn sv-wide sv-full" type="button" data-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="sv-pop sv-narrow">
+          <button class="sv-btn" type="button" data-act="more" aria-haspopup="true" aria-expanded="false" aria-controls="svMoreMenu" aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+          <div class="sv-menu" id="svMoreMenu" role="menu" aria-label="More options" hidden>
+            <button type="button" role="menuitemcheckbox" aria-checked="false" data-act="mute">Mute</button>
+            <button type="button" role="menuitem" data-act="chapters">Chapters</button>
+            <button type="button" role="menuitem" data-act="full">Full screen</button>
+          </div>
+        </div>
+      </div>
     </div>
     <ol class="story-script" id="storyScript" hidden></ol>
   </div>
@@ -5090,38 +5243,24 @@ function bootPortfolio() {
   /* =========================================================
      STORY MODE - the whole career, narrated
      =========================================================
-     A guided, narrated walk through the career, oldest first, for a visitor
-     who would rather listen than scroll. Every line restates something this
-     page already says (JOURNEY, WORK, EDUCATION, CERTS, the Beyond cards):
-     the narration adds pacing and hooks, never new facts.
+     A narrated walk through the career, oldest first, for a visitor who
+     would rather watch than scroll. Every line restates something this page
+     already says (JOURNEY, WORK, EDUCATION, CERTS, the Beyond cards): the
+     narration adds pacing and hooks, never new facts.
 
-     The narrator is the browser's own speech engine, using the most natural
-     voice the device offers (neural voices on Edge, Google voices on Chrome,
-     Siri-grade voices on Apple). STORY_AUDIO is the hook for a recorded
-     voice-over: set it to a folder and the player will look for
-     <chapter id>-<line number>.mp3 there (e.g. open-1.mp3), falling back to
-     the speech engine line by line for any file it cannot find. Captions are
-     always on, so the story works muted, on devices with no voices, and for
-     visitors who cannot hear it. */
-  var STORY_AUDIO = "images/story";
-
-  /* Length of each recorded line in ms, written when the narration is
-     rendered (scripts/render-story-voice.py), so the progress bar and the
-     running time match the recording rather than an estimate. */
-  var STORY_AUDIO_MS = {"aiesec-1":5904,"aiesec-2":5592,"aiesec-3":2592,"beyond-1":5256,"beyond-2":6264,"beyond-3":4128,"beyond-4":3048,"chat360-1":7560,"chat360-2":6552,"chat360-3":6024,"chat360-4":6840,"chat360-5":6576,"chat360-6":5016,"chat360-7":3408,"chat360-8":2952,"close-1":4752,"close-2":1896,"close-3":4416,"close-4":1584,"cordelia-1":5808,"cordelia-2":9408,"cordelia-3":5904,"cordelia-4":7464,"cordelia-5":5256,"cordelia-6":4560,"cordelia-7":5208,"fest-1":9048,"fest-2":2976,"fest-3":4536,"fusion-1":4728,"fusion-2":6840,"fusion-3":2448,"nosh-1":4392,"nosh-2":5376,"nosh-3":7224,"nosh-4":7776,"nosh-5":1992,"nosh-6":3936,"now-1":6768,"now-2":4392,"now-3":8616,"open-1":1632,"open-2":6240,"open-3":5064,"pune-1":5520,"pune-2":2256,"turn-1":5952,"turn-2":6624,"turn-3":4440,"yapita-1":6984,"yapita-2":6408,"yapita-3":4992};
-
-  /* Video plates. A chapter whose id is listed here plays
-     images/story/<file>.mp4 (muted, looping) behind its frame, with
-     images/story/<file>.webp as the poster; chapters not listed keep their
-     still frame. Only list a clip once its files are in assets/images/story,
-     so the player never asks for a file that is not there. The shot list for
-     every chapter is in assets/images/story/SHOTS.md. */
-  var STORY_VIDEO = {};
+     Visitors get one pre-rendered video, images/story/film.mp4, with a
+     WebVTT caption track, played by the player below. The film itself is
+     drawn by the engine between the film-engine markers further down: the
+     scenes, the infographic cards and the line-by-line timing. That engine
+     runs only when scripts/render-story-film.cjs opens the page with
+     ?film-render, and the build strips it from the published page, so a
+     visitor downloads the film, never the code that drew it. */
 
   /* A line is a string, or { t: text, m: mood, s: [stat indexes to reveal],
-     bg: photo key to cut to }. Moods set the delivery - hush, punch, lift,
-     warm - and an ellipsis in the text is a held beat. A chapter's frame is
-     drawn from its own fields. */
+     bg: photo key to cut to }. Moods set the delivery when the narration is
+     recorded (scripts/render-story-voice.py) - hush, punch, lift, warm - and
+     an ellipsis in the text is a held beat. A chapter's frame is drawn from
+     its own fields. */
   var STORY = [
     {
       id: "open", title: "Fourteen thousand feet", when: "Cold open", frame: "photo", bg: "himalaya",
@@ -5268,112 +5407,423 @@ function bootPortfolio() {
     }
   ];
 
-  var storyState = {
-    ch: 0, line: 0, playing: false, muted: false, token: 0, lastFocus: null,
-    voice: null, timer: null, audio: null, ended: false
-  };
+  /* The rendered film: its length in seconds, and the second each chapter
+     starts, in STORY order. Written by scripts/render-story-film.cjs from
+     the render itself; do not edit by hand. */
+  var STORY_FILM = {"dur":286.1,"ch":[0,13.75,22.15,39.52,54.42,72.25,91.44,136.58,183.22,215.26,230.09,249.77,270.36]};
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
-  function storyLineMood(l) { return (typeof l === "string" ? "" : l.m) || ""; }
 
-  /* Delivery. A flat engine voice reads a paragraph at one pitch and one
-     speed; a narrator does not. Each line is spoken a sentence at a time
-     (an ellipsis also ends a beat), and each beat gets its own pace, pitch
-     and the silence after it: the line's mood sets the base, short beats
-     land slower and lower, questions lift, a held "…" waits before going
-     on, and the last beat of a line falls, the way a sentence ends aloud. */
-  var STORY_MOODS = {
-    "":    { rate: .95, pitch: 1,    vol: 1 },
-    hush:  { rate: .84, pitch: .9,   vol: .86 },
-    punch: { rate: .88, pitch: .93,  vol: 1 },
-    lift:  { rate: 1,   pitch: 1.08, vol: 1 },
-    warm:  { rate: .9,  pitch: 1.02, vol: .94 }
-  };
+  /* ---- the player ----
+     One video, a caption track, and a control bar in the manner of every
+     video site: scrub, skip ten seconds either way, speed, captions, mute,
+     chapters and full screen, with the same keys as YouTube. Nothing is
+     downloaded until the visitor presses play: the poster and the captions
+     are attached when the dialog first opens, the video when it first
+     plays. */
+  var STORY_SRC = "images/story/film";
+  var STORY_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
+  var sv = { v: null, pending: 0, ch: -1, menu: null, menuBtn: null, hideT: 0, tapT: 0, tap: null, drag: false, raf: 0, lastFocus: null };
 
-  function storyBeats(l) {
-    var text = storyLineText(l);
-    var mood = STORY_MOODS[storyLineMood(l)] || STORY_MOODS[""];
-    var parts = text.match(/[^.?!…]+(?:[.?!…]+["'’”)]*|$)/g) || [text];
-    var at = 0, beats = [];
-    parts.forEach(function (raw, i) {
-      var start = text.indexOf(raw, at);
-      at = start + raw.length;
-      var t = raw.trim();
-      if (!t) return;
-      var words = t.split(/\s+/).length;
-      var held = /…$/.test(t), asks = /\?["'’”)]*$/.test(t), last = i === parts.length - 1;
-      var rate = mood.rate, pitch = mood.pitch, pause = 280;
-      if (words <= 4) { rate -= .06; pitch -= .03; pause = 460; }
-      if (held) { rate -= .04; pause = 720; }
-      if (asks) { pitch += .1; pause = 560; }
-      if (last && !asks) pitch -= .04;
-      // a small alternation so consecutive sentences never sit on one note
-      pitch += (beats.length % 2 ? .04 : -.02);
-      beats.push({
-        text: t.replace(/…$/, ","), start: start + raw.indexOf(t),
-        rate: Math.max(.7, rate), pitch: Math.max(.6, Math.min(1.4, pitch)), vol: mood.vol,
-        pause: last ? 0 : pause, words: words
+  function svFmt(s) {
+    s = Math.max(0, Math.floor(s || 0));
+    return Math.floor(s / 60) + ":" + (s % 60 < 10 ? "0" : "") + s % 60;
+  }
+  function svDur() { var d = sv.v.duration; return isFinite(d) && d > 0 ? d : STORY_FILM.dur; }
+  function svNow() { return sv.v.readyState ? sv.v.currentTime : sv.pending; }
+  function svChapterAt(t) {
+    var i = 0;
+    while (i < STORY_FILM.ch.length - 1 && STORY_FILM.ch[i + 1] <= t + .05) i++;
+    return i;
+  }
+  function svPref(k, v) {
+    try { if (v === undefined) return localStorage.getItem("story." + k); localStorage.setItem("story." + k, v); } catch (e) { /* private mode */ }
+    return null;
+  }
+  function svBox() { return el("sv"); }
+  function svFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
+
+  function svPlay() {
+    if (!sv.v.getAttribute("src")) sv.v.src = STORY_SRC + ".mp4";
+    var p = sv.v.play();
+    if (p && p.catch) p.catch(function () { /* blocked or interrupted: the play button stays */ });
+  }
+  function svToggle() { if (sv.v.paused || sv.v.ended) svPlay(); else sv.v.pause(); }
+  function svSeek(t) {
+    t = Math.max(0, Math.min(svDur() - .1, t));
+    // before the video has loaded, remember where to start and show it
+    if (sv.v.readyState) sv.v.currentTime = t; else sv.pending = t;
+    svBox().classList.remove("is-ended");
+    svPaint(t);
+  }
+
+  function svPaint(t) {
+    var d = svDur(), f = d ? Math.min(1, t / d) : 0, seek = el("svSeek"), ci = svChapterAt(t);
+    el("svFill").style.transform = "scaleX(" + f + ")";
+    el("svKnob").style.left = f * 100 + "%";
+    el("svCur").textContent = svFmt(t);
+    seek.setAttribute("aria-valuenow", String(Math.round(t)));
+    seek.setAttribute("aria-valuetext", svFmt(t) + " of " + svFmt(d) + ", chapter " + (ci + 1) + ", " + STORY[ci].title);
+    if (ci !== sv.ch) {
+      sv.ch = ci;
+      Array.prototype.forEach.call(el("storyScript").querySelectorAll("[data-jump]"), function (b) {
+        var on = parseInt(b.getAttribute("data-jump"), 10) === ci;
+        b.classList.toggle("now", on);
+        if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
       });
+    }
+  }
+  function svBuffered() {
+    var b = sv.v.buffered, t = sv.v.currentTime, end = 0;
+    for (var i = 0; i < b.length; i++) if (b.start(i) <= t + .5) end = Math.max(end, b.end(i));
+    el("svBuf").style.transform = "scaleX(" + Math.min(1, end / svDur()) + ")";
+  }
+  // the scrubber follows playback every frame, not only on timeupdate
+  function svTick() {
+    sv.raf = 0;
+    if (!sv.drag) svPaint(sv.v.currentTime);
+    if (!sv.v.paused && !el("storyScrim").hidden) sv.raf = requestAnimationFrame(svTick);
+  }
+
+  function svState() {
+    var box = svBox(), v = sv.v;
+    box.classList.toggle("is-playing", !v.paused && !v.ended);
+    box.classList.toggle("is-ended", v.ended);
+    var b = el("svPlay");
+    b.setAttribute("aria-label", v.paused || v.ended ? "Play" : "Pause");
+    b.classList.toggle("on", !v.paused && !v.ended);
+    if (!sv.raf && !v.paused) sv.raf = requestAnimationFrame(svTick);
+    if (v.paused) svShow();
+  }
+
+  /* Captions are drawn by the page from the track's active cue, so they
+     look the same in every browser and can sit under the picture rather
+     than over the film's own titles. iOS full screen is the exception: the
+     page cannot draw over it, so there the browser shows the same track. */
+  function svTrack() { return sv.v.textTracks && sv.v.textTracks[0]; }
+  function svCue() {
+    var t = svTrack(), c = t && t.activeCues, txt = "";
+    if (c) for (var i = 0; i < c.length; i++) txt += (txt ? "\n" : "") + c[i].text;
+    el("svCap").textContent = txt;
+  }
+  function svCaptions(on) {
+    svBox().classList.toggle("cc-off", !on);
+    var b = el("svCc");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    b.setAttribute("aria-label", on ? "Captions on" : "Captions off");
+    svPref("cc", on ? "1" : "0");
+  }
+  function svMuted(on) {
+    sv.v.muted = on;
+    Array.prototype.forEach.call(svBox().querySelectorAll('[data-act="mute"]'), function (b) {
+      b.setAttribute(b.getAttribute("role") ? "aria-checked" : "aria-pressed", on ? "true" : "false");
+      b.setAttribute("aria-label", on ? "Unmute" : "Mute");
     });
-    return beats;
+    svBox().classList.toggle("is-muted", on);
+  }
+  function svRate(r) {
+    sv.v.playbackRate = sv.v.defaultPlaybackRate = r;
+    var label = (r === 1 ? "1" : String(r)) + "×";
+    el("svRateBtn").textContent = label;
+    el("svRateBtn").setAttribute("aria-label", "Playback speed, " + label);
+    Array.prototype.forEach.call(el("svRates").querySelectorAll("[data-rate]"), function (b) {
+      b.setAttribute("aria-checked", parseFloat(b.getAttribute("data-rate")) === r ? "true" : "false");
+    });
+    svPref("rate", String(r));
+  }
+  function svRateStep(dir) {
+    var i = STORY_RATES.indexOf(sv.v.playbackRate);
+    if (i < 0) i = 1;
+    svRate(STORY_RATES[Math.max(0, Math.min(STORY_RATES.length - 1, i + dir))]);
   }
 
-  /* Spoken length estimate, used for the progress bar, the captions-only
-     pace, and the watchdog when a voice never reports that it finished (some
-     Android engines drop the end event). */
-  function storyBeatMs(b) { return Math.max(900, b.words * 400 / b.rate + 250); }
-  function storyLineMs(l) {
-    return Math.max(2200, storyBeats(l).reduce(function (a, b) { return a + storyBeatMs(b) + b.pause; }, 0) + 500);
+  function svFull() {
+    var d = document, box = svBox();
+    if (svFullscreen()) { (d.exitFullscreen || d.webkitExitFullscreen).call(d); return; }
+    if (box.requestFullscreen) { var p = box.requestFullscreen(); if (p && p.catch) p.catch(function () {}); }
+    else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
+    else if (sv.v.webkitEnterFullscreen) {
+      // iPhone: only the video itself can go full screen
+      if (!sv.v.getAttribute("src")) sv.v.src = STORY_SRC + ".mp4";
+      sv.v.webkitEnterFullscreen();
+    }
+  }
+  function svFullChange() {
+    var on = svFullscreen();
+    Array.prototype.forEach.call(svBox().querySelectorAll('[data-act="full"]'), function (b) {
+      b.setAttribute("aria-label", on ? "Exit full screen" : "Full screen");
+    });
+    svShow();
   }
 
-  function storyMs(c, i) {
-    return (STORY_AUDIO && STORY_AUDIO_MS[c.id + "-" + (i + 1)]) || storyLineMs(c.lines[i]);
+  /* Menus: speed, and on narrow screens "more" (mute, chapters, full
+     screen). Esc closes the open one and returns focus to its button. */
+  function svMenu(btn, menu) {
+    if (sv.menu) {
+      sv.menu.hidden = true;
+      sv.menuBtn.setAttribute("aria-expanded", "false");
+      if (!menu) sv.menuBtn.focus();
+    }
+    var same = sv.menu === menu;
+    sv.menu = sv.menuBtn = null;
+    if (!menu || same) return;
+    menu.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    sv.menu = menu; sv.menuBtn = btn;
+    var first = menu.querySelector('[aria-checked="true"]') || menu.querySelector("button");
+    if (first) first.focus();
+    svShow();
   }
+
+  function svChapters() {
+    var list = el("storyScript");
+    list.hidden = !list.hidden;
+    Array.prototype.forEach.call(svBox().querySelectorAll('[data-act="chapters"]'), function (b) {
+      b.setAttribute("aria-expanded", list.hidden ? "false" : "true");
+    });
+    if (!list.hidden) list.scrollIntoView({ block: "nearest" });
+  }
+
+  function svAct(act, b) {
+    if (act !== "speed" && act !== "more") svMenu(null);
+    if (act === "play") svToggle();
+    else if (act === "back") svSeek(svNow() - 10);
+    else if (act === "fwd") svSeek(svNow() + 10);
+    else if (act === "replay") { svSeek(0); svPlay(); }
+    else if (act === "retry") { svBox().classList.remove("is-error"); sv.v.load(); svPlay(); }
+    else if (act === "cc") svCaptions(svBox().classList.contains("cc-off"));
+    else if (act === "mute") svMuted(!sv.v.muted);
+    else if (act === "speed") svMenu(b, el("svRates"));
+    else if (act === "more") svMenu(b, el("svMoreMenu"));
+    else if (act === "rate") { svRate(parseFloat(b.getAttribute("data-rate"))); el("svRateBtn").focus(); }
+    else if (act === "chapters") svChapters();
+    else if (act === "full") svFull();
+    svShow();
+  }
+
+  /* In full screen the bar sits over the picture and hides after 2.5 s of
+     playback, as on any video site. It stays while paused, while a menu is
+     open, and while a control has keyboard focus. */
+  function svShow() {
+    var box = svBox();
+    box.classList.remove("idle");
+    clearTimeout(sv.hideT);
+    sv.hideT = setTimeout(function () {
+      var a = document.activeElement, keyFocus = false;
+      try { keyFocus = box.contains(a) && a.matches(":focus-visible"); } catch (e) { /* old engine */ }
+      if (svFullscreen() && !sv.v.paused && !sv.menu && !sv.drag && !keyFocus) box.classList.add("idle");
+    }, 2500);
+  }
+
+  function svFlash(dir) {
+    var f = el("svFlash");
+    f.className = "sv-flash " + (dir < 0 ? "left" : "right");
+    f.textContent = (dir < 0 ? "−" : "+") + "10 s";
+    void f.offsetWidth;
+    f.classList.add("go");
+  }
+
+  /* Taps on the picture. A mouse click plays or pauses. On touch, one tap
+     reveals the bar when it is hidden and otherwise plays or pauses, once
+     the double-tap window has passed; a double tap on the left or right
+     third skips ten seconds. */
+  function svTap(e) {
+    if (e.pointerType === "mouse") { if (e.button === 0) svToggle(); svShow(); return; }
+    var r = el("svHit").getBoundingClientRect(), now = Date.now();
+    var zone = e.clientX < r.left + r.width / 3 ? -1 : e.clientX > r.right - r.width / 3 ? 1 : 0;
+    if (sv.tap && now - sv.tap.t < 250) {
+      clearTimeout(sv.tapT);
+      if (zone && zone === sv.tap.zone) { svSeek(svNow() + zone * 10); svFlash(zone); }
+      sv.tap = null;
+      return;
+    }
+    var hidden = svBox().classList.contains("idle");
+    sv.tap = { t: now, zone: zone };
+    sv.tapT = setTimeout(function () {
+      sv.tap = null;
+      if (!hidden) svToggle();
+      svShow();
+    }, 250);
+  }
+
+  /* The scrubber: drag, click, or keys. A tip shows the time and the
+     chapter under the pointer. */
+  function svRatio(e) {
+    var r = el("svRail").getBoundingClientRect();
+    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+  }
+  function svTip(f) {
+    var tip = el("svTip"), t = f * svDur();
+    tip.textContent = svFmt(t) + " · " + STORY[svChapterAt(t)].title;
+    tip.style.left = f * 100 + "%";
+    tip.classList.add("on");
+  }
+  function svScrubBind() {
+    var seek = el("svSeek");
+    seek.addEventListener("pointerdown", function (e) {
+      if (e.button) return;
+      sv.drag = true;
+      seek.classList.add("dragging");
+      if (seek.setPointerCapture) seek.setPointerCapture(e.pointerId);
+      var f = svRatio(e);
+      svPaint(f * svDur()); svTip(f);
+      e.preventDefault();
+    });
+    seek.addEventListener("pointermove", function (e) {
+      if (!sv.drag && e.pointerType !== "mouse") return;
+      var f = svRatio(e);
+      svTip(f);
+      if (!sv.drag) return;
+      svPaint(f * svDur());
+      // show the picture under the thumb while dragging, once it has loaded
+      if (sv.v.readyState) sv.v.currentTime = f * svDur();
+    });
+    function end(e) {
+      if (!sv.drag) return;
+      sv.drag = false;
+      seek.classList.remove("dragging");
+      el("svTip").classList.remove("on");
+      svSeek(svRatio(e) * svDur());
+      svShow();
+    }
+    seek.addEventListener("pointerup", end);
+    seek.addEventListener("pointercancel", end);
+    seek.addEventListener("pointerleave", function () { if (!sv.drag) el("svTip").classList.remove("on"); });
+  }
+
+  /* YouTube's keys, while the dialog is open: Space or K play and pause,
+     J and L skip ten seconds, the arrows five, C captions, M mute, F full
+     screen, Shift with < or > the speed, 0 to 9 a tenth of the way through.
+     A focused button keeps Space and Enter for itself. */
+  function svKey(e) {
+    var t = e.target || {}, tag = t.tagName || "", k = e.key;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag) || e.ctrlKey || e.metaKey || e.altKey) return;
+    if ((k === " " || k === "Enter") && (tag === "BUTTON" || tag === "A")) return;
+    if (sv.menu) {
+      if (k === "ArrowDown" || k === "ArrowUp") {
+        var items = Array.prototype.slice.call(sv.menu.querySelectorAll("button")), i = items.indexOf(document.activeElement);
+        items[(i + (k === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+        e.preventDefault();
+      }
+      return;
+    }
+    var now = svNow(), d = svDur(), onSeek = t.id === "svSeek", done = true;
+    if (k === " " || k === "k" || k === "K") svToggle();
+    else if (k === "j" || k === "J" || (onSeek && k === "PageDown")) svSeek(now - 10);
+    else if (k === "l" || k === "L" || (onSeek && k === "PageUp")) svSeek(now + 10);
+    else if (k === "ArrowLeft") svSeek(now - 5);
+    else if (k === "ArrowRight") svSeek(now + 5);
+    else if (onSeek && k === "Home") svSeek(0);
+    else if (onSeek && k === "End") svSeek(d);
+    else if (k === "c" || k === "C") svCaptions(svBox().classList.contains("cc-off"));
+    else if (k === "m" || k === "M") svMuted(!sv.v.muted);
+    else if (k === "f" || k === "F") svFull();
+    else if (k === ">") svRateStep(1);
+    else if (k === "<") svRateStep(-1);
+    else if (/^[0-9]$/.test(k)) svSeek(d * parseInt(k, 10) / 10);
+    else done = false;
+    if (done) { e.preventDefault(); svShow(); }
+  }
+
+  function storyOpen() {
+    sv.lastFocus = document.activeElement;
+    el("storyScrim").hidden = false;
+    document.body.classList.add("menu-open");
+    // attached here, not in the markup: a poster downloads even while the
+    // dialog is hidden, and every page load would pay for it
+    if (!sv.v.getAttribute("poster")) sv.v.setAttribute("poster", STORY_SRC + "-poster.webp");
+    var tr = el("svTrack");
+    if (!tr.getAttribute("src")) {
+      tr.src = STORY_SRC + ".en.vtt";
+      if (svTrack()) svTrack().mode = "hidden";
+    }
+    svState();
+    svPaint(svNow());
+    (sv.v.paused && !sv.v.currentTime && !sv.pending ? el("svBig") : el("svPlay")).focus();
+  }
+
+  function storyClose() {
+    svMenu(null);
+    sv.v.pause();
+    if (svFullscreen()) svFull();
+    el("storyScrim").hidden = true;
+    document.body.classList.remove("menu-open");
+    if (sv.lastFocus && sv.lastFocus.focus) sv.lastFocus.focus();
+  }
+
+  function storyInit() {
+    if (!el("storyScrim")) return;
+    var v = sv.v = el("svVideo");
+    el("storyMinutes").textContent = "About " + Math.max(1, Math.round(STORY_FILM.dur / 60)) + " min";
+    el("svDur").textContent = svFmt(STORY_FILM.dur);
+    el("svSeek").setAttribute("aria-valuemax", String(Math.round(STORY_FILM.dur)));
+    el("svTicks").innerHTML = STORY_FILM.ch.slice(1).map(function (t) {
+      return '<i style="left:' + (t / STORY_FILM.dur * 100).toFixed(3) + '%"></i>';
+    }).join("");
+    el("svRates").innerHTML = STORY_RATES.map(function (r) {
+      return '<button type="button" role="menuitemradio" aria-checked="false" data-act="rate" data-rate="' + r + '">' + (r === 1 ? "Normal" : r + "×") + '</button>';
+    }).join("");
+    el("storyScript").innerHTML = STORY.map(function (c, i) {
+      return '<li><button class="story-jump" type="button" data-jump="' + i + '">' +
+        '<span class="story-jump-k">' + svFmt(STORY_FILM.ch[i]) + ' · ' + esc(c.when) + '</span>' +
+        '<span class="story-jump-t">' + esc(c.title) + '</span></button>' +
+        '<p class="story-jump-lines">' + c.lines.map(function (l) { return esc(storyLineText(l)); }).join(" ") + '</p></li>';
+    }).join("");
+
+    svCaptions(svPref("cc") !== "0");
+    var rate = parseFloat(svPref("rate"));
+    svRate(STORY_RATES.indexOf(rate) >= 0 ? rate : 1);
+
+    ["play", "pause", "ended", "playing"].forEach(function (n) { v.addEventListener(n, svState); });
+    v.addEventListener("loadedmetadata", function () {
+      if (sv.pending) { v.currentTime = sv.pending; sv.pending = 0; }
+      el("svDur").textContent = svFmt(v.duration);
+    });
+    v.addEventListener("waiting", function () { svBox().classList.add("is-loading"); });
+    v.addEventListener("playing", function () { svBox().classList.remove("is-loading", "is-error"); svBox().classList.add("is-started"); });
+    v.addEventListener("canplay", function () { svBox().classList.remove("is-loading"); });
+    v.addEventListener("play", function () { svBox().classList.add("is-started"); if (v.readyState < 3) svBox().classList.add("is-loading"); });
+    v.addEventListener("seeked", function () { if (!sv.drag) svPaint(v.currentTime); });
+    v.addEventListener("progress", svBuffered);
+    v.addEventListener("timeupdate", function () { if (!sv.drag) svPaint(v.currentTime); svBuffered(); });
+    v.addEventListener("error", function () { svBox().classList.remove("is-loading"); svBox().classList.add("is-error"); });
+    v.addEventListener("webkitbeginfullscreen", function () { if (svTrack()) svTrack().mode = svBox().classList.contains("cc-off") ? "hidden" : "showing"; });
+    v.addEventListener("webkitendfullscreen", function () { if (svTrack()) svTrack().mode = "hidden"; });
+    if (svTrack()) svTrack().addEventListener("cuechange", svCue);
+    else el("svTrack").addEventListener("cuechange", svCue);
+
+    svBox().addEventListener("click", function (e) {
+      var b = e.target.closest("[data-act]");
+      if (b) svAct(b.getAttribute("data-act"), b);
+    });
+    el("svHit").addEventListener("pointerup", svTap);
+    svBox().addEventListener("pointermove", function (e) { if (e.pointerType === "mouse") svShow(); });
+    svBox().addEventListener("focusin", svShow);
+    document.addEventListener("click", function (e) {
+      if (sv.menu && !sv.menu.contains(e.target) && !sv.menuBtn.contains(e.target)) svMenu(null);
+    });
+    document.addEventListener("fullscreenchange", svFullChange);
+    document.addEventListener("webkitfullscreenchange", svFullChange);
+    svScrubBind();
+
+    el("storyLaunch").addEventListener("click", storyOpen);
+    el("storyClose").addEventListener("click", storyClose);
+    el("storyScript").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-jump]");
+      if (!b) return;
+      svSeek(STORY_FILM.ch[parseInt(b.getAttribute("data-jump"), 10)]);
+      svPlay();
+    });
+  }
+
+  /* film-engine:start */
+  /* Length of each recorded line in ms, written when the narration is
+     rendered (scripts/render-story-voice.py), so the progress bar and the
+     running time match the recording rather than an estimate. */
+  var STORY_AUDIO_MS = {"aiesec-1":5904,"aiesec-2":5592,"aiesec-3":2592,"beyond-1":5256,"beyond-2":6264,"beyond-3":4128,"beyond-4":3048,"chat360-1":7560,"chat360-2":6552,"chat360-3":6024,"chat360-4":6840,"chat360-5":6576,"chat360-6":5016,"chat360-7":3408,"chat360-8":2952,"close-1":4752,"close-2":1896,"close-3":4416,"close-4":1584,"cordelia-1":5808,"cordelia-2":9408,"cordelia-3":5904,"cordelia-4":7464,"cordelia-5":5256,"cordelia-6":4560,"cordelia-7":5208,"fest-1":9048,"fest-2":2976,"fest-3":4536,"fusion-1":4728,"fusion-2":6840,"fusion-3":2448,"nosh-1":4392,"nosh-2":5376,"nosh-3":7224,"nosh-4":7776,"nosh-5":1992,"nosh-6":3936,"now-1":6768,"now-2":4392,"now-3":8616,"open-1":1632,"open-2":6240,"open-3":5064,"pune-1":5520,"pune-2":2256,"turn-1":5952,"turn-2":6624,"turn-3":4440,"yapita-1":6984,"yapita-2":6408,"yapita-3":4992};
+
   // the breath between lines, and between chapters: short, like speech
   var STORY_LINE_GAP = 180, STORY_CHAPTER_GAP = 450;
-  function storyChapterMs(c) {
-    var ms = 0;
-    for (var i = 0; i < c.lines.length; i++) ms += storyMs(c, i) + STORY_LINE_GAP;
-    return ms;
-  }
-  function storyTotalMin() {
-    var ms = 0;
-    STORY.forEach(function (c) { ms += storyChapterMs(c) + STORY_CHAPTER_GAP; });
-    return Math.max(1, Math.round(ms / 60000));
-  }
-
-  /* Pick the most human English voice the device has. The best are the
-     neural voices: Microsoft's "Online (Natural)" voices in Edge, Apple's
-     Premium and Enhanced downloads, Google's network voices in Chrome. Male
-     narrators first, for a documentary register; anything English beats
-     nothing. */
-  function storyPickVoice() {
-    if (!("speechSynthesis" in window)) return null;
-    var voices = window.speechSynthesis.getVoices() || [];
-    var en = voices.filter(function (v) { return /^en(-|_|$)/i.test(v.lang || ""); });
-    if (!en.length) return null;
-    // The story is told in my own voice, so an Indian English male voice
-    // comes first wherever the device has one.
-    var inMale = en.filter(function (v) { return /en[-_]IN/i.test(v.lang) && /(Prabhat|Rishi|Ravi|Hemant|Male)/i.test(v.name); });
-    if (inMale.length) return inMale.filter(function (v) { return /(Online|Natural|Neural|Premium|Enhanced)/i.test(v.name); })[0] || inMale[0];
-    var prefs = [
-      /(Andrew|Brian|Christopher|Guy|Davis|Ryan|Thomas|Eric|Steffan|Roger).*(Online|Natural)/i,
-      /\b(Daniel|Oliver|Arthur|Evan|Nathan|Aaron|Tom)\b.*(Premium|Enhanced)/i,
-      /(Online|Natural|Neural)/i,
-      /(Premium|Enhanced)/i,
-      /Google UK English Male/i,
-      /Google US English/i,
-      /Google UK English Female/i,
-      /\b(Daniel|Arthur|Oliver|Evan|Aaron|Reed|Rishi)\b/i,
-      /\b(Samantha|Serena|Karen|Moira|Ava|Allison)\b/i
-    ];
-    for (var i = 0; i < prefs.length; i++) {
-      for (var j = 0; j < en.length; j++) if (prefs[i].test(en[j].name)) return en[j];
-    }
-    return en.filter(function (v) { return /en-(GB|US|IN)/i.test(v.lang); })[0] || en[0];
-  }
-
-  function storyHasVoice() { return "speechSynthesis" in window && typeof window.SpeechSynthesisUtterance === "function"; }
 
   /* ---- scenes: the moving pictures behind each chapter, drawn in code ----
      Every chapter plays a short, endless "shot" on a canvas: mountains in
@@ -5976,14 +6426,6 @@ function bootPortfolio() {
         return '<img class="sf-img sf-photo' + (k === c.bg ? " on" : "") + '" data-bg="' + k + '" src="images/places/' + p.file + '.webp" alt="" width="1280" height="720" decoding="async">';
       }).join("");
     }
-    // a video plate, where one has been made for this chapter; it sits over
-    // the still, which stays as its poster and its fallback
-    var vid = STORY_VIDEO[c.id];
-    if (vid) {
-      bg += '<video class="sf-img sf-video" src="images/story/' + vid + '.mp4" poster="images/story/' + vid + '.webp"' +
-        ' muted loop playsinline preload="auto"' + (reduceMotion ? "" : " autoplay") +
-        ' aria-hidden="true" onerror="this.remove()"></video>';
-    }
     var center = "";
     if (c.frame === "year") {
       center = '<span class="sf-big" aria-hidden="true">' + esc(c.big) + '</span>';
@@ -5992,7 +6434,7 @@ function bootPortfolio() {
     var stats = graphic ? "" : (c.stats || []).map(function (s, i) {
       return '<div class="sf-stat" data-stat="' + i + '"><b>' + esc(s.v) + '</b><span>' + esc(s.k) + '</span></div>';
     }).join("");
-    return '<div class="sf fr-' + c.frame + (vid ? " has-video" : "") + (scene ? " has-scene" : "") + '" data-ch="' + idx + '">' +
+    return '<div class="sf fr-' + c.frame + (scene ? " has-scene" : "") + '" data-ch="' + idx + '">' +
       '<div class="sf-bg">' + bg + '</div>' +
       '<div class="sf-shade"></div>' +
       '<div class="sf-grain" aria-hidden="true"></div>' +
@@ -6009,299 +6451,74 @@ function bootPortfolio() {
     '</div>';
   }
 
+  /* ---- the film's timeline, for the recorder only ----
+     With ?film-render the page lays one 1280x720 stage over everything and
+     waits for scripts/render-story-film.cjs to call __filmStart(). Each
+     chapter's frame then dissolves in, and each line reveals its stats and
+     cuts its background at the moment its recording starts, held for the
+     recording's length plus the breath after it. Nothing is played here:
+     the recorder logs when each line starts (window.__film.lines) and mixes
+     the recordings in at exactly those times. */
+  var film = { stage: null };
   function storyCurrentFrame() {
-    return el("storyStage").lastElementChild || el("storyStage");
+    return film.stage.lastElementChild || film.stage;
   }
   function storySetBg(key) {
     scnPhase(key);
-    var stage = storyCurrentFrame();
-    Array.prototype.forEach.call(stage.querySelectorAll(".sf-photo"), function (n) {
+    Array.prototype.forEach.call(storyCurrentFrame().querySelectorAll(".sf-photo"), function (n) {
       n.classList.toggle("on", n.getAttribute("data-bg") === key);
     });
   }
-
-  function storyRenderChapter() {
-    var c = STORY[storyState.ch];
+  function filmChapter(i) {
+    var c = STORY[i], stage = film.stage;
     // chapters dissolve into each other: the outgoing frame stays underneath,
     // frozen, while the new one fades in over it, then it is dropped
-    var stage = el("storyStage");
     Array.prototype.forEach.call(stage.querySelectorAll(".sf.out"), function (n) { stage.removeChild(n); });
     var old = stage.querySelector(".sf");
     if (old) {
       old.classList.add("out");
-      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, reduceMotion ? 0 : 900);
+      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 900);
     }
-    stage.insertAdjacentHTML("beforeend", storyFrame(c, storyState.ch));
+    stage.insertAdjacentHTML("beforeend", storyFrame(c, i));
     if (c.frame === "photo") storySetBg(c.bg);
-    el("storyCount").textContent = (storyState.ch + 1) + " / " + STORY.length;
-    el("storyPrev").disabled = storyState.ch === 0;
-    el("storyNext").disabled = storyState.ch === STORY.length - 1;
-    // rebuilt each time so the current segment's fill restarts, timed to
-    // this chapter's estimated length
-    var chMs = storyChapterMs(c);
-    el("storyProgress").innerHTML = STORY.map(function (x, i) {
-      return '<i class="story-seg' + (i < storyState.ch ? " done" : i === storyState.ch ? " now" : "") + '"' +
-        (i === storyState.ch ? ' style="--seg-ms:' + chMs + 'ms"' : "") + '></i>';
-    }).join("");
-    Array.prototype.forEach.call(el("storyScript").querySelectorAll("[data-jump]"), function (b) {
-      var on = parseInt(b.getAttribute("data-jump"), 10) === storyState.ch;
-      b.classList.toggle("now", on);
-      if (on) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
-    });
-    // restart the frame's entrance animation
     var sf = storyCurrentFrame();
-    if (sf) { void sf.offsetWidth; sf.classList.add("in"); }
+    void sf.offsetWidth;
+    sf.classList.add("in");
     scnStart(STORY_SCENES[c.id], c.bg);
   }
-
-  /* Caption: the line being spoken, word by word where the voice reports
-     word boundaries, whole where it does not. */
-  function storyCaption(text) {
-    var cap = el("storyCaption");
-    var at = 0;
-    cap.innerHTML = text.split(" ").map(function (w) {
-      var s = '<span data-at="' + at + '">' + esc(w) + '</span>';
-      at += w.length + 1;
-      return s;
-    }).join(" ");
-    cap.classList.remove("tracking");
-  }
-
-  function storyMarkWord(charIndex) {
-    var cap = el("storyCaption");
-    cap.classList.add("tracking");
-    Array.prototype.forEach.call(cap.children, function (s) {
-      if (parseInt(s.getAttribute("data-at"), 10) <= charIndex) s.classList.add("said");
-    });
-  }
-
-  function storyStopSound() {
-    storyState.token++;
-    clearTimeout(storyState.timer);
-    if (storyHasVoice()) { try { window.speechSynthesis.cancel(); } catch (e) { /* engine gone */ } }
-    if (storyState.audio) {
-      var a = storyState.audio;
-      a.onended = a.onerror = a.ontimeupdate = null;
-      a.pause();
-      storyState.audio = null;
-    }
-  }
-
-  /* Say one line, beat by beat, then call done exactly once. A newer call
-     (pause, skip, close) bumps the token, so a stale callback does nothing.
-     Without a voice the same beats drive the captions at reading pace, so
-     the rhythm survives with the sound off. */
-  function storySay(l, idx, done) {
-    var token = ++storyState.token;
-    var finished = false;
-    function live() { return !finished && token === storyState.token; }
-    function finish() {
-      if (!live()) return;
-      finished = true;
-      clearTimeout(storyState.timer);
-      done();
-    }
-    var beats = storyBeats(l);
-
-    function silent(i) {
-      if (!live()) return;
-      if (i >= beats.length) { finish(); return; }
-      storyMarkWord(beats[i].start + beats[i].text.length - 1);
-      storyState.timer = setTimeout(function () { silent(i + 1); }, storyBeatMs(beats[i]) + beats[i].pause);
-    }
-
-    function speak(i) {
-      if (!live()) return;
-      if (storyState.muted || storyState.noVoice || !storyHasVoice()) { silent(i); return; }
-      if (i >= beats.length) { finish(); return; }
-      var b = beats[i];
-      var u = new window.SpeechSynthesisUtterance(b.text);
-      if (!storyState.voice) storyState.voice = storyPickVoice();
-      if (storyState.voice) { u.voice = storyState.voice; u.lang = storyState.voice.lang; } else { u.lang = "en-GB"; }
-      u.rate = b.rate;
-      u.pitch = b.pitch;
-      u.volume = b.vol;
-      var ended = false;
-      function next() {
-        if (ended || !live()) return;
-        ended = true;
-        clearTimeout(storyState.timer);
-        storyMarkWord(b.start + b.text.length - 1);
-        storyState.timer = setTimeout(function () { speak(i + 1); }, b.pause);
+  function filmRender() {
+    document.documentElement.classList.add("film-render");
+    film.stage = document.createElement("div");
+    film.stage.className = "film-stage";
+    document.body.appendChild(film.stage);
+    var log = window.__film = { chapters: [], lines: [], ended: false };
+    var ch = 0, line = 0;
+    function say() {
+      var c = STORY[ch], l = c.lines[line], id = c.id + "-" + (line + 1);
+      if (typeof l !== "string") {
+        (l.s || []).forEach(function (n) {
+          var st = storyCurrentFrame().querySelector('[data-stat="' + n + '"]');
+          if (st) st.classList.add("on");
+        });
+        if (l.bg) storySetBg(l.bg);
       }
-      u.onstart = function () { if (live()) storyMarkWord(b.start); };
-      u.onboundary = function (e) { if (live() && e.name !== "sentence") storyMarkWord(b.start + e.charIndex); };
-      u.onend = next;
-      // An engine that cannot speak (no voices installed, blocked autoplay)
-      // errors at once. Carry on as captions at reading pace from here.
-      u.onerror = function (e) {
-        if (!live() || e.error === "interrupted" || e.error === "canceled") return;
-        ended = true;
-        clearTimeout(storyState.timer);
-        storyState.noVoice = true;
-        var m = el("storyMute");
-        if (m) { m.disabled = true; m.textContent = "Captions only"; }
-        silent(i);
-      };
-      storyState.timer = setTimeout(next, storyBeatMs(b) * 2.2 + 3000);
-      try { window.speechSynthesis.speak(u); } catch (e) { ended = true; silent(i); }
+      log.lines.push({ id: id, ch: ch, text: storyLineText(l), t: performance.now() });
+      setTimeout(function () {
+        if (line < c.lines.length - 1) { line++; setTimeout(say, STORY_LINE_GAP); }
+        else if (ch < STORY.length - 1) setTimeout(function () { enter(ch + 1); }, STORY_CHAPTER_GAP);
+        else setTimeout(function () { log.ended = true; }, 2500);
+      }, STORY_AUDIO_MS[id]);
     }
-
-    if (STORY_AUDIO && !storyState.muted && !storyState.noAudio) {
-      // one element, reused: a phone that allowed it to play on the first
-      // tap lets it keep playing as the source changes
-      var a = storyState.player || (storyState.player = new Audio());
-      a.preload = "auto";
-      a.src = STORY_AUDIO.replace(/\/?$/, "/") + STORY[storyState.ch].id + "-" + (idx + 1) + ".mp3";
-      storyState.audio = a;
-      a.onended = finish;
-      a.ontimeupdate = function () {
-        if (!live() || !a.duration) return;
-        // move the caption along with the recording, beat by beat
-        var f = a.currentTime / a.duration, total = 0, run = 0;
-        beats.forEach(function (b) { total += b.words; });
-        for (var i = 0; i < beats.length; i++) {
-          run += beats[i].words;
-          if (run / total > f + .02) break;
-          storyMarkWord(beats[i].start + beats[i].text.length - 1);
-        }
-      };
-      a.onerror = function () { if (live()) { storyState.audio = null; storyState.noAudio = true; speak(0); } };
-      var p = a.play();
-      if (p && p.catch) p.catch(function (e) {
-        if (!live() || (e && e.name === "AbortError")) return;
-        storyState.audio = null; speak(0);
-      });
-      return;
+    function enter(i) {
+      ch = i; line = 0;
+      log.chapters.push({ id: STORY[i].id, t: performance.now() });
+      filmChapter(i);
+      say();
     }
-    speak(0);
+    window.__filmStart = function () { log.t0 = performance.now(); enter(0); };
   }
-
-  function storyPlayLine() {
-    var c = STORY[storyState.ch];
-    var l = c.lines[storyState.line];
-    storyCaption(storyLineText(l));
-    if (typeof l !== "string") {
-      (l.s || []).forEach(function (i) {
-        var st = storyCurrentFrame().querySelector('[data-stat="' + i + '"]');
-        if (st) st.classList.add("on");
-      });
-      if (l.bg) storySetBg(l.bg);
-    }
-    if (!storyState.playing) return;
-    storySay(l, storyState.line, function () {
-      if (storyState.line < c.lines.length - 1) {
-        storyState.timer = setTimeout(function () { storyState.line++; storyPlayLine(); }, STORY_LINE_GAP);
-      } else if (storyState.ch < STORY.length - 1) {
-        storyState.timer = setTimeout(function () { storyGo(storyState.ch + 1, true); }, STORY_CHAPTER_GAP);
-      } else {
-        storyState.ended = true;
-        storySetPlaying(false);
-      }
-    });
-  }
-
-  /* Jump to a chapter. Everything the chapter's earlier lines would have
-     revealed is shown at once when it is entered paused, so the still frame
-     is never half-built. */
-  function storyGo(ch, play) {
-    storyStopSound();
-    storyState.ch = Math.max(0, Math.min(STORY.length - 1, ch));
-    storyState.line = 0;
-    storyState.ended = false;
-    storyRenderChapter();
-    if (play !== undefined) storySetPlaying(play, true);
-    storyPlayLine();
-  }
-
-  function storySetPlaying(on, quiet) {
-    storyState.playing = on;
-    var b = el("storyPlay");
-    b.setAttribute("aria-pressed", on ? "true" : "false");
-    b.setAttribute("aria-label", on ? "Pause the story" : storyState.ended ? "Play the story again" : "Play the story");
-    b.classList.toggle("is-playing", on);
-    el("storyScrim").classList.toggle("is-playing", on);
-    if (quiet) return;
-    if (on) {
-      if (storyState.ended) { storyGo(0, true); return; }
-      storyPlayLine();
-    } else {
-      storyStopSound();
-    }
-  }
-
-  function storyOpen() {
-    storyState.lastFocus = document.activeElement;
-    var sc = el("storyScrim");
-    sc.hidden = false;
-    document.body.classList.add("menu-open");
-    storyState.voice = storyPickVoice();
-    storyGo(0, true);
-    el("storyPlay").focus();
-  }
-
-  function storyClose() {
-    storyStopSound();
-    scnStop();
-    storySetPlaying(false, true);
-    el("storyScrim").hidden = true;
-    document.body.classList.remove("menu-open");
-    if (storyState.lastFocus && storyState.lastFocus.focus) storyState.lastFocus.focus();
-  }
-
-  function storyInit() {
-    var scrim = el("storyScrim");
-    if (!scrim) return;
-    el("storyMinutes").textContent = "About " + storyTotalMin() + " min";
-    el("storyScript").innerHTML = STORY.map(function (c, i) {
-      return '<li><button class="story-jump" type="button" data-jump="' + i + '">' +
-        '<span class="story-jump-k">' + (i + 1) + ' · ' + esc(c.when) + '</span>' +
-        '<span class="story-jump-t">' + esc(c.title) + '</span></button>' +
-        '<p class="story-jump-lines">' + c.lines.map(function (l) { return esc(storyLineText(l)); }).join(" ") + '</p></li>';
-    }).join("");
-
-    if (!storyHasVoice() && !STORY_AUDIO) {
-      storyState.muted = true;
-      var m = el("storyMute");
-      m.disabled = true;
-      m.textContent = "Captions only";
-    }
-    if (storyHasVoice() && window.speechSynthesis.addEventListener) {
-      window.speechSynthesis.addEventListener("voiceschanged", function () { storyState.voice = storyPickVoice(); });
-    }
-
-    el("storyLaunch").addEventListener("click", storyOpen);
-    el("storyClose").addEventListener("click", storyClose);
-    el("storyPlay").addEventListener("click", function () { storySetPlaying(!storyState.playing); });
-    el("storyPrev").addEventListener("click", function () { storyGo(storyState.ch - 1); });
-    el("storyNext").addEventListener("click", function () { storyGo(storyState.ch + 1); });
-    el("storyMute").addEventListener("click", function () {
-      storyState.muted = !storyState.muted;
-      this.setAttribute("aria-pressed", storyState.muted ? "true" : "false");
-      this.textContent = storyState.muted ? "Sound off" : "Sound on";
-      // restart the current line in the new mode
-      if (storyState.playing) { storyStopSound(); storyPlayLine(); }
-    });
-    el("storyScriptBtn").addEventListener("click", function () {
-      var list = el("storyScript");
-      list.hidden = !list.hidden;
-      this.setAttribute("aria-expanded", list.hidden ? "false" : "true");
-      this.textContent = list.hidden ? "Read the script" : "Hide the script";
-    });
-    el("storyScript").addEventListener("click", function (e) {
-      var b = e.target.closest("[data-jump]");
-      if (b) storyGo(parseInt(b.getAttribute("data-jump"), 10), true);
-    });
-    el("storyStage").addEventListener("click", function (e) {
-      if (e.target.closest("[data-story-leave]")) storyClose();
-    });
-    document.addEventListener("visibilitychange", function () {
-      if (document.hidden && storyState.playing) storySetPlaying(false);
-    });
-    window.addEventListener("resize", function () {
-      if (scn.cv) { scnSize(); if (reduceMotion) scn.raf = requestAnimationFrame(scnFrame); }
-    });
-  }
+  if (/[?&]film-render(?:[=&]|$)/.test(location.search)) filmRender();
+  /* film-engine:end */
 
   function chatOpen() {
     chatState.lastFocus = document.activeElement;
@@ -9509,7 +9726,7 @@ function bootPortfolio() {
     var storyOpenNow = !el("storyScrim").hidden;
     var overlay = storyOpenNow ? el("storyScrim") : !el("chatScrim").hidden ? el("chatScrim") : galOpenNow ? el("galScrim") : menuOpen ? el("navDrawer") : null;
     if (e.key === "Tab" && overlay) {
-      var focusable = Array.prototype.filter.call(overlay.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), summary'), function (n) {
+      var focusable = Array.prototype.filter.call(overlay.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex="0"]'), function (n) {
         return n.getClientRects().length && getComputedStyle(n).visibility !== "hidden";
       });
       var first = focusable[0], last = focusable[focusable.length - 1];
@@ -9517,16 +9734,12 @@ function bootPortfolio() {
       else if (last && !e.shiftKey && (document.activeElement === last || !overlay.contains(document.activeElement))) { e.preventDefault(); first.focus(); }
     }
     if (e.key === "Escape") {
-      if (storyOpenNow) { e.preventDefault(); storyClose(); return; }
+      if (storyOpenNow) { e.preventDefault(); if (sv.menu) svMenu(null); else storyClose(); return; }
       if (!el("chatScrim").hidden) { e.preventDefault(); chatClose(); return; }
       if (galOpenNow) { e.preventDefault(); galClose(); return; }
       if (menuOpen) { e.preventDefault(); closeMenu(); return; }
     }
-    if (storyOpenNow && !/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || "")) {
-      if (e.key === "ArrowRight" && storyState.ch < STORY.length - 1) { e.preventDefault(); storyGo(storyState.ch + 1); }
-      else if (e.key === "ArrowLeft" && storyState.ch > 0) { e.preventDefault(); storyGo(storyState.ch - 1); }
-      return;
-    }
+    if (storyOpenNow) { svKey(e); return; }
     if (!galOpenNow) return;
     if (e.key === "ArrowRight") { e.preventDefault(); galStep(1); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); galStep(-1); }
