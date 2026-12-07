@@ -3902,9 +3902,6 @@
       </div>
       <button class="story-close" id="storyClose" type="button" aria-label="Close the story">✕</button>
     </div>
-    <!-- The film is one video. Its poster and caption track are attached
-         when the dialog first opens, and the video itself on first play,
-         so a visitor who never opens the story downloads none of it. -->
     <div class="sv" id="sv">
       <div class="sv-pic">
         <video class="sv-video" id="svVideo" preload="none" playsinline aria-label="My story, narrated">
@@ -5426,7 +5423,7 @@ function bootPortfolio() {
   // URLs carry its version (STORY_FILM.v) and can be cached for a year
   function svUrl(ext) { return STORY_SRC + ext + (STORY_FILM.v ? "?v=" + STORY_FILM.v : ""); }
   var STORY_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
-  var sv = { v: null, pending: 0, ch: -1, menu: null, menuBtn: null, hideT: 0, tapT: 0, tap: null, drag: false, raf: 0, lastFocus: null };
+  var sv = { v: null, pending: 0, ch: -1, menu: null, menuBtn: null, hideT: 0, tapT: 0, tap: null, drag: false, raf: 0, lastFocus: null, open: false, sec: -1, f: -1 };
 
   function svFmt(s) {
     s = Math.max(0, Math.floor(s || 0));
@@ -5446,8 +5443,11 @@ function bootPortfolio() {
   function svBox() { return el("sv"); }
   function svFullscreen() { return !!(document.fullscreenElement || document.webkitFullscreenElement); }
 
+  // the video is attached on first use: until then the page pays nothing for it
+  function svAttach() { if (!sv.v.getAttribute("src")) sv.v.src = svUrl(".mp4"); }
+  function svCcOn() { return !svBox().classList.contains("cc-off"); }
   function svPlay() {
-    if (!sv.v.getAttribute("src")) sv.v.src = svUrl(".mp4");
+    svAttach();
     var p = sv.v.play();
     if (p && p.catch) p.catch(function () { /* blocked or interrupted: the play button stays */ });
   }
@@ -5461,12 +5461,20 @@ function bootPortfolio() {
   }
 
   function svPaint(t) {
-    var d = svDur(), f = d ? Math.min(1, t / d) : 0, seek = el("svSeek"), ci = svChapterAt(t);
-    el("svFill").style.transform = "scaleX(" + f + ")";
-    el("svKnob").style.left = f * 100 + "%";
-    el("svCur").textContent = svFmt(t);
-    seek.setAttribute("aria-valuenow", String(Math.round(t)));
-    seek.setAttribute("aria-valuetext", svFmt(t) + " of " + svFmt(d) + ", chapter " + (ci + 1) + ", " + STORY[ci].title);
+    var d = svDur(), f = d ? Math.min(1, t / d) : 0, ci = svChapterAt(t), sec = Math.floor(t);
+    if (f !== sv.f) {
+      sv.f = f;
+      el("svFill").style.transform = "scaleX(" + f + ")";
+      el("svKnob").style.left = f * 100 + "%";
+    }
+    // the readouts change once a second, so they are written once a second
+    if (sec !== sv.sec || ci !== sv.ch) {
+      sv.sec = sec;
+      var seek = el("svSeek");
+      el("svCur").textContent = svFmt(t);
+      seek.setAttribute("aria-valuenow", String(Math.round(t)));
+      seek.setAttribute("aria-valuetext", svFmt(t) + " of " + svFmt(d) + ", chapter " + (ci + 1) + ", " + STORY[ci].title);
+    }
     if (ci !== sv.ch) {
       sv.ch = ci;
       Array.prototype.forEach.call(el("storyScript").querySelectorAll("[data-jump]"), function (b) {
@@ -5485,7 +5493,7 @@ function bootPortfolio() {
   function svTick() {
     sv.raf = 0;
     if (!sv.drag) svPaint(sv.v.currentTime);
-    if (!sv.v.paused && !el("storyScrim").hidden) sv.raf = requestAnimationFrame(svTick);
+    if (!sv.v.paused && sv.open) sv.raf = requestAnimationFrame(svTick);
   }
 
   function svState() {
@@ -5547,7 +5555,7 @@ function bootPortfolio() {
     else if (box.webkitRequestFullscreen) box.webkitRequestFullscreen();
     else if (sv.v.webkitEnterFullscreen) {
       // iPhone: only the video itself can go full screen
-      if (!sv.v.getAttribute("src")) sv.v.src = svUrl(".mp4");
+      svAttach();
       sv.v.webkitEnterFullscreen();
     }
   }
@@ -5594,7 +5602,7 @@ function bootPortfolio() {
     else if (act === "fwd") svSeek(svNow() + 10);
     else if (act === "replay") { svSeek(0); svPlay(); }
     else if (act === "retry") { svBox().classList.remove("is-error"); sv.v.load(); svPlay(); }
-    else if (act === "cc") svCaptions(svBox().classList.contains("cc-off"));
+    else if (act === "cc") svCaptions(!svCcOn());
     else if (act === "mute") svMuted(!sv.v.muted);
     else if (act === "speed") svMenu(b, el("svRates"));
     else if (act === "more") svMenu(b, el("svMoreMenu"));
@@ -5653,7 +5661,7 @@ function bootPortfolio() {
      chapter under the pointer. */
   function svRatio(e) {
     var r = el("svRail").getBoundingClientRect();
-    return Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    return clamp01((e.clientX - r.left) / r.width);
   }
   function svTip(f) {
     var tip = el("svTip"), t = f * svDur();
@@ -5718,7 +5726,7 @@ function bootPortfolio() {
     else if (k === "ArrowRight") svSeek(now + 5);
     else if (onSeek && k === "Home") svSeek(0);
     else if (onSeek && k === "End") svSeek(d);
-    else if (k === "c" || k === "C") svCaptions(svBox().classList.contains("cc-off"));
+    else if (k === "c" || k === "C") svCaptions(!svCcOn());
     else if (k === "m" || k === "M") svMuted(!sv.v.muted);
     else if (k === "f" || k === "F") svFull();
     else if (k === ">") svRateStep(1);
@@ -5730,6 +5738,7 @@ function bootPortfolio() {
 
   function storyOpen() {
     sv.lastFocus = document.activeElement;
+    sv.open = true;
     el("storyScrim").hidden = false;
     document.body.classList.add("menu-open");
     // attached here, not in the markup: a poster downloads even while the
@@ -5746,6 +5755,7 @@ function bootPortfolio() {
   }
 
   function storyClose() {
+    sv.open = false;
     svMenu(null);
     sv.v.pause();
     if (svFullscreen()) svFull();
@@ -5783,14 +5793,14 @@ function bootPortfolio() {
       el("svDur").textContent = svFmt(v.duration);
     });
     v.addEventListener("waiting", function () { svBox().classList.add("is-loading"); });
-    v.addEventListener("playing", function () { svBox().classList.remove("is-loading", "is-error"); svBox().classList.add("is-started"); });
+    v.addEventListener("playing", function () { svBox().classList.remove("is-loading", "is-error"); });
     v.addEventListener("canplay", function () { svBox().classList.remove("is-loading"); });
     v.addEventListener("play", function () { svBox().classList.add("is-started"); if (v.readyState < 3) svBox().classList.add("is-loading"); });
     v.addEventListener("seeked", function () { if (!sv.drag) svPaint(v.currentTime); });
     v.addEventListener("progress", svBuffered);
-    v.addEventListener("timeupdate", function () { if (!sv.drag) svPaint(v.currentTime); svBuffered(); });
+    v.addEventListener("timeupdate", function () { if (!sv.drag && !sv.raf) svPaint(v.currentTime); svBuffered(); });
     v.addEventListener("error", function () { svBox().classList.remove("is-loading"); svBox().classList.add("is-error"); });
-    v.addEventListener("webkitbeginfullscreen", function () { if (svTrack()) svTrack().mode = svBox().classList.contains("cc-off") ? "hidden" : "showing"; });
+    v.addEventListener("webkitbeginfullscreen", function () { if (svTrack()) svTrack().mode = svCcOn() ? "showing" : "hidden"; });
     v.addEventListener("webkitendfullscreen", function () { if (svTrack()) svTrack().mode = "hidden"; });
     if (svTrack()) svTrack().addEventListener("cuechange", svCue);
     else el("svTrack").addEventListener("cuechange", svCue);
@@ -6317,7 +6327,7 @@ function bootPortfolio() {
   }
   function scnStart(name, phase) {
     scnStop();
-    var cv = storyCurrentFrame().querySelector(".sf-canvas");
+    var cv = filmFrame().querySelector(".sf-canvas");
     if (!cv || !cv.getContext || !SCENES[name]) return;
     scn.cv = cv; scn.ctx = cv.getContext("2d"); scn.name = name;
     scn.phase = scn.from = phase || ""; scn.blend = 1;
@@ -6463,12 +6473,12 @@ function bootPortfolio() {
      the recorder logs when each line starts (window.__film.lines) and mixes
      the recordings in at exactly those times. */
   var film = { stage: null };
-  function storyCurrentFrame() {
+  function filmFrame() {
     return film.stage.lastElementChild || film.stage;
   }
-  function storySetBg(key) {
+  function filmSetBg(key) {
     scnPhase(key);
-    Array.prototype.forEach.call(storyCurrentFrame().querySelectorAll(".sf-photo"), function (n) {
+    Array.prototype.forEach.call(filmFrame().querySelectorAll(".sf-photo"), function (n) {
       n.classList.toggle("on", n.getAttribute("data-bg") === key);
     });
   }
@@ -6483,8 +6493,8 @@ function bootPortfolio() {
       setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 900);
     }
     stage.insertAdjacentHTML("beforeend", storyFrame(c, i));
-    if (c.frame === "photo") storySetBg(c.bg);
-    var sf = storyCurrentFrame();
+    if (c.frame === "photo") filmSetBg(c.bg);
+    var sf = filmFrame();
     void sf.offsetWidth;
     sf.classList.add("in");
     scnStart(STORY_SCENES[c.id], c.bg);
@@ -6500,10 +6510,10 @@ function bootPortfolio() {
       var c = STORY[ch], l = c.lines[line], id = c.id + "-" + (line + 1);
       if (typeof l !== "string") {
         (l.s || []).forEach(function (n) {
-          var st = storyCurrentFrame().querySelector('[data-stat="' + n + '"]');
+          var st = filmFrame().querySelector('[data-stat="' + n + '"]');
           if (st) st.classList.add("on");
         });
-        if (l.bg) storySetBg(l.bg);
+        if (l.bg) filmSetBg(l.bg);
       }
       log.lines.push({ id: id, ch: ch, text: storyLineText(l), t: performance.now() });
       setTimeout(function () {

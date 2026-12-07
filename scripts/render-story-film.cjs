@@ -36,7 +36,7 @@ const path = require("node:path");
 
 const root = path.resolve(__dirname, "..");
 const STORY = path.join(root, "assets/images/story");
-const SRC = path.join(root, "design/avinash-console.html");
+const { SOURCE: SRC, STORY_FILM_RE } = require("./lib/site.cjs");
 const FPS = 30;
 
 const arg = (name, fallback) => {
@@ -143,13 +143,11 @@ function mux(t, out) {
   ffmpeg(["-ss", "3", "-i", mp4, "-frames:v", "1", "-c:v", "libwebp", "-quality", "74", path.join(outDir, "film-poster.webp")]);
   execFileSync(python, [path.join(root, "scripts/story-captions.py"), "write", timeline, STORY, path.join(outDir, "film.en.vtt")], { stdio: "inherit" });
   if (!partial) {
-    // the version the page puts in the files' URLs, so a new render is never
-    // hidden behind a cached old one
     const hash = require("node:crypto").createHash("sha1");
     for (const f of ["film.mp4", "film-poster.webp", "film.en.vtt"]) hash.update(fs.readFileSync(path.join(STORY, f)));
     const film = { dur: +t.seconds.toFixed(2), ch: t.chapters.map(c => +(c.ms / 1000).toFixed(2)), v: hash.digest("hex").slice(0, 10) };
     const src = fs.readFileSync(SRC, "utf8");
-    const next = src.replace(/var STORY_FILM = \{[^\n]*\};/, "var STORY_FILM = " + JSON.stringify(film) + ";");
+    const next = src.replace(STORY_FILM_RE, "var STORY_FILM = " + JSON.stringify(film) + ";");
     if (next === src && !src.includes(JSON.stringify(film))) throw new Error("STORY_FILM not found in the source");
     fs.writeFileSync(SRC, next);
     console.log("STORY_FILM", JSON.stringify(film));

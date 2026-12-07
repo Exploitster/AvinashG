@@ -11,4 +11,13 @@ function resumeUrl(html) {
   return match[1];
 }
 
-module.exports = { SOURCE, resumeUrl, RESUME_URL: resumeUrl() };
+// story mode's film: its length, chapter starts and version, written by
+// scripts/render-story-film.cjs
+const STORY_FILM_RE = /var STORY_FILM = (\{[^\n]*\});/;
+function storyFilm(html) {
+  const match = (html || fs.readFileSync(SOURCE, "utf8")).match(STORY_FILM_RE);
+  if (!match) throw new Error("design/avinash-console.html no longer defines STORY_FILM");
+  return JSON.parse(match[1]);
+}
+
+module.exports = { SOURCE, resumeUrl, RESUME_URL: resumeUrl(), STORY_FILM_RE, storyFilm };

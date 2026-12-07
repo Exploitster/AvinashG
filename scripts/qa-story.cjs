@@ -10,12 +10,13 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
+const { SOURCE, storyFilm } = require("./lib/site.cjs");
 
 const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
 const root = path.resolve(__dirname, "..");
-const SRC = fs.readFileSync(path.join(root, "design/avinash-console.html"), "utf8");
+const SRC = fs.readFileSync(SOURCE, "utf8");
 const STORY = eval(SRC.match(/var STORY = (\[[\s\S]*?\n\s*\]);/)[1]);
-const FILM = JSON.parse(SRC.match(/var STORY_FILM = (\{[^\n]*\});/)[1]);
+const FILM = storyFilm(SRC);
 const MEDIA = /\/images\/story\/|\.mp3$|\.vtt$/;
 
 function readVtt(text) {
