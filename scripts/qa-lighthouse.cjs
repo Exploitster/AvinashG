@@ -57,7 +57,7 @@ async function lighthouse(url, preset, out) {
         .slice(0, 8);
       for (const a of costly) console.log(`  - ${a.title}${a.displayValue ? " (" + a.displayValue + ")" : ""}`);
       for (const [k, min] of Object.entries(TARGETS[preset])) {
-        if (scores[k] < min) { failed = true; console.log(`  below target: ${k} ${scores[k]} < ${min}`); }
+        if (!(scores[k] >= min)) { failed = true; console.log(`  below target: ${k} ${scores[k]} < ${min}`); }
       }
     }
   } finally {
