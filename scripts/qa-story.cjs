@@ -159,6 +159,19 @@ const playing = page => page.waitForFunction(() => {
       assert.ok(spoken, "a caption is due half way through");
       console.log("PASS play and scrub: half way at " + mid.toFixed(1) + " s, caption follows");
 
+      // dragging past the end of the rail and back must not end the film
+      await page.mouse.move(rail.x + rail.width * 0.5, rail.y + rail.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(rail.x + rail.width + 40, rail.y + rail.height / 2, { steps: 4 });
+      await page.waitForTimeout(300);
+      assert.equal(await page.evaluate(() => document.getElementById("svVideo").ended), false, "a drag past the end stops short of it");
+      await page.mouse.move(rail.x + rail.width * 0.5, rail.y + rail.height / 2, { steps: 4 });
+      await page.mouse.up();
+      await page.waitForTimeout(700);
+      assert.equal(await page.evaluate(() => document.getElementById("svVideo").paused), false, "the film still plays after dragging past the end and back");
+      assert.ok(Math.abs(await now(page) - dur / 2) < 1.5, "and it plays from where the drag let go");
+      console.log("PASS drag past the end and back keeps playing");
+
       // skip ten seconds, by button and by key
       await page.locator("#svPlay").click();
       await page.waitForTimeout(200);

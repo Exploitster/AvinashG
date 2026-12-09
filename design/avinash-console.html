@@ -5423,7 +5423,7 @@ function bootPortfolio() {
   // URLs carry its version (STORY_FILM.v) and can be cached for a year
   function svUrl(ext) { return STORY_SRC + ext + (STORY_FILM.v ? "?v=" + STORY_FILM.v : ""); }
   var STORY_RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
-  var sv = { v: null, pending: 0, ch: -1, menu: null, menuBtn: null, hideT: 0, tapT: 0, tap: null, drag: false, raf: 0, lastFocus: null, open: false, sec: -1, f: -1 };
+  var sv = { v: null, pending: 0, resume: false, ch: -1, menu: null, menuBtn: null, hideT: 0, tapT: 0, tap: null, drag: false, raf: 0, lastFocus: null, open: false, sec: -1, f: -1 };
 
   function svFmt(s) {
     s = Math.max(0, Math.floor(s || 0));
@@ -5601,7 +5601,7 @@ function bootPortfolio() {
     else if (act === "back") svSeek(svNow() - 10);
     else if (act === "fwd") svSeek(svNow() + 10);
     else if (act === "replay") { svSeek(0); svPlay(); }
-    else if (act === "retry") { svBox().classList.remove("is-error"); sv.v.load(); svPlay(); }
+    else if (act === "retry") { var at = sv.v.currentTime || sv.pending; svBox().classList.remove("is-error"); sv.v.load(); sv.pending = at; svPlay(); }
     else if (act === "cc") svCaptions(!svCcOn());
     else if (act === "mute") svMuted(!sv.v.muted);
     else if (act === "speed") svMenu(b, el("svRates"));
@@ -5674,6 +5674,10 @@ function bootPortfolio() {
     seek.addEventListener("pointerdown", function (e) {
       if (e.button) return;
       sv.drag = true;
+      // hold the film while scrubbing, as YouTube does, and resume on release:
+      // left playing, it would run on from wherever the thumb is, even its end
+      sv.resume = !sv.v.paused && !sv.v.ended;
+      if (sv.resume) sv.v.pause();
       seek.classList.add("dragging");
       if (seek.setPointerCapture) seek.setPointerCapture(e.pointerId);
       var f = svRatio(e);
@@ -5686,15 +5690,19 @@ function bootPortfolio() {
       svTip(f);
       if (!sv.drag) return;
       svPaint(f * svDur());
-      // show the picture under the thumb while dragging, once it has loaded
-      if (sv.v.readyState) sv.v.currentTime = f * svDur();
+      // show the picture under the thumb while dragging, once it has loaded,
+      // stopping short of the end so the film does not finish mid-drag
+      if (sv.v.readyState) sv.v.currentTime = Math.min(f * svDur(), svDur() - .1);
     });
     function end(e) {
       if (!sv.drag) return;
       sv.drag = false;
       seek.classList.remove("dragging");
       el("svTip").classList.remove("on");
-      svSeek(svRatio(e) * svDur());
+      // a cancelled touch can report no position: keep the last one shown
+      svSeek(e.type === "pointercancel" ? svNow() : svRatio(e) * svDur());
+      if (sv.resume) svPlay();
+      sv.resume = false;
       svShow();
     }
     seek.addEventListener("pointerup", end);
@@ -5756,6 +5764,7 @@ function bootPortfolio() {
 
   function storyClose() {
     sv.open = false;
+    clearTimeout(sv.tapT); sv.tap = null; sv.drag = sv.resume = false;
     svMenu(null);
     sv.v.pause();
     if (svFullscreen()) svFull();
