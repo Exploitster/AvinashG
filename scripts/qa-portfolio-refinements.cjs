@@ -89,22 +89,35 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('#mapNext').isVisible(), false);
         assert.equal(await page.locator('#selectedResults').evaluate(n => getComputedStyle(n).display), 'grid');
       }
-      await page.locator('#recentRail').evaluate(n => { n.scrollLeft = n.scrollWidth; });
-      await page.waitForFunction(() => document.querySelector('[data-rail="recentRail"][data-direction="1"]').disabled);
-      await page.locator('#recentRail').evaluate(n => { n.scrollLeft = 0; });
-      await page.waitForFunction(() => document.querySelector('[data-rail="recentRail"][data-direction="-1"]').disabled);
-      // Each card leads with its own picture: a place photo, a product logo,
-      // or an icon where there is neither. Four cards, four different visuals.
-      const visuals = await page.locator('#recentRail .rec').evaluateAll(cards => cards.map(c => {
-        const img = c.querySelector('.photo-plate img, .logo-panel img');
-        const svg = c.querySelector('.recent-depiction svg');
-        return img ? img.getAttribute('src') : svg ? svg.innerHTML : '';
+      // "What I've been up to" is the solo trip, told in full: a photo, the
+      // route leg by leg (trains, the truck, the bus; never a bike or a
+      // flight), the four-part story and what it changed at work.
+      const trip = await page.locator('#tripStory').evaluate(t => ({
+        photo: !!t.querySelector('.photo-plate img'),
+        legs: [...t.querySelectorAll('.trip-leg')].map(n => n.textContent),
+        parts: [...t.querySelectorAll('.trip-star dt')].map(n => n.textContent),
+        lessons: t.querySelectorAll('.trip-now li').length,
       }));
-      assert.equal(visuals.filter(Boolean).length, 4, 'every recent card has a visual');
-      assert.equal(new Set(visuals).size, 4, 'recent cards use distinct relevant visuals');
-      await page.locator('[data-rail="recentRail"][data-direction="1"]').scrollIntoViewIfNeeded();
-      await page.locator('[data-rail="recentRail"][data-direction="1"]').click();
-      await page.waitForFunction(() => document.querySelector('#recentRail').scrollLeft > 0);
+      assert.ok(trip.photo, 'the trip leads with its photo');
+      assert.ok(trip.legs.some(l => /truck/i.test(l)) && trip.legs.some(l => /bus/i.test(l)), 'route shows the truck and the bus');
+      assert.ok(!trip.legs.some(l => /bike|flight|fly/i.test(l)), 'route never mentions a bike or a flight');
+      assert.deepEqual(trip.parts, ['Context', 'Situation', 'Action', 'Outcome']);
+      assert.ok(trip.lessons >= 3, 'the trip says how it shapes the work now');
+      assert.equal(await page.locator('#view article.rec').count(), 0, 'no other recent cards remain');
+      // Case-study cards flip: the front shows only the numbers; a click turns
+      // it to what I did and the case-study link, and Escape turns it back.
+      const flip = page.locator('#selectedResults .rcard.flip').first();
+      await flip.scrollIntoViewIfNeeded();
+      assert.equal(await flip.locator('.flip-back').getAttribute('aria-hidden'), 'true', 'details start hidden');
+      assert(await flip.locator('.flip-back').evaluate(n => n.inert), 'hidden details take no focus');
+      await flip.locator('.flip-cta').click();
+      await page.waitForFunction(() => document.querySelector('#selectedResults .rcard.flip').classList.contains('is-flipped'));
+      assert.equal(await flip.locator('.flip-cta').getAttribute('aria-expanded'), 'true');
+      assert.equal(await flip.locator('.flip-open').getAttribute('href'), '#/work/chat360');
+      assert(await flip.locator('.flip-open').evaluate(n => n === document.activeElement), 'focus moves to the case-study link');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#selectedResults .rcard.flip').classList.contains('is-flipped'));
+      assert(await flip.locator('.flip-cta').evaluate(n => n === document.activeElement), 'focus returns to the flip button');
       assert.match(await page.locator('.sysnode-name').first().innerText(), /Chat360 - Voice AI/);
       for (const route of ['#/about', '#/contact', '#/work/chat360']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
@@ -143,7 +156,10 @@ const assert = require('node:assert/strict');
       assert.equal(await page.locator('#scrText').textContent(), before, 'PC text does not change on scroll');
       assert.equal(await page.locator('#scrPreview').getAttribute('opacity'), '0');
     }
-    assert.match(await page.locator('#scrollCue').innerText(), /Scroll to know more/);
+    assert.match(await page.locator('#scrollCue').textContent(), /Scroll to know more/);
+    // once scrolled, the first-screen buttons leave together and stop taking taps
+    const acts = await page.evaluate(() => { const a = getComputedStyle(document.querySelector('.intro-actions')); return { o: +a.opacity, v: a.visibility, pe: a.pointerEvents }; });
+    assert(acts.o < 0.05 && acts.v === 'hidden' && acts.pe === 'none', 'intro actions disappear on scroll: ' + JSON.stringify(acts));
     await page.evaluate(() => window.scrollTo(0, document.querySelector('#spacer').offsetHeight + 900));
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#stage')).visibility === 'hidden');
     const landing = await page.locator('#view .hero h1').boundingBox();
@@ -197,6 +213,84 @@ const assert = require('node:assert/strict');
     await touchPage.waitForFunction(y => scrollY > y + 200, touchLandingY);
     await touchContext.close();
     console.log('PASS native touch swipe handoff');
+    // The page must not move behind the loader: scrolling there used to run
+    // the monitor intro unseen, so the visitor landed past it.
+    async function loaderPage(hash) {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const p = await ctx.newPage();
+      await p.goto(base + (hash || ''), { waitUntil: 'commit' });
+      await p.locator('#vload.on').waitFor();
+      await p.mouse.move(640, 400);
+      return { ctx, p };
+    }
+    const atIntro = p => p.evaluate(() => ({ y: scrollY, stage: getComputedStyle(document.querySelector('#stage')).visibility }));
+    {
+      const { ctx, p } = await loaderPage();
+      const t0 = Date.now();
+      for (let i = 0; i < 3; i++) await p.mouse.wheel(0, 120);
+      await p.locator('#vload.out').waitFor({ timeout: 300 });
+      await p.locator('#vload').waitFor({ state: 'detached', timeout: 800 });
+      assert(Date.now() - t0 < 1200, 'wheel input dismisses the loader promptly');
+      await p.waitForTimeout(400);
+      const s = await atIntro(p);
+      assert(s.y === 0 && s.stage !== 'hidden', 'three wheel notches on the loader leave the intro at its start: ' + JSON.stringify(s));
+      // and the intro still scrolls once the gesture is over
+      await p.mouse.wheel(0, 300);
+      await p.waitForFunction(() => scrollY > 100);
+      await ctx.close();
+    }
+    {
+      // a trackpad flick keeps sending wheel events after the loader has gone
+      const { ctx, p } = await loaderPage();
+      for (let i = 0, d = 160; i < 30; i++, d *= 0.9) { await p.mouse.wheel(0, Math.max(4, Math.round(d))); await p.waitForTimeout(50); }
+      await p.locator('#vload').waitFor({ state: 'detached' });
+      await p.waitForTimeout(400);
+      const s = await atIntro(p);
+      assert(s.y === 0 && s.stage !== 'hidden', 'a decaying flick across the loader does not carry into the intro: ' + JSON.stringify(s));
+      await ctx.close();
+    }
+    {
+      // Space on the page, and a reload after scrolling (the browser restores
+      // the old position), both used to land past the monitor
+      for (const how of ['space', 'reload']) {
+        const { ctx, p } = await loaderPage();
+        if (how === 'space') await p.keyboard.press('Space');
+        else {
+          await p.locator('#vload').waitFor({ state: 'detached' });
+          await p.evaluate(() => scrollTo(0, 1500));
+          await p.waitForTimeout(400);
+          await p.reload({ waitUntil: 'commit' });
+        }
+        await p.locator('#vload').waitFor({ state: 'detached' });
+        await p.waitForTimeout(400);
+        const s = await atIntro(p);
+        assert(s.y === 0 && s.stage !== 'hidden', how + ' leaves the intro at its start: ' + JSON.stringify(s));
+        await ctx.close();
+      }
+    }
+    {
+      // keyboard: Tab to "Skip intro" and press Space or Enter
+      for (const key of ['Space', 'Enter']) {
+        const { ctx, p } = await loaderPage();
+        await p.locator('#loaderSkip').focus();
+        await p.keyboard.press(key);
+        await p.locator('#vload').waitFor({ state: 'detached' });
+        await p.waitForFunction(() => getComputedStyle(document.querySelector('#stage')).visibility === 'hidden');
+        assert(await p.locator('#view .hero h1').isVisible(), key + ' on Skip intro goes to the portfolio');
+        await ctx.close();
+      }
+    }
+    {
+      // a deep link is not pinned to the top, and scrolls normally after the loader
+      const { ctx, p } = await loaderPage('#/work');
+      await p.locator('#vload').waitFor({ state: 'detached' });
+      await p.waitForTimeout(300);
+      const y = await p.evaluate(() => scrollY);
+      await p.mouse.wheel(0, 400);
+      await p.waitForFunction(start => scrollY > start + 100, y);
+      await ctx.close();
+    }
+    console.log('PASS the page holds still behind the loader; wheel, flick and keys leave the intro at its start');
     for (const scenario of ['normal', 'blocked-gif', 'reduced-motion']) {
       const portraitContext = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: scenario === 'reduced-motion' ? 'reduce' : 'no-preference' });
       const portraitPage = await portraitContext.newPage();
@@ -248,6 +342,39 @@ const assert = require('node:assert/strict');
     assert.equal(await sourcePage.evaluate(() => location.hash), '');
     await links.close();
     console.log('PASS dynamic assistant citation and external product new-tab destinations');
+
+    // the footer ride: hold to rev, let go to rate; past 5 the bike wheelies
+    // across the frame and stays whole inside it at the top of the lift
+    for (const width of [390, 1280]) {
+      const ride = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ride.newPage();
+      const errors = [], sent = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/api/feedback', route => { sent.push(route.request().postData()); route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"ok":true}' }); });
+      await page.goto(base);
+      await page.getByText('Skip intro').click().catch(() => {});
+      await page.locator('#rideStage').scrollIntoViewIfNeeded();
+      assert.equal(await page.locator('#rideHow li').count(), 3, 'the ride explains itself in three steps');
+      const t = await page.locator('#rideThrottle').boundingBox();
+      assert(t.height >= 44, 'throttle is a comfortable target');
+      await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+      await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up();
+      const rated = await page.locator('#rideLevel').innerText();
+      assert.match(rated, /^[1-5] · /, `revving gives a rating (${rated})`);
+      await page.waitForFunction(() => document.getElementById('rideForm') && !document.getElementById('rideForm').hidden, null, { timeout: 5000 }).catch(() => {});
+      await page.locator('#rideAgain').click();
+      await page.locator('.ride-pick[data-rate="6"]').click();
+      await page.waitForTimeout(2200);
+      const fit = await page.evaluate(() => {
+        const s = document.getElementById('rideStage').getBoundingClientRect(), b = document.getElementById('rbBike').getBoundingClientRect();
+        return { inside: b.left >= s.left - 3 && b.right <= s.right + 3 && b.top >= s.top - 3 && b.bottom <= s.bottom + 3, b: [b.left, b.top, b.right, b.bottom].map(Math.round), s: [s.left, s.top, s.right, s.bottom].map(Math.round) };
+      });
+      assert(fit.inside, `the whole bike stays in frame mid-wheelie at ${width}px (${JSON.stringify(fit)})`);
+      await page.locator('#rideThanks').waitFor({ state: 'visible', timeout: 4000 });
+      assert.deepEqual(errors, []);
+      await ride.close();
+    }
+    console.log('PASS footer ride: rev to rate, and a wheelie that stays whole in frame');
 
   } finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

@@ -53,7 +53,7 @@ export default {
     // built-in tester, and Cloudflare's own dashboard preview pane.
     const cors = {
       "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "POST, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type"
     };
 
@@ -87,6 +87,10 @@ export default {
         200,
         cors
       );
+    }
+
+    if (url.pathname === "/api/feedback") {
+      return feedback(request, env, url, cors);
     }
 
     if (url.pathname !== "/api/chat" || request.method !== "POST") {
@@ -529,6 +533,78 @@ const TEST_PAGE = `<!doctype html>
   });
 </script>
 </body></html>`;
+
+/* ---------------------------------------------------------------
+   Ratings from the footer ride. Stored in the FEEDBACK KV namespace
+   (one key per rating, newest first), readable by the owner in the
+   Cloudflare dashboard or through GET /api/feedback?key=<admin key>.
+   Without the binding the route says so instead of pretending to save.
+   --------------------------------------------------------------- */
+const FEEDBACK_MAX = 8;
+const feedbackHits = new Map();
+
+async function feedback(request, env, url, cors) {
+  const store = env.FEEDBACK;
+  if (request.method === "GET") {
+    const admin = env.FEEDBACK_ADMIN_KEY;
+    if (!admin || url.searchParams.get("key") !== admin) {
+      return json({ error: "Not authorised.", code: "UNAUTHORISED" }, 401, cors);
+    }
+    if (!store) return json({ error: "Feedback storage is not configured.", code: "STORAGE_NOT_CONFIGURED" }, 503, cors);
+    const rows = [];
+    let cursor;
+    do {
+      const page = await store.list({ prefix: "fb:", cursor, limit: 1000 });
+      for (const k of page.keys) {
+        const v = await store.get(k.name, "json");
+        if (v) rows.push(v);
+      }
+      cursor = page.list_complete ? null : page.cursor;
+    } while (cursor && rows.length < 5000);
+    rows.sort((a, b) => (a.at < b.at ? 1 : -1));
+    const rated = rows.filter((r) => r.rating >= 1 && r.rating <= 5);
+    const summary = {
+      total: rows.length,
+      lovedIt: rows.filter((r) => r.rating > 5).length,
+      average: rated.length ? +(rated.reduce((a, r) => a + r.rating, 0) / rated.length).toFixed(2) : null
+    };
+    return json({ summary, rows }, 200, cors);
+  }
+  if (request.method !== "POST") return new Response("Not found", { status: 404, headers: cors });
+
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const now = Date.now();
+  const recent = (feedbackHits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
+  recent.push(now);
+  feedbackHits.set(ip, recent);
+  if (feedbackHits.size > 5000) feedbackHits.clear();
+  if (recent.length > FEEDBACK_MAX) {
+    return json({ error: "Thanks, that is plenty of feedback for now.", code: "RATE_LIMITED" }, 429, { ...cors, "Retry-After": "600" });
+  }
+
+  let body;
+  try { body = await request.json(); } catch { body = null; }
+  const rating = body && Number(body.rating);
+  if (!Number.isInteger(rating) || rating < 1 || rating > 6) {
+    return json({ error: "A rating from 1 to 5, or 6 for loved it, is required.", code: "BAD_RATING" }, 400, cors);
+  }
+  const text = (v, n) => (typeof v === "string" ? v.trim().slice(0, n) : "");
+  const entry = {
+    at: new Date(now).toISOString(),
+    rating,
+    lovedIt: rating > 5,
+    note: text(body.note, 1000),
+    wantsPortfolio: rating > 5 && body.wantsPortfolio === true,
+    contact: rating > 5 ? text(body.contact, 200) : "",
+    page: text(body.page, 80),
+    country: (request.cf && request.cf.country) || ""
+  };
+  if (!store) return json({ error: "Feedback storage is not configured.", code: "STORAGE_NOT_CONFIGURED" }, 503, cors);
+  // Inverted timestamp keys list newest first.
+  const key = "fb:" + String(9e15 - now).padStart(16, "0") + ":" + Math.random().toString(36).slice(2, 8);
+  await store.put(key, JSON.stringify(entry));
+  return json({ ok: true }, 201, cors);
+}
 
 function json(obj, status, headers) {
   return new Response(JSON.stringify(obj), {

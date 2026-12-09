@@ -10,6 +10,7 @@ const { chromium } = require("playwright");
 const { createServer } = require("node:http");
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const DOCS = path.resolve(__dirname, "../../docs");
 
@@ -24,6 +25,9 @@ const TYPES = {
   ".webp": "image/webp",
   ".gif": "image/gif",
   ".pdf": "application/pdf",
+  ".mp4": "video/mp4",
+  ".mp3": "audio/mpeg",
+  ".vtt": "text/vtt; charset=utf-8",
 };
 
 /* Serves docs/ the way Pages does, on a free port. Resolves to
@@ -40,7 +44,28 @@ function serveDocs() {
       if (!file.startsWith(DOCS) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
         res.writeHead(404); res.end(); return;
       }
-      res.writeHead(200, { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream" });
+      const type = TYPES[path.extname(file)] || "application/octet-stream";
+      const size = fs.statSync(file).size;
+      /* Byte ranges, as every static host serves them: a browser seeks
+         inside a video by asking for a range, and without one it cannot. */
+      const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");
+      if (range && (range[1] || range[2])) {
+        const start = range[1] ? +range[1] : Math.max(0, size - +range[2]);
+        const end = range[1] && range[2] ? Math.min(+range[2], size - 1) : size - 1;
+        if (start > end || start >= size) { res.writeHead(416, { "Content-Range": `bytes */${size}` }); res.end(); return; }
+        res.writeHead(206, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": end - start + 1, "Content-Range": `bytes ${start}-${end}/${size}` });
+        fs.createReadStream(file, { start, end }).pipe(res);
+        return;
+      }
+      // text is sent compressed, as the real host sends it, so size and
+      // speed checks measure what visitors download
+      if (/^text\//.test(type) && /\bgzip\b/.test(req.headers["accept-encoding"] || "")) {
+        const body = zlib.gzipSync(fs.readFileSync(file));
+        res.writeHead(200, { "Content-Type": type, "Content-Encoding": "gzip", "Content-Length": body.length, Vary: "Accept-Encoding" });
+        res.end(body);
+        return;
+      }
+      res.writeHead(200, { "Content-Type": type, "Accept-Ranges": "bytes", "Content-Length": size });
       fs.createReadStream(file).pipe(res);
     });
     server.listen(0, "127.0.0.1", () => {

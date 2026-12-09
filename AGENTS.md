@@ -33,7 +33,12 @@ at a 980px fallback width.
 | `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports x 15 routes |
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
+| `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Chatterbox) |
+| `film/` | story mode's film, made with Remotion; see `film/README.md` |
+| `scripts/story-captions.py` | checks the film's captions against the finished film |
+| `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the homepage, mobile and desktop |
 | `rag/` | the assistant's backend — see `rag/README.md` |
+| `planning/` | plans and reports for each round of work; `planning/reports/*-content-gaps.md` lists what only the owner can supply |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
 ## Before calling a change done
@@ -76,3 +81,48 @@ Whenever creating or updating a PR:
 - Include both the clickable preview URL and PR URL in the final response.
 - Never substitute the Vercel dashboard URL for the website preview.
 - If deployment fails, investigate and fix it before reporting completion.
+
+## Footer ride (ratings)
+
+The homepage footer has a rev-to-rate motorbike (`rideMarkup` and `rideFrame`
+in the source). Ratings are POSTed as `text/plain` JSON to the assistant
+Worker's `/api/feedback` route (`rag/worker/src/worker.js`). That route keeps
+them in the `portfolio-feedback` KV namespace, which the deploy workflow
+creates and binds (`rag/scripts/ensure-feedback-store.mjs`).
+
+The owner reads ratings in either of two places:
+- Cloudflare → Storage → KV.
+- `GET /api/feedback?key=<FEEDBACK_ADMIN_KEY>`, once that repository secret
+  is set.
+
+When nothing is stored yet, the site keeps unsent ratings in localStorage and
+retries them.
+
+## Story mode
+
+"Hear my story" in the header opens a video player (`sv*` functions in the
+source) with YouTube-style controls: a draggable timeline with chapter
+marks, 10-second skips, speeds from 0.75x to 2x, captions on or off, and
+chapters, plus the usual keys (Space/K, J/L, arrows, C, M, F, 0-9).
+
+The video is pre-rendered, not played live. It is made in `film/` with
+Remotion: illustrated, animated scenes per chapter, cued word by word from
+the narration's timeline (`film/scripts/timeline.py`, Whisper word
+timestamps), so pictures, numbers, voice and captions share one clock.
+`film/render.mjs` writes `film.mp4`, its poster and a captioned copy for
+sharing in `assets/images/story/`, and updates `STORY_FILM` (length and
+chapter starts) in the source. The captions (`film.en.vtt`) come from the
+same timeline and keep the script's wording; `scripts/story-captions.py
+check` fails if any is more than 0.3 s out. See `film/README.md`.
+
+The script is first person and never says "Avinash". The narrator is
+Chatterbox (Resemble AI, MIT licence, runs locally and free), in its own
+default voice, each line spoken in one breath at a conversational pace. The
+narration is recorded per line in `assets/images/story/`
+(`<chapter>-<line>.mp3`), rendered by `scripts/render-story-voice.py`, which
+also has Whisper check every take against the script. Names are respelled
+for the voice only (`SAY` in that script), so they are said the local way.
+
+After changing a line in `STORY`, follow "After changing the story" in
+`film/README.md`: re-record the line, rebuild the timeline, render the film,
+check the captions, then run `node scripts/qa-story.cjs`.

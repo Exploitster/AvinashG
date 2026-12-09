@@ -306,3 +306,35 @@ test('the Gemini key is sent as a header and never appears in a request URL', as
     assert(!call.url.includes('secret-test-key'), 'key leaked into ' + call.url);
   }
 });
+
+test('footer ratings are validated, stored and readable only with the admin key', async () => {
+  const { default: worker } = await loadWorker();
+  const saved = new Map();
+  const FEEDBACK = {
+    async put(k, v) { saved.set(k, v); },
+    async get(k) { return JSON.parse(saved.get(k)); },
+    async list() { return { keys: [...saved.keys()].sort().map(name => ({ name })), list_complete: true }; }
+  };
+  const env = { FEEDBACK, FEEDBACK_ADMIN_KEY: 'owner-secret' };
+  const post = body => worker.fetch(new Request('https://w.dev/api/feedback', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.0.0.9' } }), env);
+
+  assert.equal((await post({ rating: 0 })).status, 400, 'rating below 1 is refused');
+  assert.equal((await post({ rating: 9 })).status, 400, 'rating above 6 is refused');
+  assert.equal((await post({ rating: 4, note: 'nice', wantsPortfolio: true, contact: 'x' })).status, 201);
+  assert.equal((await post({ rating: 6, note: 'loved the ride', wantsPortfolio: true, contact: 'me@example.com' })).status, 201);
+
+  const rows = [...saved.values()].map(v => JSON.parse(v));
+  const four = rows.find(r => r.rating === 4);
+  assert.equal(four.wantsPortfolio, false, 'the portfolio request is only kept above five');
+  assert.equal(four.contact, '', 'contact is only kept above five');
+
+  assert.equal((await worker.fetch(new Request('https://w.dev/api/feedback'), env)).status, 401, 'reading needs the key');
+  const res = await worker.fetch(new Request('https://w.dev/api/feedback?key=owner-secret'), env);
+  const data = await res.json();
+  assert.equal(data.summary.total, 2);
+  assert.equal(data.summary.lovedIt, 1);
+  assert.equal(data.rows[0].rating, 6, 'newest first');
+
+  const none = await worker.fetch(new Request('https://w.dev/api/feedback', { method: 'POST', body: '{"rating":3}' }), {});
+  assert.equal(none.status, 503, 'without storage the route says so');
+});

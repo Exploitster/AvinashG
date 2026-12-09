@@ -65,6 +65,11 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: npm run rag:index
+      - name: Ensure the footer ratings store exists
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '470d4ae994bae7d6a4b4d9f216501197'
+        run: node rag/scripts/ensure-feedback-store.mjs
       - name: Deploy assistant backend
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -76,6 +81,14 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: '470d4ae994bae7d6a4b4d9f216501197'
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: printf '%s' "$GEMINI_API_KEY" | rag/worker/node_modules/.bin/wrangler secret put GEMINI_API_KEY --config rag/worker/wrangler.toml
+      - name: Configure the ratings admin key
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: '470d4ae994bae7d6a4b4d9f216501197'
+          FEEDBACK_ADMIN_KEY: ${{ secrets.FEEDBACK_ADMIN_KEY }}
+        run: |
+          if [ -z "$FEEDBACK_ADMIN_KEY" ]; then echo "No FEEDBACK_ADMIN_KEY secret: ratings are readable in the Cloudflare dashboard only."; exit 0; fi
+          printf '%s' "$FEEDBACK_ADMIN_KEY" | rag/worker/node_modules/.bin/wrangler secret put FEEDBACK_ADMIN_KEY --config rag/worker/wrangler.toml
       - name: Verify deployed backend health
         run: |
           node --input-type=module <<'JS'

@@ -52,7 +52,7 @@ Chat360?") can be asked instead of hunted for.
   styles, data, views, and the motion engine; built to `docs/index.html` for
   GitHub Pages. No framework, no bundler, no build step for the site's own JS.
 - Third-party motion libraries (GSAP with ScrollTrigger, SplitText and
-  ScrambleText; Lenis) load as plain script tags. The source references them by
+  ScrambleText) load as plain script tags. The source references them by
   pinned CDN URL, because it is also previewed as a fragment in a host with no
   build step; the build copies the installed files to `docs/vendor/` and
   repoints the tags, so the deployed site never depends on a third party and
@@ -117,7 +117,7 @@ Chat360?") can be asked instead of hunted for.
 - Motion is the argument as much as the layout: a paced desk intro, scramble
   decode on headings, a pinned horizontal track that turns vertical scroll into
   horizontal travel, and an ambient particle field that answers to scroll and
-  to the pointer. GSAP with ScrollTrigger drives it, Lenis eases the wheel, and
+  to the pointer. GSAP with ScrollTrigger drives it, scrolling stays native, and
   every one of them degrades to a static, readable page when the vendored
   scripts are absent or motion is reduced.
 - Material 3 still supplies the state layers and easing curves; the shape
