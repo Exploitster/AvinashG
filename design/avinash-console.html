@@ -1745,12 +1745,13 @@
   .rcard-go { margin-top: auto; padding-top: 18px; font-size: .86rem; color: var(--dim-2); }
   .rcard:hover .rcard-go { color: var(--signal); }
 
-  /* flip cards (homepage case studies): both faces share one grid cell, so
-     the card is as tall as its taller face and never jumps when turned */
+  /* flip cards (homepage case studies): the card takes the front's height;
+     the back is laid over it, and while it shows the card grows to fit it
+     (setFlip animates a min-height), so the front never carries empty space */
   .rcard.flip { padding: 0; background: none; border: 0; overflow: visible; box-shadow: none; perspective: 1600px; cursor: pointer; }
   .rcard.flip::after { display: none; }
   .rcard.flip:hover, .rcard.flip:focus-within { transform: translateY(-5px); }
-  .flip-inner { display: grid; flex: 1; width: 100%; transform-style: preserve-3d; transition: transform .7s var(--md-ease); }
+  .flip-inner { position: relative; display: grid; flex: 1; width: 100%; transform-style: preserve-3d; transition: transform .7s var(--md-ease), min-height .45s var(--md-ease); }
   .rcard.flip.is-flipped .flip-inner { transform: rotateY(180deg); }
   .flip-face {
     grid-area: 1 / 1;
@@ -1766,7 +1767,7 @@
     backface-visibility: hidden;
     transition: border-color .3s, box-shadow var(--md-medium) var(--md-ease);
   }
-  .flip-back { transform: rotateY(180deg); }
+  .flip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
   .rcard.flip:hover .flip-face, .rcard.flip:focus-within .flip-face { border-color: var(--signal); box-shadow: var(--md-e3); }
   .flip-cta, .flip-back-btn {
     display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
@@ -1776,17 +1777,17 @@
     transition: border-color .2s, background-color .2s;
   }
   /* the front reads like a stat card: headline up top, the numbers centred
-     in the space the (taller) back leaves, the flip button at the foot */
-  .flip-front .rcard-figs { margin: auto 0; padding: 28px 0; }
+     straight under it, the flip button at the foot */
+  .flip-front .rcard-figs { margin-top: 22px; padding-bottom: 24px; }
   .flip-front .rcard-fig .v { font-size: clamp(2rem, 2.9vw, 2.7rem); }
-  .flip-front .flip-cta { margin-top: 0; }
+  .flip-front .flip-cta { margin-top: auto; }
   .flip-cta:hover, .flip-back-btn:hover { border-color: var(--signal); background: rgba(var(--signal-rgb), .08); }
   .flip-ico { display: inline-block; font-size: 1.05rem; transition: transform .5s var(--md-ease); }
   .rcard.flip:hover .flip-ico { transform: rotate(180deg); }
-  .flip-list { margin: 16px 0 0; padding-left: 17px; }
-  .flip-list li { color: var(--dim); font-size: .9rem; line-height: 1.55; margin-bottom: 9px; }
+  .flip-list { margin: 12px 0 0; padding-left: 17px; }
+  .flip-list li { color: var(--dim); font-size: .88rem; line-height: 1.5; margin-bottom: 7px; }
   .flip-list li::marker { color: var(--rule-2); }
-  .flip-actions { margin-top: auto; padding-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .flip-actions { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
   .flip-open {
     display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 16px;
     font-size: .9rem; font-weight: 600; text-decoration: none;
@@ -1801,7 +1802,8 @@
   }
   @media print {
     .rcard.flip .flip-inner { display: block; transform: none; }
-    .rcard.flip .flip-face { transform: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+    .rcard.flip .flip-face { position: static; transform: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+    .rcard.flip .flip-inner { min-height: 0 !important; }
     .flip-cta, .flip-back-btn { display: none; }
   }
 
@@ -5914,11 +5916,42 @@ function bootPortfolio() {
     }).join("");
   }
 
+  /* The card is as tall as its front. The back is laid over it, so while the
+     back shows, the card grows to the back's own height, and shrinks again
+     when turned back. Measured before the class changes, because the
+     measuring pass briefly switches transitions off. */
+  function flipFit(card, on) {
+    var inner = card.querySelector(".flip-inner"), back = card.querySelector(".flip-back");
+    var start = inner.offsetHeight;
+    inner.style.transition = "none";
+    inner.style.minHeight = "";
+    var target = inner.offsetHeight;
+    if (on) {
+      back.style.bottom = "auto";                 // let the back take its content height
+      target = Math.max(target, back.offsetHeight);
+      back.style.bottom = "";
+    }
+    inner.style.minHeight = start + "px";
+    void inner.offsetHeight;
+    inner.style.transition = "";
+    inner.style.minHeight = target + "px";
+  }
+
   function setFlip(card, on, moveFocus) {
     var front = card.querySelector(".flip-front"), back = card.querySelector(".flip-back");
     // focus inside the face that turns away would be lost once it is inert
     if ((on ? front : back).contains(document.activeElement)) moveFocus = true;
+    if (on) {
+      // neighbours keep their resting height rather than stretching to the
+      // row this card is about to grow
+      card.style.height = "";
+      Array.prototype.forEach.call(card.parentNode.children, function (peer) {
+        if (peer !== card && !peer.classList.contains("is-flipped") && !peer.style.height) peer.style.height = peer.offsetHeight + "px";
+      });
+    }
+    flipFit(card, on);
     card.classList.toggle("is-flipped", on);
+    if (!on) setTimeout(function () { flipSettle(card); }, 600);   // reduced motion has no transitionend
     front.querySelector(".flip-cta").setAttribute("aria-expanded", String(on));
     [[front, !on], [back, on]].forEach(function (f) {
       if (f[1]) { f[0].removeAttribute("inert"); f[0].removeAttribute("aria-hidden"); }
@@ -5938,8 +5971,29 @@ function bootPortfolio() {
       card.addEventListener("keydown", function (e) {
         if (e.key === "Escape" && card.classList.contains("is-flipped")) { e.stopPropagation(); setFlip(card, false, true); }
       });
+      var inner = card.querySelector(".flip-inner");
+      inner.addEventListener("transitionend", function (e) {
+        // once turned back, hand the height back to the layout
+        if (e.target === inner && e.propertyName === "min-height") flipSettle(card);
+      });
     });
   }
+  // once a card is turned back, it hands its height back to the layout, and
+  // with nothing turned over the row sizes every card alike again
+  function flipSettle(card) {
+    if (card.classList.contains("is-flipped")) return;
+    card.querySelector(".flip-inner").style.minHeight = "";
+    var row = card.parentNode;
+    if (!row || row.querySelector(".rcard.flip.is-flipped")) return;
+    Array.prototype.forEach.call(row.children, function (peer) { peer.style.height = ""; });
+  }
+  // on a width change the wrapping changes: drop the frozen heights and re-fit
+  window.addEventListener("resize", function () {
+    Array.prototype.forEach.call(document.querySelectorAll("#view .rcard.flip"), function (card) {
+      if (!card.classList.contains("is-flipped")) card.style.height = "";
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#view .rcard.flip.is-flipped"), function (card) { flipFit(card, true); });
+  });
 
   function preparePageLink(anchor) {
     var href = anchor.getAttribute("href") || "";

@@ -110,14 +110,29 @@ const assert = require('node:assert/strict');
       await flip.scrollIntoViewIfNeeded();
       assert.equal(await flip.locator('.flip-back').getAttribute('aria-hidden'), 'true', 'details start hidden');
       assert(await flip.locator('.flip-back').evaluate(n => n.inert), 'hidden details take no focus');
+      const heights = () => page.locator('#selectedResults .rcard.flip').evaluateAll(cs => cs.map(c => Math.round(c.getBoundingClientRect().height)));
+      // The resting card fits its front: no band of empty space above the
+      // button (the hidden back must not set the height).
+      const slack = await flip.locator('.flip-front').evaluate(f => {
+        const fig = f.querySelector('.rcard-figs').getBoundingClientRect(), cta = f.querySelector('.flip-cta').getBoundingClientRect();
+        return Math.round(cta.top - fig.bottom);
+      });
+      assert(slack < 90, `${width}: ${slack}px of empty space between the numbers and the flip button`);
+      const resting = await heights();
       await flip.locator('.flip-cta').click();
       await page.waitForFunction(() => document.querySelector('#selectedResults .rcard.flip').classList.contains('is-flipped'));
       assert.equal(await flip.locator('.flip-cta').getAttribute('aria-expanded'), 'true');
       assert.equal(await flip.locator('.flip-open').getAttribute('href'), '#/work/chat360');
       assert(await flip.locator('.flip-open').evaluate(n => n === document.activeElement), 'focus moves to the case-study link');
+      await page.waitForTimeout(800);
+      const open = await heights();
+      assert.deepEqual(open.slice(1), resting.slice(1), 'neighbours keep their resting height while a card is turned');
+      assert(await flip.locator('.flip-back').evaluate(b => b.querySelector('.flip-actions').getBoundingClientRect().bottom <= b.getBoundingClientRect().bottom + 1), 'the turned card grows to fit its back');
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => !document.querySelector('#selectedResults .rcard.flip').classList.contains('is-flipped'));
       assert(await flip.locator('.flip-cta').evaluate(n => n === document.activeElement), 'focus returns to the flip button');
+      await page.waitForTimeout(900);
+      assert.deepEqual(await heights(), resting, 'every card returns to its resting height');
       assert.match(await page.locator('.sysnode-name').first().innerText(), /Chat360 - Voice AI/);
       for (const route of ['#/about', '#/contact', '#/work/chat360']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
