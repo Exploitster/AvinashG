@@ -41,26 +41,33 @@ Cordelia and Nosh House are the most worth doing, because their numbers are alre
 
 The other cases have several challenges and learnings. These two have one line each. Two or three honest sentences each would make them match: what was hard, and what you'd do differently now.
 
-## 5. Real pictures in the "Recently" gallery
+## 5. The solo trip, in your own words
 
-Every gallery tile is a drawn plate, a placeholder pattern with a label, because there are no photos or screenshots yet. These are the tiles waiting for a real image:
+"What I've been up to" is now only the Mumbai to Kasol trip, and it is marked on the page as a draft. I wrote it from what you told me: the route (train to Udaipur, a hitchhiked truck to Jaipur, trains through Gurugram and Delhi, an overnight bus to the Parvati valley, four days on foot to about 14,000 ft with 20–25 kg). Please check or rewrite:
 
-- **Mumbai to Kasol trip:** Udaipur, Jaipur, Gurgaon, Delhi, Kasol, the way back. One photo per stop, your own.
-- **Tragenie:** "Early screens", meaning screenshots or Figma frames of the prototype.
-- **BlankStore:** Home, Catalogue, Product page, Cart, Checkout, Fulfilment flow. Screenshots of the live store would do.
-- **HR Workflow:** Capability matrix, Intelligence log, Capability health. Screenshots with anything confidential blurred.
+- **Context, Situation, Action, Outcome:** one short paragraph each. Correct anything I got wrong about why you went or how it went.
+- **"How it shapes the way I work now":** four lessons (plan the shape and decide the step; ask plainly; carry what earns its place; be wrong early). Keep, change or replace any of them.
+- **Route details:** whether the stops, the order and the way back are right. The page says "Home" for the return leg because I don't know how you got back.
 
-Phone photos and plain screenshots are fine; I'll crop, compress and size them. The problem/approach tiles for Tragenie and the stack tiles for HR Workflow are fine as drawn labels.
+Once it reads as yours, I'll remove the draft label.
 
-Three cards elsewhere on the site (Kasol, Udaipur and a Himalayan trek) use free public-domain stock photos, because there were no photos of your own. Their alt text describes the place without claiming it is your trip. Your own photos from those places would replace them.
+## 6. Your own photos
 
-## 6. Anything you want in the story film
+The trip shows a free public-domain photo of the Parvati valley, not one of yours; its alt text describes the place without claiming it is your trip. Two more public-domain photos (Lake Pichola in Udaipur and a Himalayan trek) appear elsewhere on the site. Sources are in `assets/images/places/CREDITS.md`. Your own photos from the trip would replace them: one per stop is ideal, and phone photos are fine. I'll crop, compress and size them.
 
-The film is finished and uses only what the site already says. If you send new numbers, logos or photos, the matching chapter's infographic card can use them too. That means re-rendering the film, which I can do once the material is in.
+## 7. Anything you want in the story film
+
+The film uses only what the site already says. In a few places it shows a screen without real content, because I don't have the real thing:
+
+- **Tragenie:** cards on the phone are blank placeholders. Two or three real screens would replace them.
+- **Nosh House WhatsApp campaign:** message bubbles are blank. A real campaign message (with anything private removed) would fill them.
+- **Yapita onboarding:** shown as "Step one / two / three". The real step names would replace them.
+
+If you send new numbers, logos or photos, the matching chapter can use them too. That means re-rendering the film (about 10 minutes), which I can do once the material is in.
 
 ## Nothing needed
 
-These are complete: the résumé link, the portrait, the logos for Chat360, Cordelia, Nosh House, Yapita, AIESEC, Masters' Union, Tragenie and BlankStore, and the narration.
+These are complete: the résumé link, the portrait, the logos for Chat360, Cordelia, Nosh House, Yapita, AIESEC, Masters' Union, Tragenie and BlankStore, the narration, the film and its captions.
 
 ## How to send it
 

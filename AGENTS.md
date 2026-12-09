@@ -38,6 +38,7 @@ at a 980px fallback width.
 | `scripts/story-captions.py` | checks the film's captions against the finished film |
 | `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the homepage, mobile and desktop |
 | `rag/` | the assistant's backend — see `rag/README.md` |
+| `planning/` | plans and reports for each round of work; `planning/reports/*-content-gaps.md` lists what only the owner can supply |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
 ## Before calling a change done

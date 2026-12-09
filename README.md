@@ -63,6 +63,9 @@ the class of defect that survives a careful reading of the diff.
 | `scripts/qa-responsive.cjs` | device-matrix audit |
 | `scripts/qa-*.cjs`, `scripts/lib/` | journey, motion and performance checks, and their shared helpers |
 | `rag/` | the assistant's Worker, index builder and docs |
+| `film/` | story mode's film, made with Remotion; see `film/README.md` |
+| `scripts/render-story-voice.py`, `scripts/story-captions.py` | re-record the narration; check the film's captions against it |
+| `planning/` | plans and reports behind each round of changes, including the content-gaps report |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
 Requires Node and `npm install` (Playwright only, for the audit and the
