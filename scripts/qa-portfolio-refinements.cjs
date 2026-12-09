@@ -104,6 +104,20 @@ const assert = require('node:assert/strict');
       assert.deepEqual(trip.parts, ['Context', 'Situation', 'Action', 'Outcome']);
       assert.ok(trip.lessons >= 3, 'the trip says how it shapes the work now');
       assert.equal(await page.locator('#view article.rec').count(), 0, 'no other recent cards remain');
+      // Case-study cards flip: the front shows only the numbers; a click turns
+      // it to what I did and the case-study link, and Escape turns it back.
+      const flip = page.locator('#selectedResults .rcard.flip').first();
+      await flip.scrollIntoViewIfNeeded();
+      assert.equal(await flip.locator('.flip-back').getAttribute('aria-hidden'), 'true', 'details start hidden');
+      assert(await flip.locator('.flip-back').evaluate(n => n.inert), 'hidden details take no focus');
+      await flip.locator('.flip-cta').click();
+      await page.waitForFunction(() => document.querySelector('#selectedResults .rcard.flip').classList.contains('is-flipped'));
+      assert.equal(await flip.locator('.flip-cta').getAttribute('aria-expanded'), 'true');
+      assert.equal(await flip.locator('.flip-open').getAttribute('href'), '#/work/chat360');
+      assert(await flip.locator('.flip-open').evaluate(n => n === document.activeElement), 'focus moves to the case-study link');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => !document.querySelector('#selectedResults .rcard.flip').classList.contains('is-flipped'));
+      assert(await flip.locator('.flip-cta').evaluate(n => n === document.activeElement), 'focus returns to the flip button');
       assert.match(await page.locator('.sysnode-name').first().innerText(), /Chat360 - Voice AI/);
       for (const route of ['#/about', '#/contact', '#/work/chat360']) {
         await page.evaluate(hash => { location.hash = hash; }, route);

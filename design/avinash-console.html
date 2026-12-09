@@ -1745,6 +1745,66 @@
   .rcard-go { margin-top: auto; padding-top: 18px; font-size: .86rem; color: var(--dim-2); }
   .rcard:hover .rcard-go { color: var(--signal); }
 
+  /* flip cards (homepage case studies): both faces share one grid cell, so
+     the card is as tall as its taller face and never jumps when turned */
+  .rcard.flip { padding: 0; background: none; border: 0; overflow: visible; box-shadow: none; perspective: 1600px; cursor: pointer; }
+  .rcard.flip::after { display: none; }
+  .rcard.flip:hover, .rcard.flip:focus-within { transform: translateY(-5px); }
+  .flip-inner { display: grid; flex: 1; width: 100%; transform-style: preserve-3d; transition: transform .7s var(--md-ease); }
+  .rcard.flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-face {
+    grid-area: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--md-r-m);
+    box-shadow: var(--md-e1);
+    padding: 28px 26px 22px;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    transition: border-color .3s, box-shadow var(--md-medium) var(--md-ease);
+  }
+  .flip-back { transform: rotateY(180deg); }
+  .rcard.flip:hover .flip-face, .rcard.flip:focus-within .flip-face { border-color: var(--signal); box-shadow: var(--md-e3); }
+  .flip-cta, .flip-back-btn {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    min-height: 44px; padding: 10px 16px; margin-top: auto;
+    font: inherit; font-size: .86rem; color: var(--signal); cursor: pointer;
+    background: transparent; border: 1px solid var(--rule-2); border-radius: 999px;
+    transition: border-color .2s, background-color .2s;
+  }
+  /* the front reads like a stat card: headline up top, the numbers centred
+     in the space the (taller) back leaves, the flip button at the foot */
+  .flip-front .rcard-figs { margin: auto 0; padding: 28px 0; }
+  .flip-front .rcard-fig .v { font-size: clamp(2rem, 2.9vw, 2.7rem); }
+  .flip-front .flip-cta { margin-top: 0; }
+  .flip-cta:hover, .flip-back-btn:hover { border-color: var(--signal); background: rgba(var(--signal-rgb), .08); }
+  .flip-ico { display: inline-block; font-size: 1.05rem; transition: transform .5s var(--md-ease); }
+  .rcard.flip:hover .flip-ico { transform: rotate(180deg); }
+  .flip-list { margin: 16px 0 0; padding-left: 17px; }
+  .flip-list li { color: var(--dim); font-size: .9rem; line-height: 1.55; margin-bottom: 9px; }
+  .flip-list li::marker { color: var(--rule-2); }
+  .flip-actions { margin-top: auto; padding-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+  .flip-open {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 16px;
+    font-size: .9rem; font-weight: 600; text-decoration: none;
+    color: var(--ground); background: var(--signal); border-radius: 999px;
+  }
+  .flip-open:hover { filter: brightness(1.08); }
+  .flip-back-btn { margin-top: 0; border-color: transparent; color: var(--dim); padding-inline: 6px; }
+  .flip-back-btn:hover { color: var(--signal); background: none; border-color: transparent; }
+  @media (prefers-reduced-motion: reduce) {
+    .flip-inner { transition: none; }
+    .flip-ico { transition: none; }
+  }
+  @media print {
+    .rcard.flip .flip-inner { display: block; transform: none; }
+    .rcard.flip .flip-face { transform: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+    .flip-cta, .flip-back-btn { display: none; }
+  }
+
   @media (hover: hover) {
     .rcard-snap {
       max-height: 0;
@@ -5911,6 +5971,9 @@ function bootPortfolio() {
 
   }
 
+  // Case-study cards flip: the front carries the role, the headline and the
+  // numbers; a click or tap turns it over to what I did and the way into
+  // the case study, so the section never shows everything at once.
   function resultCards() {
     return RESULT_CARDS.map(function (c, i) {
       var figs = c.figures.map(function (f) {
@@ -5918,16 +5981,55 @@ function bootPortfolio() {
           '<div class="k">' + esc(f.k) + '</div></div>';
       }).join("");
       var snap = c.snapshot.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("");
+      var back = 'flipBack-' + c.slug;
 
-      return '<a class="rcard rv" style="--i:' + i + '" href="#/work/' + c.slug + '">' +
-        '<span class="rcard-label">' + esc(c.label) + '</span>' +
-        '<h3>' + esc(c.head) + '</h3>' +
-        '<div class="rcard-figs">' + figs + '</div>' +
-        '<div class="rcard-snap"><ul>' + snap + '</ul></div>' +
-        '<span class="rcard-go">Open the case study' +
-        (c.site && siteById(c.site) ? '  \u00b7  live site inside' : '') + '</span>' +
-      '</a>';
+      return '<article class="rcard flip rv" style="--i:' + i + '"><div class="flip-inner">' +
+        '<div class="flip-face flip-front">' +
+          '<span class="rcard-label">' + esc(c.label) + '</span>' +
+          '<h3>' + esc(c.head) + '</h3>' +
+          '<div class="rcard-figs">' + figs + '</div>' +
+          '<button type="button" class="flip-cta" data-flip aria-expanded="false" aria-controls="' + back + '">' +
+            '<span class="flip-ico" aria-hidden="true">\u21bb</span> See what I did' +
+            '<span class="sr-only"> at ' + esc(c.label) + '</span></button>' +
+        '</div>' +
+        '<div class="flip-face flip-back" id="' + back + '" aria-hidden="true" inert>' +
+          '<span class="rcard-label">' + esc(c.label) + '</span>' +
+          '<ul class="flip-list">' + snap + '</ul>' +
+          '<div class="flip-actions">' +
+            '<a class="flip-open" href="#/work/' + c.slug + '">Open the case study' +
+            (c.site && siteById(c.site) ? ' \u00b7 live site inside' : '') + ' <span aria-hidden="true">\u2192</span></a>' +
+            '<button type="button" class="flip-back-btn" data-flip><span aria-hidden="true">\u21ba</span> Back to the numbers</button>' +
+          '</div>' +
+        '</div>' +
+      '</div></article>';
     }).join("");
+  }
+
+  function setFlip(card, on, moveFocus) {
+    var front = card.querySelector(".flip-front"), back = card.querySelector(".flip-back");
+    // focus inside the face that turns away would be lost once it is inert
+    if ((on ? front : back).contains(document.activeElement)) moveFocus = true;
+    card.classList.toggle("is-flipped", on);
+    front.querySelector(".flip-cta").setAttribute("aria-expanded", String(on));
+    [[front, !on], [back, on]].forEach(function (f) {
+      if (f[1]) { f[0].removeAttribute("inert"); f[0].removeAttribute("aria-hidden"); }
+      else { f[0].setAttribute("inert", ""); f[0].setAttribute("aria-hidden", "true"); }
+    });
+    if (moveFocus) (on ? back.querySelector(".flip-open") : front.querySelector(".flip-cta")).focus({ preventScroll: true });
+  }
+
+  function wireFlips(root) {
+    Array.prototype.forEach.call(root.querySelectorAll(".rcard.flip"), function (card) {
+      card.addEventListener("click", function (e) {
+        if (e.target.closest("a")) return;           // the case-study link navigates
+        var sel = window.getSelection && String(window.getSelection());
+        if (sel && !e.target.closest("[data-flip]")) return;  // selecting text, not flipping
+        setFlip(card, !card.classList.contains("is-flipped"), e.detail === 0 || !!e.target.closest("[data-flip]"));
+      });
+      card.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && card.classList.contains("is-flipped")) { e.stopPropagation(); setFlip(card, false, true); }
+      });
+    });
   }
 
   function preparePageLink(anchor) {
@@ -7026,6 +7128,7 @@ function bootPortfolio() {
     var label = pageHeading ? pageHeading.textContent : titleFor(route);
     var titleCase = route.indexOf("#/work/") === 0 ? byWork(route.slice(7)) : null;
     document.title = (isHome ? "AI Product Manager" : (titleCase ? titleCase.org + " - " : "") + label) + " - Avinash Garudapalli";
+    wireFlips(view);
     var workMore = el("workMore");
     if (workMore) {
       function updateWorkDisclosure() {
