@@ -12,7 +12,7 @@ function resumeUrl(html) {
 }
 
 // story mode's film: its length, chapter starts and version, written by
-// scripts/render-story-film.cjs
+// film/render.mjs
 const STORY_FILM_RE = /var STORY_FILM = (\{[^\n]*\});/;
 function storyFilm(html) {
   const match = (html || fs.readFileSync(SOURCE, "utf8")).match(STORY_FILM_RE);

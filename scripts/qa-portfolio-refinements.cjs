@@ -89,22 +89,21 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('#mapNext').isVisible(), false);
         assert.equal(await page.locator('#selectedResults').evaluate(n => getComputedStyle(n).display), 'grid');
       }
-      await page.locator('#recentRail').evaluate(n => { n.scrollLeft = n.scrollWidth; });
-      await page.waitForFunction(() => document.querySelector('[data-rail="recentRail"][data-direction="1"]').disabled);
-      await page.locator('#recentRail').evaluate(n => { n.scrollLeft = 0; });
-      await page.waitForFunction(() => document.querySelector('[data-rail="recentRail"][data-direction="-1"]').disabled);
-      // Each card leads with its own picture: a place photo, a product logo,
-      // or an icon where there is neither. Four cards, four different visuals.
-      const visuals = await page.locator('#recentRail .rec').evaluateAll(cards => cards.map(c => {
-        const img = c.querySelector('.photo-plate img, .logo-panel img');
-        const svg = c.querySelector('.recent-depiction svg');
-        return img ? img.getAttribute('src') : svg ? svg.innerHTML : '';
+      // "What I've been up to" is the solo trip, told in full: a photo, the
+      // route leg by leg (trains, the truck, the bus; never a bike or a
+      // flight), the four-part story and what it changed at work.
+      const trip = await page.locator('#tripStory').evaluate(t => ({
+        photo: !!t.querySelector('.photo-plate img'),
+        legs: [...t.querySelectorAll('.trip-leg')].map(n => n.textContent),
+        parts: [...t.querySelectorAll('.trip-star dt')].map(n => n.textContent),
+        lessons: t.querySelectorAll('.trip-now li').length,
       }));
-      assert.equal(visuals.filter(Boolean).length, 4, 'every recent card has a visual');
-      assert.equal(new Set(visuals).size, 4, 'recent cards use distinct relevant visuals');
-      await page.locator('[data-rail="recentRail"][data-direction="1"]').scrollIntoViewIfNeeded();
-      await page.locator('[data-rail="recentRail"][data-direction="1"]').click();
-      await page.waitForFunction(() => document.querySelector('#recentRail').scrollLeft > 0);
+      assert.ok(trip.photo, 'the trip leads with its photo');
+      assert.ok(trip.legs.some(l => /truck/i.test(l)) && trip.legs.some(l => /bus/i.test(l)), 'route shows the truck and the bus');
+      assert.ok(!trip.legs.some(l => /bike|flight|fly/i.test(l)), 'route never mentions a bike or a flight');
+      assert.deepEqual(trip.parts, ['Context', 'Situation', 'Action', 'Outcome']);
+      assert.ok(trip.lessons >= 3, 'the trip says how it shapes the work now');
+      assert.equal(await page.locator('#view article.rec').count(), 0, 'no other recent cards remain');
       assert.match(await page.locator('.sysnode-name').first().innerText(), /Chat360 - Voice AI/);
       for (const route of ['#/about', '#/contact', '#/work/chat360']) {
         await page.evaluate(hash => { location.hash = hash; }, route);

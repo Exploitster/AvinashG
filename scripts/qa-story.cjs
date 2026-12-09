@@ -1,7 +1,7 @@
 /* Story mode: the header launcher and the video player.
  *
  * The film is one video (assets/images/story/film.mp4) with a WebVTT caption
- * track, rendered by scripts/render-story-film.cjs. This checks the files,
+ * track, rendered in film/ with Remotion (film/README.md). This checks the files,
  * that the homepage downloads none of them, and that the player behaves like
  * any video site's: play, scrub, skip ten seconds, speed, captions, chapters,
  * keys, touch, errors and the end of the film.

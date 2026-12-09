@@ -34,8 +34,8 @@ at a 980px fallback width.
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Chatterbox) |
-| `scripts/render-story-film.cjs` | records story mode's film, poster and captions from the scenes and narration |
-| `scripts/story-captions.py` | times the film's captions from the recordings, and checks them against the finished film |
+| `film/` | story mode's film, made with Remotion; see `film/README.md` |
+| `scripts/story-captions.py` | checks the film's captions against the finished film |
 | `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the homepage, mobile and desktop |
 | `rag/` | the assistant's backend — see `rag/README.md` |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
@@ -104,18 +104,15 @@ source) with YouTube-style controls: a draggable timeline with chapter
 marks, 10-second skips, speeds from 0.75x to 2x, captions on or off, and
 chapters, plus the usual keys (Space/K, J/L, arrows, C, M, F, 0-9).
 
-The video is pre-rendered, not played live. The pictures are scenes drawn in
-code on a canvas (`SCENES`), and each chapter has an infographic card
-(`storyGraphic`), styled in the film's own journal look rather than the
-site's. That code sits between `film-engine:start` and `film-engine:end`
-markers: the normal build strips it, and only the recorder
-(`scripts/render-story-film.cjs`, via `build-site.mjs --film-render` and
-`?film-render`) runs it. The recorder writes `film.mp4`, its poster and
-`film.en.vtt` in `assets/images/story/`, and updates `STORY_FILM` (length
-and chapter starts) in the source. The captions come from
-`scripts/story-captions.py`, which times each one from Whisper's word
-timestamps and keeps the script's wording; its `check` command fails if any
-is more than 0.3 s out. See `assets/images/story/README.md`.
+The video is pre-rendered, not played live. It is made in `film/` with
+Remotion: illustrated, animated scenes per chapter, cued word by word from
+the narration's timeline (`film/scripts/timeline.py`, Whisper word
+timestamps), so pictures, numbers, voice and captions share one clock.
+`film/render.mjs` writes `film.mp4`, its poster and a captioned copy for
+sharing in `assets/images/story/`, and updates `STORY_FILM` (length and
+chapter starts) in the source. The captions (`film.en.vtt`) come from the
+same timeline and keep the script's wording; `scripts/story-captions.py
+check` fails if any is more than 0.3 s out. See `film/README.md`.
 
 The script is first person and never says "Avinash". The narrator is
 Chatterbox (Resemble AI, MIT licence, runs locally and free), in its own
@@ -125,10 +122,6 @@ narration is recorded per line in `assets/images/story/`
 also has Whisper check every take against the script. Names are respelled
 for the voice only (`SAY` in that script), so they are said the local way.
 
-After changing a line in `STORY`, in this order: re-record it and update
-`STORY_AUDIO_MS`, render the film again, check the captions, then run
-`node scripts/qa-story.cjs`. Export the lines for the renderer with:
-
-```
-node -e 'const s=require("fs").readFileSync("design/avinash-console.html","utf8");const S=eval(s.match(/var STORY = (\[[\s\S]*?\n\s*\]);/)[1]);console.log(JSON.stringify(S.map(c=>({id:c.id,lines:c.lines.map(l=>typeof l=="string"?{t:l,m:""}:{t:l.t,m:l.m||""})}))))' > story.json
-```
+After changing a line in `STORY`, follow "After changing the story" in
+`film/README.md`: re-record the line, rebuild the timeline, render the film,
+check the captions, then run `node scripts/qa-story.cjs`.

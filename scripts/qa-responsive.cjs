@@ -396,15 +396,24 @@ function audit(isTouch) {
     if (cv.print) fail(d.name, "resume", "unexpected PDF print button");
     if (cv.download !== RESUME_URL) fail(d.name, "resume", "download does not open supplied Drive URL");
 
-    // Recent updates remain readable without opening notes modules.
-    const bs = await page.evaluate(async () => {
+    // "What I've been up to" is the solo trip alone, readable in place.
+    const trip = await page.evaluate(async () => {
       location.hash = "#/";
       await new Promise((r) => setTimeout(r, 800));
-      const cards = Array.from(document.querySelectorAll('#view article.rec'));
-      return { present: cards.some(card => card.textContent.includes('BlankStore')), launchers: document.querySelectorAll('#view [data-gal]').length };
+      const t = document.querySelector('#view #tripStory');
+      return {
+        present: !!t,
+        parts: t ? t.querySelectorAll('.trip-star dt').length : 0,
+        lessons: t ? t.querySelectorAll('.trip-now li').length : 0,
+        others: document.querySelectorAll('#view article.rec').length,
+        launchers: document.querySelectorAll('#view [data-gal]').length,
+      };
     });
-    if (!bs.present) fail(d.name, "blankstore", "static BlankStore card missing");
-    if (bs.launchers) fail(d.name, "blankstore", "unexpected notes launcher");
+    if (!trip.present) fail(d.name, "trip", "solo-trip story missing from the homepage");
+    if (trip.parts !== 4) fail(d.name, "trip", `expected context/situation/action/outcome, got ${trip.parts} parts`);
+    if (!trip.lessons) fail(d.name, "trip", "no 'how it shapes my work' lessons");
+    if (trip.others) fail(d.name, "trip", `${trip.others} other recent cards still on the homepage`);
+    if (trip.launchers) fail(d.name, "trip", "unexpected notes launcher");
 
     // contact links must be actionable (mailto / tel / linkedin)
     const contact = await page.evaluate(async () => {

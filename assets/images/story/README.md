@@ -2,7 +2,7 @@
 
 "Hear my story" plays one video, `film.mp4`, with captions from
 `film.en.vtt`. The poster `film-poster.webp` shows before the visitor
-presses play. The build publishes everything here to `docs/images/story/`.
+presses play. The build publishes the film, poster and captions to `docs/images/story/`.
 
 ## Narration
 
@@ -17,29 +17,20 @@ they are mixed into the film.
 
 ## The film
 
-The pictures are scenes drawn in code (`SCENES` in the source) with an
-infographic card per chapter (`storyGraphic`). `scripts/render-story-film.cjs`
-plays them on Playwright's virtual clock, one exact frame at a time, records
-the frames, mixes the narration in at the moments each line starts, and
-writes `film.mp4`, the poster and the captions. It also updates `STORY_FILM`
-in the source: the film's length and where each chapter starts.
-
-The scene code ships only to the recorder. It sits between
-`film-engine:start` and `film-engine:end` markers, which the normal build
-removes; `build-site.mjs --film-render` keeps it, and the page runs it when
-opened with `?film-render`.
+Made in `film/` with Remotion: illustrated, animated scenes for every
+chapter, each cued word by word from the narration's timeline, so what
+moves on screen moves with the voice and a number appears as it is said.
+See `film/README.md`.
 
 ## Captions
 
-`scripts/story-captions.py write` has Whisper time every word of each
-recording and starts each caption on its first word. The text is always the
-script's own wording. `scripts/story-captions.py check film.mp4 film.en.vtt`
-transcribes the finished film and fails if any sampled caption is more than
-0.3 s from its words.
+`film.en.vtt` is written by `film/scripts/timeline.py` from the same word
+timeline the animation uses; the text is always the script's own wording.
+`scripts/story-captions.py check film.mp4 film.en.vtt` transcribes the
+finished film and fails if any sampled caption is more than 0.3 s from its
+words. `film-captioned.mp4` is a copy with the captions burned in, for
+sharing; the build does not publish it or the narration files.
 
 ## After changing the story
 
-In this order:
-1. Re-record the changed lines with `scripts/render-story-voice.py` and update `STORY_AUDIO_MS`.
-2. Render the film: `node scripts/render-story-film.cjs --python <the Chatterbox venv's python>` (about half an hour).
-3. Check the captions with `story-captions.py check`, rebuild, and run `node scripts/qa-story.cjs`.
+Follow "After changing the story" in `film/README.md`.

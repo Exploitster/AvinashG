@@ -12,10 +12,9 @@ Render:
 
 The model downloads from Hugging Face on first run. Every line is checked
 by ear, in a sense: Whisper transcribes the take, and a take that drifts
-from the script is thrown away and recorded again with another seed. Then
-paste the printed STORY_AUDIO_MS line into design/avinash-console.html so
-the progress bar matches the recordings. One mp3 per line:
-<chapter id>-<line number>.mp3
+from the script is thrown away and recorded again with another seed. One
+mp3 per line: <chapter id>-<line number>.mp3. The film is then rebuilt from
+them: see film/README.md.
 """
 import json, re, subprocess, sys, os, difflib
 import numpy as np
@@ -103,11 +102,3 @@ for ch in json.load(open(story_json)):
                         os.path.join(out_dir, name + ".mp3")], input=raw, check=True)
         print(f"{name}  match {score:.2f}  heard: {heard.strip()}", flush=True)
 
-if not only:
-    ms = {}
-    for f in sorted(os.listdir(out_dir)):
-        if f.endswith(".mp3"):
-            d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0",
-                                os.path.join(out_dir, f)], capture_output=True, text=True).stdout
-            ms[f[:-4]] = int(float(d) * 1000)
-    print("var STORY_AUDIO_MS = " + json.dumps(ms, separators=(",", ":")) + ";")

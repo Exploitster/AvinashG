@@ -1765,24 +1765,7 @@
     }
   }
 
-  /* ---------- recent feed ---------- */
-  .recent { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
-  .rec {
-    display: flex;
-    flex-direction: column;
-    text-align: left;
-    font: inherit;
-    color: inherit;
-    background: var(--panel);
-    border: 1px solid var(--rule);
-    padding: 0;
-    cursor: pointer;
-    overflow: hidden;
-    transition: border-color .3s, transform .5s var(--md-ease);
-  }
-  .rec:hover, .rec:focus-visible { border-color: var(--signal); transform: translateY(-5px); }
-  .rec .plate { border: 0; border-bottom: 1px solid var(--rule); aspect-ratio: 16 / 9; }
-  .rec-body { padding: 20px 22px 22px; display: flex; flex-direction: column; flex: 1; }
+  /* ---------- the trip ("What I've been up to") ---------- */
   .rec-kind {
     display: inline-block;
     font-size: .78rem;
@@ -1790,29 +1773,25 @@
     text-transform: uppercase;
     color: var(--signal);
   }
-  .rec h3 { margin-top: 10px; font-size: 1.12rem; font-weight: 600; }
-  .rec p { margin-top: 9px; color: var(--dim); font-size: .9rem; font-weight: 400; line-height: 1.6; }
-  .rec-foot {
-    margin-top: auto;
-    padding-top: 16px;
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    align-items: center;
-    font-size: .8rem;
-    color: var(--dim-2);
-  }
-  .rec:hover .rec-open { color: var(--signal); }
-
-  .rec-stops { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
-  .rec-stop {
-    font-family: var(--f-mono);
-    font-size: .78rem;
-    color: var(--dim);
-    border: 1px solid var(--rule);
-    padding: 4px 8px;
-  }
-  .rec-stop.end { color: var(--signal); border-color: var(--signal-deep); }
+  .trip { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; background: var(--panel); border: 1px solid var(--rule); padding: 24px; border-radius: var(--md-r-m); }
+  @media (max-width: 760px) { .trip { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px; } }
+  .trip-media .plate { aspect-ratio: 4 / 3; border: 0; }
+  .trip-route { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .trip-stop { font-family: var(--f-mono); font-size: .8rem; color: var(--paper); border: 1px solid var(--rule); padding: 4px 8px; }
+  .trip-stop.end { color: var(--signal); border-color: var(--signal-deep); }
+  .trip-leg { font-size: .78rem; color: var(--dim); }
+  .trip-leg::before { content: "→ "; color: var(--signal); }
+  .trip-trek { margin-top: 12px; font-size: .88rem; color: var(--dim); }
+  .trip-body h3 { margin-top: 10px; font-size: 1.3rem; font-weight: 600; }
+  .trip-draft { margin-top: 10px; display: inline-block; font-family: var(--f-mono); font-size: .78rem; letter-spacing: .04em; color: var(--signal); border: 1px dashed var(--signal-deep); padding: 5px 10px; }
+  .trip-star { margin: 18px 0 0; display: grid; gap: 14px; }
+  .trip-star dt { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
+  .trip-star dd { margin: 4px 0 0; color: var(--dim); font-size: .95rem; line-height: 1.6; }
+  .trip-now-h { margin-top: 24px; font-size: 1rem; font-weight: 600; }
+  .trip-now { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+  .trip-now li { color: var(--dim); font-size: .95rem; line-height: 1.6; padding-left: 16px; border-left: 2px solid var(--signal-deep); }
+  .trip-now strong { color: var(--paper); font-weight: 600; }
+  @media (max-width: 860px) { .trip { grid-template-columns: 1fr; padding: 18px; } }
 
   /* ---------- gallery ---------- */
   .gal-scrim {
@@ -2837,7 +2816,7 @@
     .case-summary > div, .optional-demo { padding: 20px; }
     .case-summary > div { min-width: 0; }
     .case-summary dd { overflow-wrap: anywhere; }
-    .results, .recent, .learn, .rel, .contact-grid, .doors, .beyond-grid {
+    .results, .learn, .rel, .contact-grid, .doors, .beyond-grid {
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     }
   }
@@ -2893,7 +2872,6 @@
   .outcome-rail { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); overflow:visible; }
   .outcome-controls { display:none; }
   @media(max-width:780px) { .outcome-rail { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  .recent.card-rail > * { flex-basis:clamp(260px,40%,430px); }
   .skill-icons { display:flex; flex-wrap:wrap; gap:8px; }
   .skill-icons li { padding:9px 12px; gap:8px; }
   .skill-icons .highlight-icon { width:24px; height:24px; }
@@ -2907,7 +2885,6 @@
     .outcome-rail .bento-label { font-size:.78rem; letter-spacing:.02em; }
     .outcome-rail .bento-fig { font-size:2rem; }
     .outcome-controls { display:flex; }
-    .recent.card-rail > * { flex-basis:85%; }
     #selectedResults { display:flex; gap:16px; overflow-x:auto; scroll-snap-type:x mandatory; padding:4px 0 16px; }
     #selectedResults > .rcard { display:flex; flex:0 0 86%; scroll-snap-align:start; }
     #workMore { display:none; }
@@ -3197,243 +3174,6 @@
   .story-jump-lines { margin: 4px 6px 0; font-size: .9rem; line-height: 1.6; color: var(--dim); }
   @media (prefers-reduced-motion: reduce) { .story { animation: none; } }
 
-  /* film-engine:start - the film's own styles, used only when the page
-     renders the film (?film-render); the build strips them */
-  /* the film's frames */
-  html.film-render, html.film-render body { overflow: hidden; }
-  .film-stage { position: fixed; left: 0; top: 0; z-index: 2147483647; width: 1280px; height: 720px; background: #000; overflow: hidden; }
-  .sf { position: absolute; inset: 0; color: #fff; }
-  .sf-bg { position: absolute; inset: 0; }
-  .sf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-  /* the portrait stands to the right of the frame, fading into it */
-  .sf-portrait {
-    left: auto;
-    width: 52%;
-    object-position: 50% 12%;
-    opacity: .9;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 40%);
-    mask-image: linear-gradient(to right, transparent, #000 40%);
-  }
-  @media (max-width: 640px) {
-    .sf-portrait { width: 100%; object-position: 50% 0; opacity: .6; -webkit-mask-image: none; mask-image: none; }
-  }
-  .sf-photo { opacity: 0; transition: opacity 1.2s ease; }
-  .sf-photo.on { opacity: .78; }
-  .sf-shade {
-    position: absolute; inset: 0;
-    background:
-      radial-gradient(120% 90% at 50% 40%, transparent 30%, rgba(0, 0, 0, .7) 100%),
-      linear-gradient(to top, rgba(0, 0, 0, .86), rgba(0, 0, 0, .1) 55%, rgba(0, 0, 0, .4));
-  }
-  /* frames without a photo get a moving field of light instead */
-  .sf:not(.fr-portrait):not(.fr-photo):not(.fr-end) .sf-bg {
-    background:
-      radial-gradient(60% 70% at 20% 30%, rgba(var(--signal-rgb), .28), transparent 70%),
-      radial-gradient(50% 60% at 85% 75%, rgba(var(--data-rgb), .2), transparent 70%),
-      #050707;
-    background-size: 160% 160%;
-    animation: sf-drift 18s ease-in-out infinite alternate;
-  }
-  @keyframes sf-drift { to { background-position: 100% 100%; } }
-  .sf-top {
-    position: absolute; top: 0; left: 0; right: 0;
-    display: flex; justify-content: space-between; gap: 12px;
-    padding: 16px 20px;
-    font-family: var(--f-mono);
-    font-size: .78rem;
-    letter-spacing: .12em;
-    text-transform: uppercase;
-    color: rgba(255, 255, 255, .86);
-  }
-  .sf-chapter { color: var(--signal); }
-  .sf-body {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    padding: clamp(18px, 4vw, 44px);
-    display: flex; flex-direction: column; align-items: flex-start;
-  }
-  .sf-center { margin-bottom: clamp(14px, 3vw, 28px); }
-  .sf-logo { display: inline-flex; align-items: center; padding: 12px 18px; background: #fff; border-radius: 14px; }
-  .sf-logo img { display: block; width: auto; max-width: 62vw; height: clamp(30px, 5vw, 56px); object-fit: contain; }
-  .sf-logo.is-mark { padding: 8px; }
-  .sf-logo.is-mark img { height: clamp(48px, 8vw, 84px); }
-  .sf-logo.is-dark { background: #000; padding: 0; }
-  .sf-logo.is-dark img { height: clamp(52px, 8.5vw, 88px); }
-  .sf-logo[hidden] { display: none; }
-  .sf-initial, .sf-big {
-    font-family: var(--f-display);
-    font-weight: 700;
-    line-height: .9;
-    color: var(--signal);
-  }
-  .sf-initial { font-size: clamp(64px, 11vw, 120px); }
-  .sf-big { font-size: clamp(72px, 16vw, 180px); letter-spacing: -.04em; opacity: .92; }
-  .sf-title { font-family: var(--f-display); font-size: clamp(1.5rem, 4.2vw, 3rem); font-weight: 700; letter-spacing: -.02em; line-height: 1.05; color: #fff; }
-  .sf-head { margin-top: 10px; font-size: clamp(.92rem, 1.8vw, 1.15rem); font-weight: 600; color: rgba(255, 255, 255, .94); }
-  .sf-sub { margin-top: 2px; font-size: clamp(.8rem, 1.5vw, .95rem); color: rgba(255, 255, 255, .78); }
-  .sf-stats { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: clamp(12px, 2.4vw, 22px); }
-  .sf-stats.sf-list { flex-direction: column; gap: 6px; }
-  .sf-stat { display: flex; align-items: baseline; gap: 8px; opacity: 0; transform: translateY(10px); transition: opacity .6s ease, transform .6s cubic-bezier(.16, 1, .3, 1); }
-  .sf-stat.on { opacity: 1; transform: none; }
-  .sf-stat b { font-family: var(--f-mono); font-size: clamp(1.1rem, 2.6vw, 1.9rem); font-weight: 500; color: var(--signal); }
-  .sf-list .sf-stat b { font-size: clamp(.82rem, 1.6vw, 1rem); min-width: 6.5em; }
-  .sf-stat span { font-size: clamp(.78rem, 1.5vw, .95rem); color: rgba(255, 255, 255, .86); }
-  .fr-photo .sf-body { padding-bottom: 40px; }
-
-  /* the film look: letterbox bars, a fine moving grain, and each chapter
-     cutting in from black rather than sliding in like a slide */
-  .sf-shade::before, .sf-shade::after {
-    content: ""; position: absolute; left: 0; right: 0; z-index: 1;
-    height: clamp(8px, 3.2vw, 30px);
-    background: #000;
-  }
-  .sf-shade::before { top: 0; }
-  .sf-shade::after { bottom: 0; }
-  .sf-top { z-index: 2; }
-  .sf-body { z-index: 2; }
-  .sf-grain {
-    position: absolute; inset: -50%;
-    pointer-events: none;
-    opacity: .09;
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
-  }
-  .sf-canvas { display: block; }
-  .has-scene .sf-bg { background: #000; animation: none; }
-  .has-scene .sf-portrait { opacity: .55; }
-  .has-scene .sf-shade {
-    background:
-      radial-gradient(120% 90% at 50% 40%, transparent 45%, rgba(0, 0, 0, .55) 100%),
-      linear-gradient(to top, rgba(0, 0, 0, .78), rgba(0, 0, 0, 0) 50%);
-  }
-  .sf.in { animation: sf-fade .9s cubic-bezier(.4, 0, .2, 1) both; }
-  .sf.out { pointer-events: none; }
-  .sf.out .sf-body, .sf.out .sf-top { opacity: 0; transition: opacity .35s ease; }
-
-  /* entrance: the frame cuts in like a shot change */
-  .sf.in .sf-img:not(.sf-canvas) { animation: sf-kb 14s ease-out both; }
-  .sf.in .sf-center { animation: sf-rise .8s .1s cubic-bezier(.16, 1, .3, 1) both; }
-  .sf.in .sf-title { animation: sf-rise .8s .2s cubic-bezier(.16, 1, .3, 1) both; }
-  .sf.in .sf-head, .sf.in .sf-sub { animation: sf-rise .8s .35s cubic-bezier(.16, 1, .3, 1) both; }
-  .sf.in .sf-top { animation: sf-fade 1s both; }
-  @keyframes sf-kb { from { transform: scale(1.12); } to { transform: scale(1); } }
-  @keyframes sf-rise { from { opacity: 0; transform: translateY(16px); } }
-  @keyframes sf-fade { from { opacity: 0; } }
-
-  /* ---------- the film's own look (shares nothing with the site's) ----------
-     A travel journal: cream paper, ink, marigold, vermilion, a serif face. */
-  .film-stage { --j-paper: #F4ECDD; --j-ink: #1E1A15; --j-mari: #F2A33A; --j-verm: #D64933; --j-indigo: #2B3A67; --j-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
-  .sf-chapter { color: var(--j-mari); }
-  .sf-top { font-family: var(--j-serif); letter-spacing: .08em; }
-  .sf-title { font-family: var(--j-serif); font-weight: 700; letter-spacing: -.01em; color: var(--j-paper); text-shadow: 0 2px 18px rgba(0,0,0,.45); }
-  .sf-head { color: var(--j-mari); font-family: var(--j-serif); font-style: italic; font-weight: 600; }
-  .sf-sub { color: rgba(244, 236, 221, .82); }
-  .sf-big { color: var(--j-mari); font-family: var(--j-serif); }
-  .sf:not(.fr-portrait):not(.fr-photo):not(.fr-end) .sf-bg {
-    background: radial-gradient(60% 70% at 20% 30%, rgba(242, 163, 58, .22), transparent 70%), radial-gradient(50% 60% at 85% 75%, rgba(43, 58, 103, .35), transparent 70%), #0d0b09;
-  }
-  .ig {
-    position: absolute; z-index: 2; right: clamp(12px, 4vw, 44px); top: clamp(46px, 9vw, 86px);
-    width: min(40%, 420px); padding: clamp(10px, 1.8vw, 18px); box-sizing: border-box;
-    background: var(--j-paper); color: var(--j-ink); border-radius: 4px; transform: rotate(-1.2deg);
-    box-shadow: 0 18px 40px -12px rgba(0,0,0,.65), inset 0 0 0 1px rgba(30,26,21,.08);
-    font-family: var(--j-serif); font-size: clamp(.68rem, 1.25vw, .92rem); line-height: 1.3;
-    animation: igIn .8s cubic-bezier(.16,1,.3,1) both .25s;
-  }
-  .ig::before { content: ""; position: absolute; top: -9px; left: 50%; width: 64px; height: 18px; margin-left: -32px; background: rgba(242, 163, 58, .75); transform: rotate(2deg); }
-  @keyframes igIn { from { opacity: 0; transform: rotate(-4deg) translateY(16px); } to { opacity: 1; transform: rotate(-1.2deg); } }
-  .ig [data-stat] { opacity: .14; transition: opacity .6s ease; }
-  .ig [data-stat].on { opacity: 1; }
-  .ig-k { font-family: var(--f-mono); font-size: .78em; letter-spacing: .08em; text-transform: uppercase; color: var(--j-verm); margin: 4px 0 6px; }
-  .ig-grp + .ig-grp, .ig-row + .ig-grp, .ig-grp + .ig-row { margin-top: 10px; }
-  .ig-row { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 6px; }
-  .ig-lab { font-weight: 600; }
-  .ig-val { grid-row: 1; grid-column: 2; font-weight: 700; color: var(--j-verm); }
-  .ig-track { grid-column: 1 / -1; position: relative; height: 12px; background: rgba(30,26,21,.08); border-radius: 2px; }
-  .ig-track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; }
-  .ig-was { background: repeating-linear-gradient(135deg, rgba(30,26,21,.28) 0 3px, transparent 3px 6px); }
-  .ig-now { width: 0; background: var(--j-indigo); transition: width 1.1s cubic-bezier(.16,1,.3,1) .2s; }
-  .ig-row.on .ig-now { width: var(--w); }
-  .ig-icons, .ig-grid, .ig-chips, .ig-months { display: flex; flex-wrap: wrap; gap: 4px; }
-  .ig-shield, .ig-stall, .ig-person { display: block; width: 1.3em; height: 1.3em; background: var(--j-indigo); transform: scale(0); transition: transform .4s cubic-bezier(.3,1.6,.5,1) var(--d); }
-  .ig-shield { clip-path: polygon(50% 0, 100% 18%, 92% 70%, 50% 100%, 8% 70%, 0 18%); background: var(--j-mari); }
-  .ig-shield.half, .ig-person.half { opacity: .4; }
-  .ig-stall { width: 1em; height: 1em; border-radius: 2px; }
-  .ig-person { border-radius: 50% 50% 30% 30%; }
-  .on .ig-shield, .on .ig-stall, .on .ig-person { transform: scale(1); }
-  .ig-chips span { padding: 2px 8px; border: 1.5px solid var(--j-ink); border-radius: 999px; font-size: .85em; opacity: 0; transition: opacity .4s var(--d); }
-  .on .ig-chips span { opacity: 1; }
-  .ig-alt { display: flex; gap: 14px; align-items: stretch; }
-  .ig-alt-scale { position: relative; width: 14px; height: 7.5em; background: rgba(30,26,21,.1); border-radius: 7px; }
-  .ig-alt-fill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(var(--j-verm), var(--j-mari)); border-radius: 7px; animation: igClimb 4s cubic-bezier(.3,.6,.3,1) forwards .6s; }
-  .ig-alt-pin { position: absolute; left: 50%; bottom: 0; transform: translate(-50%, 50%); color: var(--j-ink); font-size: .8em; animation: igPin 4s cubic-bezier(.3,.6,.3,1) forwards .6s; }
-  @keyframes igClimb { to { height: 100%; } }
-  @keyframes igPin { to { bottom: 100%; } }
-  .ig-alt-k { display: flex; flex-direction: column; justify-content: center; gap: 4px; }
-  .ig-alt-k b { font-size: 1.8em; color: var(--j-verm); }
-  .ig-q { display: flex; flex-direction: column; gap: 8px; font-size: 1.25em; }
-  .ig-strike { position: relative; width: max-content; max-width: 100%; }
-  .ig-strike::after { content: ""; position: absolute; left: 0; top: 55%; height: 2px; width: 0; background: var(--j-verm); animation: igStrike .7s ease forwards 5.5s; }
-  @keyframes igStrike { to { width: 100%; } }
-  .ig-qnext { font-weight: 700; color: var(--j-indigo); opacity: 0; animation: igFade .8s ease forwards 6.2s; }
-  @keyframes igFade { to { opacity: 1; } }
-  .ig-podium { display: flex; align-items: flex-end; gap: 6px; height: 6.2em; }
-  .ig-podium div { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding-top: 4px; background: rgba(30,26,21,.12); color: rgba(30,26,21,.5); }
-  .ig-podium .p1 { height: 100%; } .ig-podium .p2 { height: 78%; } .ig-podium .p3 { height: 56%; }
-  .ig-podium .hot { background: var(--j-mari); color: var(--j-ink); }
-  .ig-podium .hot b { font-size: 1.6em; }
-  .ig-time { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--j-ink); display: grid; gap: 8px; }
-  .ig-time li { position: relative; display: flex; flex-direction: column; }
-  .ig-time li::before { content: ""; position: absolute; left: -21px; top: .25em; width: 10px; height: 10px; border-radius: 50%; background: var(--j-paper); border: 2px solid var(--j-verm); }
-  .ig-time li.on::before { background: var(--j-verm); }
-  .ig-time b { color: var(--j-verm); }
-  .ig-arrows { display: flex; gap: 10px; }
-  .ig-arrow { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px; padding: 8px 4px; border: 1.5px dashed rgba(30,26,21,.35); border-radius: 4px; }
-  .ig-arrow b { font-size: 2.4em; line-height: 1; color: var(--j-indigo); }
-  .ig-arrow.down b { color: var(--j-verm); }
-  .ig-arrow.on b { animation: igBob 1.6s ease-in-out infinite; }
-  @keyframes igBob { 50% { transform: translateY(-4px); } }
-  .ig-arrow.down.on b { animation-name: igBobDown; }
-  @keyframes igBobDown { 50% { transform: translateY(4px); } }
-  .ig-cols { display: flex; align-items: flex-end; gap: 12px; height: 5.4em; }
-  .ig-cols div { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 3px; }
-  .ig-cols i { display: block; width: 70%; height: 0; background: rgba(30,26,21,.3); transition: height 1s cubic-bezier(.16,1,.3,1) .2s; }
-  .ig-cols .hot i { background: var(--j-indigo); }
-  .ig-cols .hot span { color: var(--j-verm); font-weight: 700; }
-  .on .ig-cols i { height: var(--h); }
-  .ig-months i { display: grid; place-items: center; width: 1.7em; height: 1.7em; font-style: normal; font-size: .85em; border: 1.5px solid var(--j-ink); border-radius: 50%; opacity: .25; transition: opacity .3s var(--d), background-color .3s var(--d); }
-  .on .ig-months i { opacity: 1; }
-  .on .ig-months i.flag { background: var(--j-verm); color: var(--j-paper); border-color: var(--j-verm); }
-  .ig-route svg { width: 100%; height: auto; display: block; }
-  .ig-route path { fill: none; stroke: var(--j-verm); stroke-width: 3; stroke-dasharray: 360; stroke-dashoffset: 360; animation: igDraw 2.6s ease forwards .4s; stroke-linecap: round; }
-  @keyframes igDraw { to { stroke-dashoffset: 0; } }
-  .ig-route ol { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 2px 8px; }
-  .ig-route li { opacity: 0; animation: igFade .5s ease forwards var(--d); }
-  .ig-route li:not(:last-child)::after { content: " →"; color: var(--j-verm); }
-  .ig-badges { display: grid; gap: 8px; }
-  .ig-badge { padding: 8px 10px; border: 2px solid var(--j-indigo); border-radius: 4px; display: flex; flex-direction: column; }
-  .ig-badge b { color: var(--j-indigo); font-size: 1.15em; }
-  .ig-chain { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
-  .ig-chain li { padding: 4px 9px; background: var(--j-indigo); color: var(--j-paper); border-radius: 3px; opacity: 0; animation: igFade .5s ease forwards var(--d); }
-  .ig-chain li:last-child { background: var(--j-verm); }
-  .ig-funnel { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin-top: 6px; }
-  .ig-fun { grid-column: 1 / -1; display: grid; justify-items: center; gap: 2px; }
-  .ig-fun i { display: block; height: 7px; border-radius: 2px; background: var(--j-mari); transform: scaleX(0); transform-origin: center; transition: transform .8s cubic-bezier(.16,1,.3,1); }
-  .ig-fun i:nth-child(1) { width: 100%; } .ig-fun i:nth-child(2) { width: 66%; transition-delay: .15s; } .ig-fun i:nth-child(3) { width: 34%; background: var(--j-indigo); transition-delay: .3s; }
-  .ig-funnel.on .ig-fun i { transform: scaleX(1); }
-  .ig-team { margin-top: 12px; }
-  .ig-team .ig-person { animation: igPop .45s cubic-bezier(.3,1.6,.5,1) forwards var(--d); }
-  @keyframes igPop { to { transform: scale(1); } }
-  @media (max-width: 640px) {
-    .ig { width: 60%; top: 52px; right: 10px; font-size: .62rem; padding: 8px; }
-    .ig-alt-scale { height: 5.5em; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .ig, .ig *, .ig *::before, .ig *::after { animation-duration: 1ms !important; animation-delay: 0s !important; transition: none !important; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .sf.in, .sf.in .sf-img, .sf.in .sf-center, .sf.in .sf-title, .sf.in .sf-head, .sf.in .sf-sub, .sf.in .sf-top, .sf .sf-bg, .sf-grain { animation: none !important; }
-    .sf-stat { transition: none; }
-  }
-  /* film-engine:end */
 </style>
 
 <div class="vload" id="vload" aria-label="Opening animation">
@@ -4494,62 +4234,30 @@ function bootPortfolio() {
      ========================================================= */
 
 
-  /* Recent work - a living feed. Add to the top of this list over time. */
+  /* "What I've been up to": one trip, told properly. The account below is a
+     DRAFT written from what the rest of the site and the story film say;
+     the owner is correcting it, and the page labels it as a draft until then.
+     Legs are how each stretch was actually travelled. */
   var RECENT = [
     {
       id: "kasol",
       kind: "Travel",
       title: "Solo: Mumbai to Kasol, the long way round",
-      blurb: "Seven stops, alone, deciding everything as it came.",
-      when: "Most recent",
-      plate: "route",
-      stops: ["Mumbai", "Udaipur", "Jaipur", "Gurgaon", "Delhi", "Kasol", "Mumbai"],
-      gallery: [
-        { cat: "Rajasthan", items: ["Udaipur", "Jaipur"] },
-        { cat: "The north", items: ["Gurgaon", "Delhi"] },
-        { cat: "Parvati valley", items: ["Kasol", "The way back"] }
-      ]
-    },
-    {
-      id: "travel-ai",
-      kind: "Live product",
-      site: "tragenie",
-      title: "Tragenie - travel discovery",
-      blurb: "Pulling trustworthy travel signal out of Instagram, Reddit and Google Reviews.",
-      when: "In progress",
-      plate: "field",
-      href: "#/lab",
-      gallery: [
-        { cat: "Problem", items: ["Data fragmentation", "User context"] },
-        { cat: "Approach", items: ["Personalization", "Location intelligence", "Recommendation engine"] },
-        { cat: "Prototype", items: ["Early screens"] }
-      ]
-    },
-    {
-      id: "blankstore",
-      kind: "Live product",
-      site: "blankstore",
-      title: "BlankStore - dropshipping brand",
-      blurb: "Built a storefront end to end: brand, catalogue, checkout and fulfilment.",
-      when: "Live",
-      plate: "field",
-      gallery: [
-        { cat: "Storefront", items: ["Home", "Catalogue", "Product page"] },
-        { cat: "Commerce", items: ["Cart", "Checkout"] },
-        { cat: "Operations", items: ["Fulfilment flow"] }
-      ]
-    },
-    {
-      id: "hr-workflow",
-      kind: "Project",
-      title: "HR Workflow",
-      blurb: "Capability matrix and intelligence log, orchestrated across ClickUp, Sheets, Gemini and Make.",
-      when: "In progress",
-      plate: "contour",
-      href: "#/lab",
-      gallery: [
-        { cat: "System", items: ["Capability matrix", "Intelligence log", "Capability health"] },
-        { cat: "Stack", items: ["ClickUp", "Google Sheets", "Gemini", "Make.com"] }
+      stops: ["Mumbai", "Udaipur", "Jaipur", "Gurugram", "Delhi", "Kasol", "Mumbai"],
+      legs: ["Train", "Hitchhiked, in a truck", "Train", "Train", "Overnight bus", "Home"],
+      trek: "Then four days on foot, to 14,000 ft, carrying 20–25 kg",
+      draft: true,
+      story: [
+        { k: "Context", p: "I wanted to see how I travel when nobody else is deciding. No group, no fixed itinerary, no bike, no flights: Mumbai to Kasol, alone, the long way round." },
+        { k: "Situation", p: "Seven stops and every ordinary way of moving: a train to Udaipur, a truck I hitchhiked in to Jaipur, trains on through Gurugram and Delhi, and an overnight bus up into the Parvati valley. Then four days on foot to 14,000 feet with 20–25 kg on my back." },
+        { k: "Action", p: "I planned the shape of the trip and decided each leg on the spot, with what I knew that day. When a plan stopped making sense, I changed it. On the trail the plan got smaller: the next stretch, then the one after that." },
+        { k: "Outcome", p: "I made it up, and back home, with a much clearer sense of how I decide when the only person to defer to is me." }
+      ],
+      now: [
+        { k: "Plan the shape, decide the step.", p: "A roadmap sets the direction; the next call gets made with the freshest information, not last month's." },
+        { k: "Ask plainly.", p: "Flagging down a truck works because you ask clearly and early. So does asking a user, an engineer or a customer." },
+        { k: "Carry what earns its place.", p: "Twenty-odd kilos teaches you to cut. I scope features the same way." },
+        { k: "Be wrong early, then better.", p: "Going alone means being wrong alone until the decisions improve. I would rather find that out in week one than at launch." }
       ]
     }
   ];
@@ -5246,18 +4954,17 @@ function bootPortfolio() {
      narration adds pacing and hooks, never new facts.
 
      Visitors get one pre-rendered video, images/story/film.mp4, with a
-     WebVTT caption track, played by the player below. The film itself is
-     drawn by the engine between the film-engine markers further down: the
-     scenes, the infographic cards and the line-by-line timing. That engine
-     runs only when scripts/render-story-film.cjs opens the page with
-     ?film-render, and the build strips it from the published page, so a
-     visitor downloads the film, never the code that drew it. */
+     WebVTT caption track, played by the player below. The film is made in
+     film/ with Remotion: animated scenes cued word by word from the
+     narration's timeline (film/scripts/timeline.py), so what moves on
+     screen moves with the voice. See film/README.md. */
 
-  /* A line is a string, or { t: text, m: mood, s: [stat indexes to reveal],
-     bg: photo key to cut to }. Moods set the delivery when the narration is
-     recorded (scripts/render-story-voice.py) - hush, punch, lift, warm - and
-     an ellipsis in the text is a held beat. A chapter's frame is drawn from
-     its own fields. */
+  /* A line is a string, or { t: text, m: mood }. Moods set the delivery
+     when the narration is recorded (scripts/render-story-voice.py) - hush,
+     punch, lift, warm - and an ellipsis in the text is a held beat. The
+     film reads each chapter's id, title, head, sub and when; the other
+     fields (frame, bg, s) belong to the earlier film and are kept only as
+     notes. */
   var STORY = [
     {
       id: "open", title: "Fourteen thousand feet", when: "Cold open", frame: "photo", bg: "himalaya",
@@ -5374,10 +5081,11 @@ function bootPortfolio() {
     },
     {
       id: "beyond", title: "The long way round", when: "Beyond work", frame: "photo", bg: "udaipur",
-      head: "Two wheels, two boots", sub: "Mumbai to Kasol, solo · 14,000 ft on foot",
+      head: "Trains, a truck, two boots", sub: "Mumbai to Kasol, solo · 14,000 ft on foot",
       lines: [
-        { t: "Now the part that never makes it onto a résumé. I rode from Mumbai to Kasol, alone, the long way round.", m: "hush" },
-        { t: "Udaipur, Jaipur, Gurugram, Delhi, and the Parvati valley at the end of it. Every turn decided on the spot.", m: "warm", bg: "kasol" },
+        { t: "Now the part that never makes it onto a résumé. I went from Mumbai to Kasol, alone, the long way round. No bike, no flights.", m: "hush" },
+        { t: "A train to Udaipur. Then I hitchhiked in a truck to Jaipur.", m: "warm" },
+        { t: "Trains on to Gurugram and Delhi, and an overnight bus up into the Parvati valley. Every turn decided on the spot.", m: "warm", bg: "kasol" },
         { t: "And the mountains? That's where we came in. Four days, fourteen thousand feet.", bg: "himalaya" },
         { t: "Resilience is easy to claim. It's a lot harder to carry uphill.", m: "punch" }
       ]
@@ -5407,7 +5115,7 @@ function bootPortfolio() {
   /* The rendered film: its length in seconds, and the second each chapter
      starts, in STORY order. Written by scripts/render-story-film.cjs from
      the render itself; do not edit by hand. */
-  var STORY_FILM = {"dur":286.1,"ch":[0,13.75,22.15,39.52,54.42,72.25,91.44,136.58,183.22,215.26,230.09,249.77,270.36],"v":"b42f4f633f"};
+  var STORY_FILM = {"dur":318.36,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.21],"v":"8716e153cf"};
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
 
@@ -5838,709 +5546,6 @@ function bootPortfolio() {
     });
   }
 
-  /* film-engine:start */
-  /* Length of each recorded line in ms, written when the narration is
-     rendered (scripts/render-story-voice.py), so the progress bar and the
-     running time match the recording rather than an estimate. */
-  var STORY_AUDIO_MS = {"aiesec-1":5904,"aiesec-2":5592,"aiesec-3":2592,"beyond-1":5256,"beyond-2":6264,"beyond-3":4128,"beyond-4":3048,"chat360-1":7560,"chat360-2":6552,"chat360-3":6024,"chat360-4":6840,"chat360-5":6576,"chat360-6":5016,"chat360-7":3408,"chat360-8":2952,"close-1":4752,"close-2":1896,"close-3":4416,"close-4":1584,"cordelia-1":5808,"cordelia-2":9408,"cordelia-3":5904,"cordelia-4":7464,"cordelia-5":5256,"cordelia-6":4560,"cordelia-7":5208,"fest-1":9048,"fest-2":2976,"fest-3":4536,"fusion-1":4728,"fusion-2":6840,"fusion-3":2448,"nosh-1":4392,"nosh-2":5376,"nosh-3":7224,"nosh-4":7776,"nosh-5":1992,"nosh-6":3936,"now-1":6768,"now-2":4392,"now-3":8616,"open-1":1632,"open-2":6240,"open-3":5064,"pune-1":5520,"pune-2":2256,"turn-1":5952,"turn-2":6624,"turn-3":4440,"yapita-1":6984,"yapita-2":6408,"yapita-3":4992};
-
-  // the breath between lines, and between chapters: short, like speech
-  var STORY_LINE_GAP = 180, STORY_CHAPTER_GAP = 450;
-
-  /* ---- scenes: the moving pictures behind each chapter, drawn in code ----
-     Every chapter plays a short, endless "shot" on a canvas: mountains in
-     layers, sky, fog, rain, lights and silhouettes, built from a few
-     primitives and animated by time. Nothing is downloaded, so a scene costs
-     no bandwidth, stays sharp at any size, and never shows anyone's face.
-     With reduced motion each scene is drawn once, as a still. */
-  var STORY_SCENES = {
-    open: "ridge", pune: "rain", fest: "lights", aiesec: "quiet", turn: "hairpin",
-    yapita: "pulse", cordelia: "sea", chat360: "wave", nosh: "cafe", fusion: "beam",
-    beyond: "ride", now: "skyline", close: "sunrise"
-  };
-
-  var scn = { raf: 0, ctx: null, cv: null, w: 0, h: 0, t0: 0, name: "", phase: "", from: "", blend: 1, cache: {} };
-
-  function scnRand(seed) {
-    return function () {
-      seed = (seed + 0x6D2B79F5) | 0;
-      var t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-    };
-  }
-  function scnMix(a, b, k) {
-    var pa = scnRGB(a), pb = scnRGB(b);
-    return "rgb(" + Math.round(pa[0] + (pb[0] - pa[0]) * k) + "," + Math.round(pa[1] + (pb[1] - pa[1]) * k) + "," + Math.round(pa[2] + (pb[2] - pa[2]) * k) + ")";
-  }
-  function scnRGB(c) { var n = parseInt(c.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-
-  /* a mountain line: two broad swells plus sharp ridged detail */
-  function scnRidge(seed, base, amp, rough) {
-    var r = scnRand(seed), L = { f: [], p: [], a: [], base: base, rough: rough };
-    for (var i = 0; i < 5; i++) {
-      L.f.push((0.7 + r() * 1.2) * Math.pow(2.1, i) / 320);
-      L.p.push(r() * 6.283);
-      L.a.push(amp / Math.pow(1.8, i));
-    }
-    return L;
-  }
-  function scnRidgeY(L, u) {
-    var y = 0;
-    for (var i = 0; i < 5; i++) {
-      var s = Math.sin(u * L.f[i] + L.p[i]);
-      y += L.a[i] * (i < 2 ? s : (1 - Math.abs(s)) * L.rough);
-    }
-    return L.base - y;
-  }
-  function scnFillRidge(c, L, off, top, bottom) {
-    var w = scn.w, h = scn.h, k = 1280 / w;
-    c.beginPath();
-    c.moveTo(0, h);
-    for (var x = 0; x <= w + 6; x += 6) c.lineTo(x, scnRidgeY(L, (x + off) * k) * h);
-    c.lineTo(w, h);
-    c.closePath();
-    if (bottom) {
-      var g = c.createLinearGradient(0, (L.base - L.a[0] * 1.6) * h, 0, (L.base + .1) * h);
-      g.addColorStop(0, top); g.addColorStop(1, bottom);
-      c.fillStyle = g;
-    } else c.fillStyle = top;
-    c.fill();
-  }
-  function scnSky(c, stops) {
-    var g = c.createLinearGradient(0, 0, 0, scn.h);
-    for (var i = 0; i < stops.length; i++) g.addColorStop(i / (stops.length - 1), stops[i]);
-    c.fillStyle = g;
-    c.fillRect(0, 0, scn.w, scn.h);
-  }
-  function scnGlow(c, x, y, r, color, alpha) {
-    var g = c.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, "rgba(0,0,0,0)");
-    c.globalAlpha = alpha;
-    c.fillStyle = g;
-    c.fillRect(x - r, y - r, r * 2, r * 2);
-    c.globalAlpha = 1;
-  }
-  function scnFog(c, y, hgt, t, alpha, color) {
-    var h = scn.h, w = scn.w;
-    for (var i = 0; i < 3; i++) {
-      var yy = (y + Math.sin(t * .1 + i * 2) * .01) * h;
-      var g = c.createLinearGradient(0, yy - hgt * h, 0, yy + hgt * h);
-      g.addColorStop(0, "rgba(0,0,0,0)");
-      g.addColorStop(.5, color);
-      g.addColorStop(1, "rgba(0,0,0,0)");
-      c.globalAlpha = alpha * (.6 + .4 * Math.sin(t * .07 + i));
-      c.fillStyle = g;
-      c.fillRect(0, yy - hgt * h, w, hgt * 2 * h);
-    }
-    c.globalAlpha = 1;
-  }
-  function scnStars(c, n, seed, maxY, t) {
-    var r = scnRand(seed);
-    c.fillStyle = "#fff";
-    for (var i = 0; i < n; i++) {
-      var x = r() * scn.w, y = r() * scn.h * maxY, s = r() * 1.3 + .3;
-      c.globalAlpha = .25 + .5 * Math.abs(Math.sin(t * (.3 + r()) + i));
-      c.fillRect(x, y, s, s);
-    }
-    c.globalAlpha = 1;
-  }
-  /* a walker in silhouette, side on, with a pack and a stick */
-  function scnTrekker(c, x, y, s, t) {
-    var step = Math.sin(t * 3.2);
-    c.fillStyle = "#06080b";
-    c.strokeStyle = "#06080b";
-    c.lineCap = "round";
-    c.lineWidth = s * .16;
-    c.beginPath(); c.moveTo(x, y - s * 1.05); c.lineTo(x + step * s * .32, y); c.stroke();
-    c.beginPath(); c.moveTo(x, y - s * 1.05); c.lineTo(x - step * s * .32, y); c.stroke();
-    c.lineWidth = s * .26;
-    c.beginPath(); c.moveTo(x, y - s * 1.05); c.lineTo(x + s * .08, y - s * 1.85); c.stroke();
-    c.beginPath(); c.arc(x + s * .12, y - s * 2.12, s * .2, 0, 6.283); c.fill();
-    c.fillRect(x - s * .52, y - s * 2.05, s * .44, s * .9);          // the pack, heavy
-    c.fillRect(x - s * .46, y - s * 2.28, s * .32, s * .24);
-    c.lineWidth = s * .07;
-    c.beginPath(); c.moveTo(x + s * .3, y - s * 1.5); c.lineTo(x + s * .55 + step * s * .1, y); c.stroke();
-  }
-  /* a motorcycle, side on, with a rider when asked */
-  function scnBike(c, x, y, s, rider, light) {
-    c.fillStyle = "#05070a";
-    c.strokeStyle = "#05070a";
-    c.lineWidth = s * .12;
-    c.beginPath(); c.arc(x - s, y - s * .42, s * .42, 0, 6.283); c.stroke();
-    c.beginPath(); c.arc(x + s, y - s * .42, s * .42, 0, 6.283); c.stroke();
-    c.beginPath();
-    c.moveTo(x - s, y - s * .42); c.lineTo(x - s * .35, y - s * 1.05); c.lineTo(x + s * .45, y - s * 1.05);
-    c.lineTo(x + s * .75, y - s * 1.35); c.lineTo(x + s, y - s * .42); c.lineTo(x + s * .2, y - s * .5); c.closePath();
-    c.fill();
-    if (rider) {
-      c.lineWidth = s * .26; c.lineCap = "round";
-      c.beginPath(); c.moveTo(x - s * .15, y - s * 1.1); c.lineTo(x + s * .25, y - s * 2); c.stroke();
-      c.beginPath(); c.moveTo(x + s * .25, y - s * 1.85); c.lineTo(x + s * .7, y - s * 1.4); c.stroke();
-      c.beginPath(); c.arc(x + s * .32, y - s * 2.3, s * .26, 0, 6.283); c.fill();
-    }
-    if (light) scnGlow(c, x + s * 1.2, y - s * 1.2, s * 3, "rgba(255,236,190,.9)", .55);
-  }
-
-  var SCENES = {
-    ridge: function (c, t) {
-      var w = scn.w, h = scn.h, C = scn.cache;
-      if (!C.r) C.r = [scnRidge(11, .5, .17, .6), scnRidge(23, .62, .13, .6), scnRidge(37, .74, .09, .55), scnRidge(51, .86, .05, .35)];
-      scnSky(c, ["#101a33", "#3a4a72", "#c98a6b", "#f3c79a"]);
-      scnStars(c, 60, 5, .35, t);
-      scnGlow(c, w * .7, h * .5, h * .55, "rgba(255,200,140,.9)", .55);
-      scnFillRidge(c, C.r[0], t * 2, "#e9eef7", "#6d7c9c");
-      scnFog(c, .56, .05, t, .35, "rgba(240,220,210,.8)");
-      scnFillRidge(c, C.r[1], t * 4, "#c7d0e2", "#3c4866");
-      scnFillRidge(c, C.r[2], t * 7, "#3a4560", "#1c2233");
-      scnFog(c, .78, .05, t, .3, "rgba(200,190,200,.7)");
-      scnFillRidge(c, C.r[3], t * 12, "#0c0f16", null);
-      var px = w * .56 + ((t * 7) % (w * .5)), u = (px + t * 12) * 1280 / w;
-      scnGlow(c, px, scnRidgeY(C.r[3], u) * h - h * .05, h * .12, "rgba(255,210,160,.9)", .35);
-      scnTrekker(c, px, scnRidgeY(C.r[3], u) * h + 1, h * .06, t);
-    },
-    rain: function (c, t) {
-      var w = scn.w, h = scn.h, r = scnRand(3);
-      scnSky(c, ["#05070c", "#0c1322", "#141d30"]);
-      for (var i = 0; i < 70; i++) {
-        var bx = r() * w, by = h * (.35 + r() * .4), br = 4 + r() * 22;
-        scnGlow(c, bx, by, br, r() > .7 ? "rgba(255,190,120,.9)" : "rgba(140,200,255,.8)", .25 + .2 * Math.sin(t * .5 + i));
-      }
-      c.strokeStyle = "rgba(190,210,240,.35)";
-      c.lineWidth = 1;
-      var rr = scnRand(9);
-      for (var j = 0; j < 140; j++) {
-        var sp = 300 + rr() * 300, x0 = rr() * w * 1.2, y0 = ((rr() * h + t * sp) % (h + 40)) - 20;
-        c.beginPath(); c.moveTo(x0 - y0 * .12, y0); c.lineTo(x0 - y0 * .12 - 3, y0 + 14); c.stroke();
-      }
-      c.fillStyle = "#020305";
-      c.fillRect(w * .62, 0, w * .02, h);
-      c.fillRect(0, h * .82, w, h * .18);
-      var lx = w * .18, ly = h * .62, lw = w * .3, lh = h * .2;
-      scnGlow(c, lx + lw / 2, ly + lh / 2, w * .3, "rgba(60,220,190,.6)", .4);
-      c.fillStyle = "#0b1a1a"; c.fillRect(lx, ly, lw, lh);
-      var rc = scnRand(17);
-      for (var k = 0; k < 9; k++) {
-        var yy = ly + 10 + ((k * 18 + t * 14) % (lh - 16));
-        c.fillStyle = "rgba(90,240,200," + (.35 + rc() * .4) + ")";
-        c.fillRect(lx + 12 + rc() * 20, yy, (.2 + rc() * .55) * lw, 3);
-      }
-    },
-    lights: function (c, t) {
-      var w = scn.w, h = scn.h;
-      scnSky(c, ["#1a1430", "#5b2f52", "#d4784f", "#f0b27a"]);
-      c.fillStyle = "#0b0a10"; c.fillRect(0, h * .72, w, h * .28);
-      var tents = Math.min(9, Math.floor(t / 1.4) + 1);
-      for (var i = 0; i < tents; i++) {
-        var tx = w * (.08 + i * .105), ty = h * .74, ts = h * .1;
-        c.fillStyle = i % 2 ? "#17121d" : "#1f1726";
-        c.beginPath(); c.moveTo(tx - ts * .7, ty); c.lineTo(tx, ty - ts); c.lineTo(tx + ts * .7, ty); c.closePath(); c.fill();
-        scnGlow(c, tx, ty - ts * .2, ts * .7, "rgba(255,200,120,.8)", .35);
-      }
-      for (var s = 0; s < 3; s++) {
-        var y0 = h * (.18 + s * .12), sag = h * .12;
-        for (var b = 0; b <= 24; b++) {
-          var u = b / 24, bx = u * w, by = y0 + Math.sin(u * Math.PI) * sag;
-          var on = .5 + .5 * Math.sin(t * 2 + b * 1.7 + s);
-          scnGlow(c, bx, by, 14, "rgba(255,214,140,1)", .25 + on * .6);
-        }
-      }
-      var rp = scnRand(4);
-      c.fillStyle = "rgba(0,0,0,.8)";
-      for (var p = 0; p < 26; p++) c.fillRect(((rp() * w + t * (20 + rp() * 40)) % w), h * (.76 + rp() * .1), 3, 9);
-    },
-    quiet: function (c, t) {
-      var w = scn.w, h = scn.h, C = scn.cache, r = scnRand(8);
-      scnSky(c, ["#05060c", "#10172a", "#1d2742"]);
-      scnStars(c, 40, 2, .3, t);
-      if (!C.b) { C.b = []; var x = 0; while (x < w) { var bw = w * (.04 + r() * .06); C.b.push([x, bw, h * (.25 + r() * .35)]); x += bw + 2; } }
-      var lit = Math.floor(t * 1.5);
-      C.b.forEach(function (bd, i) {
-        c.fillStyle = "#070a12"; c.fillRect(bd[0], h * .8 - bd[2], bd[1], bd[2]);
-        var rw = scnRand(i + 40);
-        for (var yy = h * .8 - bd[2] + 8; yy < h * .78; yy += 12) for (var xx = bd[0] + 5; xx < bd[0] + bd[1] - 6; xx += 10) {
-          var k = rw();
-          if (k < .03 || (k < .12 && (i * 7 + Math.floor(k * 1000)) % 97 < lit)) {
-            c.fillStyle = k < .03 ? "rgba(255,190,110,.8)" : "rgba(110,200,255,.85)";
-            c.fillRect(xx, yy, 5, 6);
-          }
-        }
-      });
-      c.fillStyle = "#030409"; c.fillRect(0, h * .8, w, h * .2);
-      scnGlow(c, w * .3, h * .82, h * .2, "rgba(255,200,130,.8)", .35 + .05 * Math.sin(t * 9));
-    },
-    hairpin: function (c, t) {
-      var w = scn.w, h = scn.h, C = scn.cache;
-      if (!C.r) C.r = [scnRidge(71, .42, .1, .6), scnRidge(83, .55, .08, .5)];
-      scnSky(c, ["#2b2340", "#8a4c5a", "#e59a5c", "#f6cf8a"]);
-      scnGlow(c, w * .3, h * .38, h * .5, "rgba(255,210,140,.9)", .6);
-      scnFillRidge(c, C.r[0], t * 2, "#7b5b74", "#3a2c45");
-      scnFillRidge(c, C.r[1], t * 4, "#3a2a3b", "#1a131e");
-      c.fillStyle = "#120d14"; c.fillRect(0, h * .62, w, h * .38);
-      var pts = [];
-      for (var i = 0; i <= 80; i++) {
-        var u = i / 80, zig = Math.sin(u * Math.PI * 4.5);
-        pts.push([w * (.5 + zig * .32 * (1 - u * .5)), h * (.98 - u * .38)]);
-      }
-      c.strokeStyle = "#3d2f3a"; c.lineWidth = h * .03; c.lineJoin = "round";
-      c.beginPath(); pts.forEach(function (p, j) { j ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]); }); c.stroke();
-      c.strokeStyle = "rgba(255,220,170,.25)"; c.lineWidth = 1; c.setLineDash([6, 8]); c.stroke(); c.setLineDash([]);
-      var k = (t * .045) % 1, n = Math.floor(k * 80), p = pts[n], q = pts[Math.min(80, n + 1)];
-      var dir = q[0] >= p[0] ? 1 : -1, s = h * .045 * (1.3 - k * .6);
-      c.save(); c.translate(p[0], p[1]); c.scale(dir, 1); scnBike(c, 0, 0, s, true, true); c.restore();
-    },
-    pulse: function (c, t) {
-      var w = scn.w, h = scn.h;
-      scnSky(c, ["#03100f", "#06201d", "#0a2b27"]);
-      scnGlow(c, w * .72, h * .45, h * .6, "rgba(80,230,200,.6)", .25);
-      var rp = scnRand(12);
-      for (var i = 0; i < 50; i++) {
-        var px = rp() * w, py = (h - ((t * (10 + rp() * 25) + rp() * h) % h));
-        scnGlow(c, px, py, 3 + rp() * 8, "rgba(140,255,220,.9)", .3);
-      }
-      c.strokeStyle = "rgba(110,255,210,.9)"; c.lineWidth = 2; c.shadowColor = "rgba(110,255,210,.8)"; c.shadowBlur = 12;
-      c.beginPath();
-      for (var x = 0; x <= w; x += 3) {
-        var ph = ((x / w) * 3 - t * .6) % 1; if (ph < 0) ph += 1;
-        var y = h * .55;
-        if (ph > .45 && ph < .5) y -= (ph - .45) * 20 * h * .2;
-        else if (ph >= .5 && ph < .55) y += (ph - .5) * 20 * h * .32 - h * .2;
-        else if (ph >= .55 && ph < .6) y += h * .12 - (ph - .55) * 20 * h * .12;
-        x ? c.lineTo(x, y) : c.moveTo(x, y);
-      }
-      c.stroke(); c.shadowBlur = 0;
-      var fx = w * .62, fy = h * .2, fw = h * .3, fh = h * .56;
-      c.strokeStyle = "rgba(160,255,230,.5)"; c.lineWidth = 2;
-      c.beginPath(); c.roundRect ? c.roundRect(fx, fy, fw, fh, 18) : c.rect(fx, fy, fw, fh); c.stroke();
-    },
-    sea: function (c, t) {
-      var w = scn.w, h = scn.h, hz = h * .58;
-      scnSky(c, ["#1c1b3a", "#6a3a5c", "#e0744e", "#f7b96b"]);
-      var sy = hz - h * .06 + Math.sin(t * .05) * 2;
-      scnGlow(c, w * .66, sy, h * .45, "rgba(255,170,90,.9)", .6);
-      c.fillStyle = "#ffd59a"; c.beginPath(); c.arc(w * .66, sy, h * .06, 0, 6.283); c.fill();
-      var g = c.createLinearGradient(0, hz, 0, h); g.addColorStop(0, "#3a2440"); g.addColorStop(1, "#0b0a16");
-      c.fillStyle = g; c.fillRect(0, hz, w, h - hz);
-      var rw = scnRand(6);
-      for (var i = 0; i < 160; i++) {
-        var yy = hz + Math.pow(rw(), 1.6) * (h - hz), near = (yy - hz) / (h - hz);
-        var xx = (rw() * w + t * (6 + near * 30)) % w, len = 8 + near * 50;
-        var inPath = Math.abs(xx - w * .66) < w * (.05 + near * .12);
-        c.fillStyle = inPath ? "rgba(255,200,130," + (.5 + .4 * Math.sin(t * 3 + i)) + ")" : "rgba(255,170,150,.12)";
-        c.fillRect(xx, yy, len, 1 + near * 2);
-      }
-      var shx = ((t * 14) % (w * 1.4)) - w * .2, s = h * .05;
-      c.fillStyle = "#08070d";
-      c.beginPath(); c.moveTo(shx - s * 4, hz - s * .2); c.lineTo(shx + s * 4.4, hz - s * .2); c.lineTo(shx + s * 3.6, hz + s * .5); c.lineTo(shx - s * 3.6, hz + s * .5); c.closePath(); c.fill();
-      c.fillRect(shx - s * 3, hz - s * .9, s * 5.4, s * .7);
-      c.fillRect(shx - s * 2.2, hz - s * 1.4, s * 3.6, s * .5);
-      c.fillRect(shx + s * .4, hz - s * 2.1, s * .6, s * .7);
-      c.fillStyle = "rgba(255,220,150,.9)";
-      for (var wi = 0; wi < 14; wi++) c.fillRect(shx - s * 2.8 + wi * s * .36, hz - s * .6, 2, 2);
-      c.strokeStyle = "rgba(255,210,170,.25)"; c.lineWidth = 1.5;
-      c.beginPath(); c.moveTo(shx - s * 3.8, hz + s * .4); c.lineTo(shx - w * .3, hz + s * 1.4); c.stroke();
-    },
-    wave: function (c, t) {
-      var w = scn.w, h = scn.h, mid = h * .5;
-      scnSky(c, ["#04060a", "#08101a", "#0b1420"]);
-      for (var i = 0; i < 26; i++) {
-        var y0 = h * (.08 + i * .035), r = scnRand(i + 3), f = .006 + r() * .01, ph = r() * 6;
-        c.strokeStyle = "rgba(" + (i % 3 ? "90,200,255" : "255,180,90") + ",.18)";
-        c.lineWidth = 1;
-        c.beginPath();
-        for (var x = 0; x <= w; x += 6) {
-          var k = Math.pow(x / w, 1.6), y = y0 + (mid - y0) * k + Math.sin(x * f + t * 2 + ph) * 14 * (1 - k);
-          x ? c.lineTo(x, y) : c.moveTo(x, y);
-        }
-        c.stroke();
-      }
-      c.strokeStyle = "rgba(120,255,210,.95)"; c.lineWidth = 2.5; c.shadowColor = "rgba(120,255,210,.9)"; c.shadowBlur = 16;
-      c.beginPath();
-      for (var x2 = w * .55; x2 <= w; x2 += 3) {
-        var e = Math.sin((x2 - w * .55) / (w * .45) * Math.PI);
-        var a = (Math.sin(x2 * .05 - t * 8) * .6 + Math.sin(x2 * .013 + t * 3) * .4) * h * .16 * e * (.6 + .4 * Math.sin(t * 1.7));
-        x2 > w * .55 ? c.lineTo(x2, mid + a) : c.moveTo(x2, mid + a);
-      }
-      c.stroke(); c.shadowBlur = 0;
-      scnGlow(c, w * .55, mid, h * .25, "rgba(120,255,210,.7)", .35);
-    },
-    cafe: function (c, t) {
-      var w = scn.w, h = scn.h;
-      scnSky(c, ["#140b06", "#2a160c", "#3a1f10"]);
-      var rb = scnRand(21);
-      for (var i = 0; i < 40; i++) {
-        var bx = (rb() * w + Math.sin(t * .2 + i) * 10), by = rb() * h * .6, br = 10 + rb() * 40;
-        scnGlow(c, bx, by, br, "rgba(255,170,80,.9)", .18 + .12 * Math.sin(t * .6 + i));
-      }
-      c.fillStyle = "#0b0604"; c.fillRect(0, h * .72, w, h * .28);
-      c.fillStyle = "#1c100a"; c.fillRect(0, h * .7, w, h * .03);
-      var cx = w * .58, cy = h * .7, cs = h * .12;
-      c.fillStyle = "#070403";
-      c.beginPath(); c.moveTo(cx - cs * .6, cy - cs); c.lineTo(cx + cs * .6, cy - cs); c.lineTo(cx + cs * .45, cy); c.lineTo(cx - cs * .45, cy); c.closePath(); c.fill();
-      c.lineWidth = cs * .1; c.strokeStyle = "#070403";
-      c.beginPath(); c.arc(cx + cs * .62, cy - cs * .55, cs * .22, -1.4, 1.4); c.stroke();
-      c.beginPath(); c.ellipse ? c.ellipse(cx, cy + 2, cs * 1.1, cs * .12, 0, 0, 6.283) : c.rect(cx - cs, cy, cs * 2, 4); c.fill();
-      scnGlow(c, cx, cy - cs * .6, cs * 2.2, "rgba(255,180,90,.8)", .25);
-      c.lineWidth = 2.5; c.lineCap = "round";
-      for (var s = 0; s < 3; s++) {
-        var ph = (t * .35 + s / 3) % 1;
-        c.strokeStyle = "rgba(255,235,210," + (.45 * (1 - ph)) + ")";
-        c.beginPath();
-        for (var k = 0; k <= 20; k++) {
-          var yy = cy - cs - k / 20 * h * .3 * (.4 + ph), xx = cx + (s - 1) * cs * .25 + Math.sin(k * .5 + t * 1.5 + s) * cs * .18 * (k / 20 + .2);
-          k ? c.lineTo(xx, yy) : c.moveTo(xx, yy);
-        }
-        c.stroke();
-      }
-    },
-    beam: function (c, t) {
-      var w = scn.w, h = scn.h;
-      scnSky(c, ["#05060a", "#0a0c14", "#0e1019"]);
-      c.fillStyle = "#0d101c"; c.fillRect(w * .1, h * .18, w * .55, h * .36);
-      var g = c.createLinearGradient(w * .92, h * .1, w * .35, h * .36);
-      g.addColorStop(0, "rgba(220,235,255,.3)"); g.addColorStop(1, "rgba(220,235,255,.02)");
-      c.fillStyle = g;
-      c.beginPath(); c.moveTo(w * .92, h * .12); c.lineTo(w * .1, h * .18); c.lineTo(w * .1, h * .54); c.lineTo(w * .92, h * .16); c.closePath(); c.fill();
-      c.fillStyle = "rgba(200,225,255,.07)"; c.fillRect(w * .1, h * .18, w * .55, h * .36);
-      var rd = scnRand(31);
-      for (var i = 0; i < 90; i++) {
-        var u = rd(), x = w * (.1 + u * .82), spread = (h * .18) * (1 - u) + 4;
-        var y = h * .15 + (rd() - .5) * spread * 1.8 + Math.sin(t * .4 + i) * 6;
-        c.fillStyle = "rgba(240,248,255," + (.2 + .4 * Math.abs(Math.sin(t * .8 + i))) + ")";
-        c.fillRect(x + Math.sin(t * .3 + i) * 8, y + spread * .6, 1.6, 1.6);
-      }
-      c.fillStyle = "#04050a"; c.fillRect(0, h * .74, w, h * .26);
-      for (var k = 0; k < 7; k++) {
-        var hx = w * (.14 + k * .11);
-        c.fillStyle = "#06070d";
-        c.fillRect(hx, h * .62, w * .05, h * .14);
-        c.beginPath(); c.arc(hx + w * .025, h * .6, h * .03, 0, 6.283); c.fill();
-      }
-    },
-    ride: function (c, t) {
-      var w = scn.w, h = scn.h, C = scn.cache, hz = h * .5;
-      var P = {
-        udaipur: ["#2a1830", "#a04a3a", "#f0a060", "#f6d090", "#c47a4a", "#7a4630", "#2a1810"],
-        kasol: ["#13243a", "#3c6a7a", "#9cc4b8", "#e0e8d0", "#3f6a4a", "#1f3a28", "#0c1610"],
-        himalaya: ["#0d1a33", "#3d5a8a", "#b9c9e6", "#eef3fb", "#9aa8c6", "#3a4766", "#0e1220"]
-      };
-      var a = P[scn.from] || P.udaipur, b = P[scn.phase] || P.udaipur, k = scn.blend;
-      function col(i) { return scnMix(a[i], b[i], k); }
-      if (!C.r) C.r = [scnRidge(101, .44, .1, .7), scnRidge(113, .5, .06, .4)];
-      scnSky(c, [col(0), col(1), col(2), col(3)]);
-      scnGlow(c, w * .5, hz - h * .05, h * .5, "rgba(255,220,170,.9)", .45);
-      scnFillRidge(c, C.r[0], t * 3, col(4), col(5));
-      scnFog(c, .5, .04, t, .3, "rgba(255,240,220,.7)");
-      scnFillRidge(c, C.r[1], t * 6, col(5), col(6));
-      c.fillStyle = col(6); c.fillRect(0, hz, w, h - hz);
-      var rg = c.createLinearGradient(0, hz, 0, h);
-      rg.addColorStop(0, "#5a5450"); rg.addColorStop(1, "#24232a");
-      c.fillStyle = rg;
-      c.beginPath(); c.moveTo(w * .49, hz); c.lineTo(w * .51, hz); c.lineTo(w * .95, h); c.lineTo(w * .05, h); c.closePath(); c.fill();
-      c.fillStyle = "rgba(255,240,200,.75)";
-      for (var i = 0; i < 12; i++) {
-        var z = ((i / 12) + t * .35) % 1, zz = z * z;
-        var y = hz + zz * (h - hz), dh = 2 + zz * h * .06, dw = 1 + zz * w * .012;
-        c.fillRect(w * .5 - dw / 2, y, dw, dh);
-      }
-      var rp = scnRand(44);
-      for (var p = 0; p < 10; p++) {
-        var zp = ((p / 10) + t * .35 + rp() * .05) % 1, z2 = zp * zp, side = p % 2 ? 1 : -1;
-        var px = w * .5 + side * (w * .03 + z2 * w * .6), py = hz + z2 * (h - hz), ph = 4 + z2 * h * .35;
-        c.fillStyle = "rgba(5,6,8," + Math.min(1, zp * 2) + ")";
-        c.fillRect(px, py - ph, 2 + z2 * 10, ph);
-      }
-      var sway = Math.sin(t * 1.3) * w * .006, bx = w * .6 + sway, by = h * .9, s = h * .2;
-      scnGlow(c, bx, by - s * .8, s * 1.4, "rgba(255,225,180,.8)", .35);
-      c.save(); c.translate(bx, by); c.rotate(Math.sin(t * 1.3) * .03);
-      c.fillStyle = "#050608";
-      c.beginPath(); c.ellipse ? c.ellipse(0, -s * .25, s * .13, s * .3, 0, 0, 6.283) : c.rect(-s * .13, -s * .5, s * .26, s * .5); c.fill();
-      c.beginPath(); c.moveTo(-s * .42, -s * .55); c.lineTo(s * .42, -s * .55); c.lineTo(s * .3, -s * .3); c.lineTo(-s * .3, -s * .3); c.closePath(); c.fill();
-      c.beginPath(); c.moveTo(-s * .3, -s * .6); c.lineTo(s * .3, -s * .6); c.lineTo(s * .22, -s * 1.15); c.lineTo(-s * .22, -s * 1.15); c.closePath(); c.fill();
-      c.beginPath(); c.arc(0, -s * 1.3, s * .17, 0, 6.283); c.fill();
-      c.restore();
-      scnGlow(c, bx, by - s * .38, s * .35, "rgba(255,40,30,1)", .7);
-    },
-    skyline: function (c, t) {
-      var w = scn.w, h = scn.h, C = scn.cache, r = scnRand(77);
-      scnSky(c, ["#0a1430", "#1d3566", "#3f5f9a", "#7b8fc0"]);
-      if (!C.b) { C.b = []; var x = -10; while (x < w) { var bw = w * (.05 + r() * .07); C.b.push([x, bw, h * (.2 + r() * .45)]); x += bw + w * .01; } }
-      var lit = t * .9;
-      C.b.forEach(function (bd, i) {
-        var g = c.createLinearGradient(0, h * .82 - bd[2], 0, h * .82);
-        g.addColorStop(0, "#1a2547"); g.addColorStop(1, "#080c1a");
-        c.fillStyle = g; c.fillRect(bd[0], h * .82 - bd[2], bd[1], bd[2]);
-        var rw = scnRand(i * 13 + 1);
-        for (var yy = h * .82 - bd[2] + 6; yy < h * .8; yy += 9) for (var xx = bd[0] + 4; xx < bd[0] + bd[1] - 4; xx += 7) {
-          var on = rw();
-          if (on * 40 < lit - i * .6 && on < .55) { c.fillStyle = on < .1 ? "rgba(140,220,255,.9)" : "rgba(255,220,150,.85)"; c.fillRect(xx, yy, 3, 4); }
-        }
-      });
-      c.fillStyle = "#04060d"; c.fillRect(0, h * .82, w, h * .18);
-      var rt = scnRand(5);
-      for (var i2 = 0; i2 < 18; i2++) {
-        var lane = i2 % 2, sp = 80 + rt() * 120, len = 30 + rt() * 60;
-        var xx2 = lane ? ((rt() * w + t * sp) % (w + len)) - len : w - (((rt() * w + t * sp) % (w + len)) - len);
-        c.fillStyle = lane ? "rgba(255,70,60,.8)" : "rgba(255,245,220,.85)";
-        c.fillRect(xx2, h * (.87 + lane * .04), len, 2);
-      }
-    },
-    sunrise: function (c, t) {
-      var w = scn.w, h = scn.h, C = scn.cache;
-      if (!C.r) C.r = [scnRidge(201, .52, .09, .6), scnRidge(211, .64, .07, .5), scnRidge(223, .8, .05, .3)];
-      var rise = Math.min(1, t / 30);
-      scnSky(c, [scnMix("#151a3a", "#3d6aa0", rise), scnMix("#5b3c62", "#e9a77a", rise), "#f6c98e", "#fde2b0"]);
-      var sx = w * .62, sy = h * (.56 - rise * .14);
-      scnGlow(c, sx, sy, h * .7, "rgba(255,210,150,.95)", .7);
-      c.globalAlpha = .12;
-      c.fillStyle = "#fff6dc";
-      for (var i = 0; i < 9; i++) {
-        var an = -Math.PI / 2 + (i - 4) * .22 + Math.sin(t * .1) * .02;
-        c.beginPath(); c.moveTo(sx, sy);
-        c.lineTo(sx + Math.cos(an - .03) * w, sy + Math.sin(an - .03) * w);
-        c.lineTo(sx + Math.cos(an + .03) * w, sy + Math.sin(an + .03) * w); c.closePath(); c.fill();
-      }
-      c.globalAlpha = 1;
-      c.fillStyle = "#fff3d6"; c.beginPath(); c.arc(sx, sy, h * .045, 0, 6.283); c.fill();
-      scnFillRidge(c, C.r[0], t * 1.5, "#8f7b98", "#4b3f5e");
-      scnFog(c, .6, .05, t, .4, "rgba(255,225,200,.8)");
-      scnFillRidge(c, C.r[1], t * 3, "#3b3148", "#1c1726");
-      scnFillRidge(c, C.r[2], t * 5, "#0a080e", null);
-      var gy = scnRidgeY(C.r[2], (w * .3 + t * 5) * 1280 / w) * h;
-      scnBike(c, w * .3, gy + 2, h * .03, false, false);
-      scnTrekker(c, w * .3 + h * .09, gy + 2, h * .04, 0);
-    }
-  };
-
-  function scnSize() {
-    if (!scn.cv) return;
-    var r = scn.cv.getBoundingClientRect(), d = Math.min(window.devicePixelRatio || 1, 1.5);
-    scn.w = Math.max(1, Math.round(r.width)); scn.h = Math.max(1, Math.round(r.height));
-    scn.cv.width = Math.round(scn.w * d); scn.cv.height = Math.round(scn.h * d);
-    scn.ctx.setTransform(d, 0, 0, d, 0, 0);
-    scn.cache = {};
-  }
-  function scnFrame(now) {
-    if (!scn.cv || !scn.cv.isConnected) { scn.raf = 0; return; }
-    var t = (now - scn.t0) / 1000;
-    if (scn.blend < 1) scn.blend = Math.min(1, scn.blend + .012);
-    var c = scn.ctx;
-    // a slow push-in, the camera drifting toward the subject
-    c.save();
-    var z = 1 + Math.min(t, 40) * .0015;
-    c.translate(scn.w / 2, scn.h / 2); c.scale(z, z); c.translate(-scn.w / 2, -scn.h / 2);
-    try { SCENES[scn.name](c, reduceMotion ? 14 : t); } catch (e) { /* a missing canvas feature leaves the plain frame */ }
-    c.restore();
-    scn.raf = reduceMotion ? 0 : requestAnimationFrame(scnFrame);
-  }
-  function scnStart(name, phase) {
-    scnStop();
-    var cv = filmFrame().querySelector(".sf-canvas");
-    if (!cv || !cv.getContext || !SCENES[name]) return;
-    scn.cv = cv; scn.ctx = cv.getContext("2d"); scn.name = name;
-    scn.phase = scn.from = phase || ""; scn.blend = 1;
-    scnSize();
-    scn.t0 = performance.now();
-    scn.raf = requestAnimationFrame(scnFrame);
-  }
-  function scnStop() {
-    if (scn.raf) cancelAnimationFrame(scn.raf);
-    scn.raf = 0; scn.cv = null;
-  }
-  function scnPhase(key) {
-    if (!scn.cv || key === scn.phase) return;
-    scn.from = scn.phase; scn.phase = key; scn.blend = 0;
-    if (reduceMotion) { scn.blend = 1; scn.raf = requestAnimationFrame(scnFrame); }
-  }
-
-  /* ---- the frame: one "video still" per chapter, animated in CSS ---- */
-  /* Infographics for the film. They deliberately share nothing with the
-     site's own look: cream paper cards, ink, marigold and vermilion, a serif
-     title face, like notes pinned into a travel journal. Every figure comes
-     from the chapter's own stats; an element marked data-stat="n" appears
-     when the narration reaches that stat. */
-  function igBar(label, from, to, unit, stat, note) {
-    return '<div class="ig-row" data-stat="' + stat + '"><div class="ig-lab">' + esc(label) + '</div>' +
-      '<div class="ig-track"><i class="ig-was" style="width:' + from + '%"></i><i class="ig-now" style="--w:' + to + '%"></i></div>' +
-      '<div class="ig-val">' + esc(note) + '</div></div>';
-  }
-  function storyGraphic(c) {
-    var g = "";
-    switch (c.id) {
-      case "open":
-        g = '<div class="ig-alt"><div class="ig-alt-scale"><i class="ig-alt-fill"></i><b class="ig-alt-pin">▲</b></div>' +
-          '<div class="ig-alt-k"><b>14,000 ft</b><span>4 days on foot</span><span>20–25 kg carried</span></div></div>';
-        break;
-      case "pune":
-        g = '<div class="ig-q"><span class="ig-strike">Can we build it?</span><span class="ig-qnext">Will anyone want it?</span></div>';
-        break;
-      case "fest":
-        var shields = "", stalls = "";
-        for (var i = 0; i < 8; i++) shields += '<i class="ig-shield' + (i === 7 ? " half" : "") + '" style="--d:' + i * 80 + 'ms"></i>';
-        for (var j = 0; j < 20; j++) stalls += '<i class="ig-stall" style="--d:' + j * 45 + 'ms"></i>';
-        g = '<div class="ig-grp" data-stat="0"><div class="ig-k">Sponsors · 7–8</div><div class="ig-icons">' + shields + '</div></div>' +
-          '<div class="ig-grp" data-stat="1"><div class="ig-k">Stalls · 20</div><div class="ig-grid">' + stalls + '</div></div>';
-        break;
-      case "aiesec":
-        g = '<div class="ig-podium" data-stat="0"><div class="p3"><span>3</span></div><div class="p1"><span>1</span></div><div class="p2 hot"><b>#2</b><span>in Pune</span></div></div>' +
-          '<div class="ig-k">Digital acquisition, during COVID-19</div>';
-        break;
-      case "turn":
-        g = '<ol class="ig-time">' + c.stats.map(function (st, i) {
-          return '<li data-stat="' + i + '"><b>' + esc(st.v) + '</b><span>' + esc(st.k) + '</span></li>';
-        }).join("") + '</ol>';
-        break;
-      case "yapita":
-      case "fusion":
-        g = '<div class="ig-arrows">' + c.stats.map(function (st, i) {
-          return '<div class="ig-arrow ' + (st.v === "↓" ? "down" : "up") + '" data-stat="' + i + '"><b>' + esc(st.v) + '</b><span>' + esc(st.k) + '</span></div>';
-        }).join("") + '</div>';
-        break;
-      case "cordelia":
-        g = '<div class="ig-k">Before → after</div>' +
-          igBar("Support queries", 100, 80, "", 0, "−20%") +
-          igBar("Operating cost", 100, 85, "", 1, "−15%") +
-          '<div class="ig-funnel" data-stat="3"><div class="ig-lab">Sales leads</div><div class="ig-fun"><i></i><i></i><i></i></div><div class="ig-val">filtered by Voice AI</div></div>' +
-          igBar("QA turnaround · Convin", 100, 80, "", 2, "20% faster");
-        break;
-      case "chat360":
-        g = igBar("Voice latency", 100, 50, "", 0, "−50%") +
-          '<div class="ig-grp" data-stat="1"><div class="ig-k">Channels · 5</div><div class="ig-chips">' +
-            ["Voice", "WhatsApp", "SMS", "Email", "RCS"].map(function (x, i) { return '<span style="--d:' + i * 90 + 'ms">' + x + '</span>'; }).join("") + '</div></div>' +
-          '<div class="ig-grp" data-stat="2"><div class="ig-k">Team · 8–10 people</div><div class="ig-icons">' +
-            [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (i) { return '<i class="ig-person' + (i > 7 ? " half" : "") + '" style="--d:' + i * 60 + 'ms"></i>'; }).join("") + '</div></div>';
-        break;
-      case "nosh":
-        g = '<div class="ig-grp" data-stat="0"><div class="ig-k">Monthly recurring revenue</div><div class="ig-cols"><div><i style="--h:44%"></i><span>Before</span></div><div class="hot"><i style="--h:66%"></i><span>+50%</span></div></div></div>' +
-          '<div class="ig-grp" data-stat="1"><div class="ig-k">Months to break-even</div><div class="ig-months">' +
-            [1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (m) { return '<i style="--d:' + m * 70 + 'ms"' + (m === 9 ? ' class="flag"' : "") + '>' + m + '</i>'; }).join("") + '</div></div>';
-        break;
-      case "beyond":
-        var stops = ["Mumbai", "Udaipur", "Jaipur", "Gurugram", "Delhi", "Kasol"];
-        g = '<div class="ig-route"><svg viewBox="0 0 300 60" aria-hidden="true"><path d="M10 48 C 60 10, 90 56, 130 30 S 210 6, 240 34 S 280 40, 290 12"/></svg>' +
-          '<ol>' + stops.map(function (x, i) { return '<li style="--d:' + (300 + i * 260) + 'ms">' + x + '</li>'; }).join("") + '</ol>' +
-          '<div class="ig-k">Solo, on two wheels</div></div>';
-        break;
-      case "now":
-        g = '<div class="ig-badges">' + c.stats.map(function (st, i) {
-          return '<div class="ig-badge" data-stat="' + i + '"><b>' + esc(st.v) + '</b><span>' + esc(st.k) + '</span></div>';
-        }).join("") + '</div>';
-        break;
-      case "close":
-        g = '<ol class="ig-chain">' + ["Leadership", "Business", "Design", "Product", "AI", "Ownership"].map(function (x, i) {
-          return '<li style="--d:' + i * 220 + 'ms">' + x + '</li>';
-        }).join("") + '</ol>' +
-          '<div class="ig-grp ig-team"><div class="ig-k">Every chapter, a team</div><div class="ig-icons">' +
-            [0, 1, 2, 3, 4, 5, 6].map(function (i) { return '<i class="ig-person" style="--d:' + (1500 + i * 110) + 'ms"></i>'; }).join("") + '</div></div>';
-        break;
-    }
-    return g ? '<div class="ig ig-' + c.id + '" aria-hidden="true">' + g + '</div>' : "";
-  }
-
-  function storyFrame(c, idx) {
-    var bg = "";
-    var scene = STORY_SCENES[c.id] && !!window.CanvasRenderingContext2D;
-    if (scene) bg = '<canvas class="sf-img sf-canvas" aria-hidden="true"></canvas>';
-    if (c.frame === "photo" && !scene) {
-      bg = Object.keys(PHOTOS).map(function (k) {
-        var p = PHOTOS[k];
-        return '<img class="sf-img sf-photo' + (k === c.bg ? " on" : "") + '" data-bg="' + k + '" src="images/places/' + p.file + '.webp" alt="" width="1280" height="720" decoding="async">';
-      }).join("");
-    }
-    var center = "";
-    if (c.frame === "year") {
-      center = '<span class="sf-big" aria-hidden="true">' + esc(c.big) + '</span>';
-    }
-    var graphic = storyGraphic(c);
-    var stats = graphic ? "" : (c.stats || []).map(function (s, i) {
-      return '<div class="sf-stat" data-stat="' + i + '"><b>' + esc(s.v) + '</b><span>' + esc(s.k) + '</span></div>';
-    }).join("");
-    return '<div class="sf fr-' + c.frame + (scene ? " has-scene" : "") + '" data-ch="' + idx + '">' +
-      '<div class="sf-bg">' + bg + '</div>' +
-      '<div class="sf-shade"></div>' +
-      '<div class="sf-grain" aria-hidden="true"></div>' +
-      graphic +
-      '<div class="sf-top"><span class="sf-chapter">Chapter ' + (idx < 9 ? "0" : "") + (idx + 1) + '</span>' +
-        '<span class="sf-when">' + esc(c.when) + '</span></div>' +
-      '<div class="sf-body">' +
-        (center ? '<div class="sf-center">' + center + '</div>' : "") +
-        '<h3 class="sf-title">' + esc(c.title) + '</h3>' +
-        '<div class="sf-head">' + esc(c.head) + '</div>' +
-        '<div class="sf-sub">' + esc(c.sub) + '</div>' +
-        (stats ? '<div class="sf-stats' + (c.frame === "list" ? " sf-list" : "") + '">' + stats + '</div>' : "") +
-      '</div>' +
-    '</div>';
-  }
-
-  /* ---- the film's timeline, for the recorder only ----
-     With ?film-render the page lays one 1280x720 stage over everything and
-     waits for scripts/render-story-film.cjs to call __filmStart(). Each
-     chapter's frame then dissolves in, and each line reveals its stats and
-     cuts its background at the moment its recording starts, held for the
-     recording's length plus the breath after it. Nothing is played here:
-     the recorder logs when each line starts (window.__film.lines) and mixes
-     the recordings in at exactly those times. */
-  var film = { stage: null };
-  function filmFrame() {
-    return film.stage.lastElementChild || film.stage;
-  }
-  function filmSetBg(key) {
-    scnPhase(key);
-    Array.prototype.forEach.call(filmFrame().querySelectorAll(".sf-photo"), function (n) {
-      n.classList.toggle("on", n.getAttribute("data-bg") === key);
-    });
-  }
-  function filmChapter(i) {
-    var c = STORY[i], stage = film.stage;
-    // chapters dissolve into each other: the outgoing frame stays underneath,
-    // frozen, while the new one fades in over it, then it is dropped
-    Array.prototype.forEach.call(stage.querySelectorAll(".sf.out"), function (n) { stage.removeChild(n); });
-    var old = stage.querySelector(".sf");
-    if (old) {
-      old.classList.add("out");
-      setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 900);
-    }
-    stage.insertAdjacentHTML("beforeend", storyFrame(c, i));
-    if (c.frame === "photo") filmSetBg(c.bg);
-    var sf = filmFrame();
-    void sf.offsetWidth;
-    sf.classList.add("in");
-    scnStart(STORY_SCENES[c.id], c.bg);
-  }
-  function filmRender() {
-    document.documentElement.classList.add("film-render");
-    film.stage = document.createElement("div");
-    film.stage.className = "film-stage";
-    document.body.appendChild(film.stage);
-    var log = window.__film = { chapters: [], lines: [], ended: false };
-    var ch = 0, line = 0;
-    function say() {
-      var c = STORY[ch], l = c.lines[line], id = c.id + "-" + (line + 1);
-      if (typeof l !== "string") {
-        (l.s || []).forEach(function (n) {
-          var st = filmFrame().querySelector('[data-stat="' + n + '"]');
-          if (st) st.classList.add("on");
-        });
-        if (l.bg) filmSetBg(l.bg);
-      }
-      log.lines.push({ id: id, ch: ch, text: storyLineText(l), t: performance.now() });
-      setTimeout(function () {
-        if (line < c.lines.length - 1) { line++; setTimeout(say, STORY_LINE_GAP); }
-        else if (ch < STORY.length - 1) setTimeout(function () { enter(ch + 1); }, STORY_CHAPTER_GAP);
-        else setTimeout(function () { log.ended = true; }, 2500);
-      }, STORY_AUDIO_MS[id]);
-    }
-    function enter(i) {
-      ch = i; line = 0;
-      log.chapters.push({ id: STORY[i].id, t: performance.now() });
-      filmChapter(i);
-      say();
-    }
-    window.__filmStart = function () { log.t0 = performance.now(); enter(0); };
-  }
-  if (/[?&]film-render(?:[=&]|$)/.test(location.search)) filmRender();
-  /* film-engine:end */
 
   function chatOpen() {
     chatState.lastFocus = document.activeElement;
@@ -7031,30 +6036,27 @@ function bootPortfolio() {
   function viewHome() {
     var results = resultCards();
 
-    var recent = RECENT.map(function (r, i) {
-      var stops = r.stops
-        ? '<div class="rec-stops">' + r.stops.map(function (st, k) {
-            return '<span class="rec-stop' + (k === 0 || k === r.stops.length - 1 ? " end" : "") + '">' +
-              esc(st) + '</span>';
-          }).join("") + '</div>'
-        : "";
-      var count = (r.gallery || []).reduce(function (a, g) { return a + g.items.length; }, 0);
-
-      var st = r.site ? siteById(r.site) : null;
-      return '<article class="rec rv" style="--i:' + i + '">' +
-        (r.id === 'kasol' ? photoPlate('kasol') :
-          st && LOGOS[st.name] ? '<div class="recent-depiction logo-panel">' + orgLogo(st.name, "hs-logo") + '</div>' :
-          '<div class="recent-depiction">' + depictionIcon('workflow') + '</div>') +
-        '<div class="rec-body">' +
-          '<span class="rec-kind">' + (st ? brandMark(st, 20) + " " : "") + esc(r.kind) + '</span>' +
-          '<h3>' + esc(r.title) + '</h3>' +
-          '<p>' + esc(r.blurb) + '</p>' +
-          stops +
-          '<div class="rec-foot"><span>' + esc(r.when) + '</span>' +
-          '</div>' +
-        '</div>' +
-      '</article>';
-    }).join("");
+    var trip = RECENT[0];
+    var route = '<ol class="trip-route" aria-label="The route, leg by leg">' + trip.stops.map(function (st, k) {
+      return '<li class="trip-stop' + (k === 0 || k === trip.stops.length - 1 ? " end" : "") + '">' + esc(st) + '</li>' +
+        (k < trip.legs.length ? '<li class="trip-leg">' + esc(trip.legs[k]) + '</li>' : "");
+    }).join("") + '</ol>';
+    var recent = '<article class="trip rv" id="tripStory">' +
+      '<div class="trip-media">' + photoPlate('kasol') + route +
+        '<p class="trip-trek">' + esc(trip.trek) + '</p></div>' +
+      '<div class="trip-body">' +
+        '<span class="rec-kind">' + esc(trip.kind) + '</span>' +
+        '<h3>' + esc(trip.title) + '</h3>' +
+        (trip.draft ? '<p class="trip-draft">Draft: I am still putting this in my own words.</p>' : '') +
+        '<dl class="trip-star">' + trip.story.map(function (x) {
+          return '<div><dt>' + esc(x.k) + '</dt><dd>' + esc(x.p) + '</dd></div>';
+        }).join("") + '</dl>' +
+        '<h4 class="trip-now-h">How it shapes the way I work now</h4>' +
+        '<ul class="trip-now">' + trip.now.map(function (x) {
+          return '<li><strong>' + esc(x.k) + '</strong> ' + esc(x.p) + '</li>';
+        }).join("") + '</ul>' +
+      '</div>' +
+    '</article>';
 
     var caps = Object.keys(CAPS).map(function (k, i) {
       return '<div class="cap rv" style="--i:' + i + '"><h3>' + esc(CAPS[k].label) + '</h3>' +
@@ -7128,8 +6130,8 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Lately", "What I’ve been up to",
-          "What I have been doing lately. This list keeps moving.") +
-        '<div class="recent card-rail" id="recentRail" tabindex="0" aria-label="Recent updates">' + recent + '</div>' + railControls('recentRail', 'recent updates') +
+          "One trip, told properly: what it was, what I did, and what it changed in how I work.") +
+        recent +
       '</section>' +
 
       '<section data-scene>' +
