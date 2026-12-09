@@ -358,6 +358,22 @@ const assert = require('node:assert/strict');
     await links.close();
     console.log('PASS dynamic assistant citation and external product new-tab destinations');
 
+    // the story video: right after the ask bar, YouTube's player only once clicked
+    const yt = await browser.newContext({ reducedMotion: 'reduce' });
+    const ytPage = await yt.newPage();
+    await ytPage.route(/youtube|ytimg/, route => route.fulfill({ contentType: 'text/html', body: '' }));
+    await ytPage.goto(base);
+    await ytPage.locator('#vload').waitFor({ state: 'hidden' });
+    assert.ok(await ytPage.evaluate(() => {
+      const ask = document.querySelector('#view .ask');
+      return ask && ask.nextElementSibling && ask.nextElementSibling.classList.contains('yt-sec');
+    }), 'the video section follows the ask bar');
+    assert.equal(await ytPage.locator('#ytBox iframe').count(), 0, 'no YouTube player before a click');
+    await ytPage.locator('#ytPlay').click();
+    assert.match(await ytPage.locator('#ytBox iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/dUThArL9RoY\?autoplay=1/);
+    await yt.close();
+    console.log('PASS story video follows the ask bar and loads YouTube only on play');
+
     // the footer ride: hold to rev, let go to rate; past 5 the bike wheelies
     // across the frame and stays whole inside it at the top of the lift
     for (const width of [390, 1280]) {
