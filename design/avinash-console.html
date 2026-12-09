@@ -3296,8 +3296,10 @@
     var historyKey = "vload-thought-facts-v2", factStore = null, sessionId = "tab";
     var seen = [];
     var elFact = document.getElementById("vloadFact");
-    function claimFact() {
-      if (gate.done || leaving) return;
+    // Returns the index shown, or -1. `held` lists lines other tabs have just
+    // claimed, which their writes to storage may not have reached here yet.
+    function claimFact(held) {
+      if (gate.done || leaving) return -1;
       if (!factStore) {
         try {
           var cookie = document.cookie.match(/(?:^|; )ag_loader_session=([a-z0-9]+)/);
@@ -3314,23 +3316,54 @@
           saved.seen.forEach(function (index) { if (seen.indexOf(index) < 0) seen.push(index); });
         }
       } catch (e) { /* first visit or unavailable browser storage */ }
+      (held || []).forEach(function (index) { if (seen.indexOf(index) < 0) seen.push(index); });
       var available = [];
       for (var i = 0; i < personalFactCount; i++) if (seen.indexOf(i) < 0) available.push(i);
       if (!available.length) {
         for (var j = personalFactCount; j < facts.length; j++) if (seen.indexOf(j) < 0) available.push(j);
       }
       // Never wrap back to a quote already displayed in this session.
-      if (!available.length) { elFact.textContent = ""; return; }
+      if (!available.length) { elFact.textContent = ""; return -1; }
       var index = available[Math.floor(Math.random() * available.length)];
       elFact.textContent = facts[index];
       seen.push(index);
       try { factStore.setItem(historyKey, JSON.stringify({ session: sessionId, seen: seen })); } catch (e) { /* rotation still works in memory */ }
+      return index;
     }
     function showFact() {
-      // Claim atomically so simultaneous tabs cannot choose the same line.
-      if (window.navigator.locks && window.isSecureContext) {
-        window.navigator.locks.request(historyKey, claimFact).catch(function () { claimFact(); });
-      } else claimFact();
+      var locks = window.navigator.locks, claimed = false;
+      function claimOnce(held) {
+        if (claimed) return -1;
+        claimed = true;
+        return claimFact(held);
+      }
+      if (!locks || !window.isSecureContext) { claimOnce([]); return; }
+      // Tabs claim one at a time under a lock, but localStorage reaches other
+      // tabs a moment late, so the lock alone still let simultaneous tabs read
+      // the same history. Each tab therefore also holds a lock named after its
+      // line for a few seconds: the lock manager answers for every tab at
+      // once, so the next tab sees the claim even before storage catches up.
+      var prefix = historyKey + ":";
+      locks.request(historyKey, function () {
+        return locks.query().then(function (state) {
+          var held = [];
+          (state.held || []).forEach(function (lock) {
+            var name = lock.name || "";
+            if (name.indexOf(prefix) === 0) held.push(+name.slice(prefix.length));
+          });
+          return held;
+        }, function () { return []; }).then(function (held) {
+          var index = claimOnce(held);
+          if (index < 0) return;
+          // Release the outer lock only once this line's lock is held.
+          return new Promise(function (granted) {
+            locks.request(prefix + index, function () {
+              granted();
+              return new Promise(function (release) { setTimeout(release, 5000); });
+            }).catch(granted);
+          });
+        });
+      }).catch(function () { claimOnce([]); });
     }
     showFact();
     node.classList.add("on", "named");
