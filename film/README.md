@@ -61,5 +61,9 @@ While working on a scene, `node render.mjs --stills 250,262` renders single
 frames (seconds into the film) to `out/`, and `--from 247 --to 280` a clip.
 `npm run studio` opens Remotion's editor.
 
+The thumbnail (`src/Thumbnail.tsx`) is rendered with every full render, or
+alone with `node render.mjs --thumb`, to `film-thumbnail.jpg` (1920x1080) and
+`film-thumbnail-720.jpg` (1280x720).
+
 The renderer uses Playwright's headless Chromium at
 `/opt/pw-browsers/...`; set `CHROMIUM_EXECUTABLE_PATH` to use another.

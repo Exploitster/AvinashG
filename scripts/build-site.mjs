@@ -24,7 +24,7 @@ const OUT = resolve(root, "docs/index.html");
 let body = readFileSync(SRC, "utf8");
 const RESUME_URL = resumeUrl(body);
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
-for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp"]) {
+for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp", "share-card.jpg"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
 }
 /* Organisation logos, place photographs, and story mode's film, poster and
@@ -105,7 +105,11 @@ let page = `<!doctype html>
 <meta property="og:title" content="Avinash Garudapalli">
 <meta property="og:description" content="${DESCRIPTION}">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${new URL("images/share-card.jpg", SITE_URL).href}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Avinash Garudapalli - AI product manager">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000000'/><circle cx='16' cy='16' r='7' fill='%2379B397'/></svg>">
 <style>
   :root { color-scheme: dark; }

@@ -3,6 +3,7 @@
      node render.mjs                 film.mp4, poster, and the captioned copy
      node render.mjs --stills 12,95  PNG frames at those seconds, into out/
      node render.mjs --from 250 --to 290   a clip of that span, into out/
+     node render.mjs --thumb         only the thumbnail, film-thumbnail.jpg
      node render.mjs --meta          only update STORY_FILM in the site source
 
    The narration and the word timeline must be current first: see README.md.
@@ -52,9 +53,23 @@ for (const [pkg, files] of [["@fontsource/inter", [500, 600, 700, 800].map((w) =
   for (const f of files) fs.copyFileSync(path.join(here, "node_modules", pkg, "files", f), path.join(pub, "fonts", f));
 
 const serveUrl = await bundle({ entryPoint: path.join(here, "src", "index.ts"), publicDir: pub });
+const chromiumOptions = { gl: "swangle" };
+
+// the thumbnail: a still of its own (src/Thumbnail.tsx), 1920x1080 and 1280x720
+async function renderThumb() {
+  const thumb = await selectComposition({ serveUrl, id: "Thumbnail", browserExecutable });
+  const png = path.join(out, "thumbnail.png");
+  await renderStill({ serveUrl, composition: thumb, output: png, browserExecutable, chromiumOptions });
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", png, "-q:v", "2", path.join(story, "film-thumbnail.jpg")]);
+  execFileSync("ffmpeg", ["-y", "-v", "error", "-i", png, "-vf", "scale=1280:-2", "-q:v", "2", path.join(story, "film-thumbnail-720.jpg")]);
+}
+if (process.argv.includes("--thumb")) {
+  await renderThumb();
+  process.exit(0);
+}
+
 const composition = await selectComposition({ serveUrl, id: "Story", browserExecutable });
 const fps = composition.fps;
-const chromiumOptions = { gl: "swangle" };
 
 const stills = arg("--stills");
 if (stills) {
@@ -100,5 +115,6 @@ execFileSync("ffmpeg", ["-y", "-v", "error", "-i", master, "-vf",
   `subtitles=${vtt}:fontsdir=${path.join(pub, "fonts")}:force_style='${style}'`,
   ...x264(25), "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart",
   path.join(story, "film-captioned.mp4")]);
+await renderThumb();
 writeMeta();
 console.log("done");

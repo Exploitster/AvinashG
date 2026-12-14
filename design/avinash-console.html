@@ -310,6 +310,13 @@
   @media (prefers-reduced-motion: reduce) {
     .hs-card:nth-child(odd), .hs-card:nth-child(even) { transform: none; }
   }
+  /* Phone scale: a card nearly as wide as the screen, and a label row that
+     wraps the date under the name instead of running past the card edge. */
+  @media (max-width: 600px) {
+    .hs-card { width: min(78vw, 320px); }
+    .hs-shot { aspect-ratio: 1; }
+    .hs-name { flex-wrap: wrap; row-gap: 4px; }
+  }
 
   /* ---------- mint band ----------
      The reference's structural signature: the ground does not gradate from
@@ -1613,7 +1620,13 @@
   .photo-plate { aspect-ratio: 16 / 9; background: var(--panel); }
   .photo-plate.plate-wide { aspect-ratio: 16 / 7; }
   .photo-plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .photo-plate figcaption { color: #1C1D1B; }
+  /* over a photograph a light fade vanishes into bright skies; a dark scrim
+     keeps the caption legible on any picture */
+  .photo-plate figcaption {
+    color: #F4F6F2;
+    padding-top: 36px;
+    background: linear-gradient(to top, rgba(6, 18, 10, .82), rgba(6, 18, 10, 0));
+  }
   .plate-tall { aspect-ratio: 3 / 4; }
 
   /* the drawn artwork drifts against its frame as the section scrolls */
@@ -2368,10 +2381,12 @@
     padding: 0 16px;
     min-height: 58px;
     background: var(--panel);
-    border: 1px solid var(--rule);
-    transition: border-color .22s, background-color .22s;
+    /* Green, so the one place to type stands out from the page around it. */
+    border: 2px solid var(--signal);
+    box-shadow: 0 0 0 4px rgba(var(--signal-rgb), .16), 0 0 24px rgba(var(--signal-rgb), .18);
+    transition: border-color .22s, background-color .22s, box-shadow .22s;
   }
-  .ask-field:focus-within { border-color: var(--signal-deep); background: var(--panel-2); }
+  .ask-field:focus-within { background: var(--panel-2); box-shadow: 0 0 0 4px rgba(var(--signal-rgb), .3), 0 0 28px rgba(var(--signal-rgb), .24); }
   .ask-spark { flex: none; width: 17px; height: 17px; color: var(--signal); }
   .ask-input {
     flex: 1;
@@ -2421,6 +2436,41 @@
   }
   .ask-chip:hover { color: var(--signal); border-color: var(--signal-deep); }
   .ask-resume { color: var(--signal); border-color: var(--signal-deep); background: rgba(var(--signal-rgb), .09); }
+
+  /* ---------- story video (YouTube) ---------- */
+  /* A facade: YouTube's thumbnail and a play button until it is clicked, then
+     the real player. YouTube's embed is about a megabyte of script, which
+     would otherwise load with the homepage. */
+  .yt {
+    position: relative;
+    max-width: 980px;
+    aspect-ratio: 16 / 9;
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--md-r-l);
+    overflow: hidden;
+    box-shadow: var(--md-e2);
+  }
+  .yt-play, .yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .yt-play { padding: 0; margin: 0; background: #000; cursor: pointer; display: block; }
+  .yt-play img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--md-ease), opacity .3s; }
+  .yt-play:hover img { transform: scale(1.02); opacity: .92; }
+  .yt-btn {
+    position: absolute; left: 50%; top: 50%;
+    width: 78px; height: 78px; margin: -39px 0 0 -39px;
+    border-radius: 50%;
+    background: var(--signal);
+    color: var(--ground);
+    display: grid; place-items: center;
+    box-shadow: 0 0 0 10px rgba(var(--signal-rgb), .22), 0 8px 24px rgba(0, 0, 0, .35);
+    transition: transform .25s var(--md-ease);
+  }
+  .yt-btn svg { width: 28px; height: 28px; margin-left: 4px; }
+  .yt-play:hover .yt-btn, .yt-play:focus-visible .yt-btn { transform: scale(1.08); }
+  .yt-meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; color: var(--dim); font-size: .9rem; }
+  .yt-meta a { color: var(--signal); min-height: 40px; display: inline-flex; align-items: center; }
+  @media (prefers-reduced-motion: reduce) { .yt-play img, .yt-btn { transition: none; } }
+  @media print { .yt { display: none; } }
 
   /* chat popup */
   .chat-scrim {
@@ -2839,6 +2889,11 @@
   .business-skills li { padding: 8px 12px; background: var(--panel-2); border-radius: 8px; }
   .recent-depiction { padding: 36px; background: var(--panel); color: var(--signal); }
   .recent-depiction svg { width: 72px; height: 72px; }
+  /* stacked on a phone, a full-size icon panel reads as a missing photo */
+  @media (max-width: 780px) {
+    .recent-depiction { padding: 18px 20px; }
+    .recent-depiction svg { width: 40px; height: 40px; }
+  }
   .logo-panel { display: grid; place-items: center; min-height: 220px; }
   /* in a Lately card the logo takes the icon's place and size */
   .rec .logo-panel { display: block; min-height: 0; }
@@ -3296,8 +3351,10 @@
     var historyKey = "vload-thought-facts-v2", factStore = null, sessionId = "tab";
     var seen = [];
     var elFact = document.getElementById("vloadFact");
-    function claimFact() {
-      if (gate.done || leaving) return;
+    // Returns the index shown, or -1. `held` lists lines other tabs have just
+    // claimed, which their writes to storage may not have reached here yet.
+    function claimFact(held) {
+      if (gate.done || leaving) return -1;
       if (!factStore) {
         try {
           var cookie = document.cookie.match(/(?:^|; )ag_loader_session=([a-z0-9]+)/);
@@ -3314,23 +3371,54 @@
           saved.seen.forEach(function (index) { if (seen.indexOf(index) < 0) seen.push(index); });
         }
       } catch (e) { /* first visit or unavailable browser storage */ }
+      (held || []).forEach(function (index) { if (seen.indexOf(index) < 0) seen.push(index); });
       var available = [];
       for (var i = 0; i < personalFactCount; i++) if (seen.indexOf(i) < 0) available.push(i);
       if (!available.length) {
         for (var j = personalFactCount; j < facts.length; j++) if (seen.indexOf(j) < 0) available.push(j);
       }
       // Never wrap back to a quote already displayed in this session.
-      if (!available.length) { elFact.textContent = ""; return; }
+      if (!available.length) { elFact.textContent = ""; return -1; }
       var index = available[Math.floor(Math.random() * available.length)];
       elFact.textContent = facts[index];
       seen.push(index);
       try { factStore.setItem(historyKey, JSON.stringify({ session: sessionId, seen: seen })); } catch (e) { /* rotation still works in memory */ }
+      return index;
     }
     function showFact() {
-      // Claim atomically so simultaneous tabs cannot choose the same line.
-      if (window.navigator.locks && window.isSecureContext) {
-        window.navigator.locks.request(historyKey, claimFact).catch(function () { claimFact(); });
-      } else claimFact();
+      var locks = window.navigator.locks, claimed = false;
+      function claimOnce(held) {
+        if (claimed) return -1;
+        claimed = true;
+        return claimFact(held);
+      }
+      if (!locks || !window.isSecureContext) { claimOnce([]); return; }
+      // Tabs claim one at a time under a lock, but localStorage reaches other
+      // tabs a moment late, so the lock alone still let simultaneous tabs read
+      // the same history. Each tab therefore also holds a lock named after its
+      // line for a few seconds: the lock manager answers for every tab at
+      // once, so the next tab sees the claim even before storage catches up.
+      var prefix = historyKey + ":";
+      locks.request(historyKey, function () {
+        return locks.query().then(function (state) {
+          var held = [];
+          (state.held || []).forEach(function (lock) {
+            var name = lock.name || "";
+            if (name.indexOf(prefix) === 0) held.push(+name.slice(prefix.length));
+          });
+          return held;
+        }, function () { return []; }).then(function (held) {
+          var index = claimOnce(held);
+          if (index < 0) return;
+          // Release the outer lock only once this line's lock is held.
+          return new Promise(function (granted) {
+            locks.request(prefix + index, function () {
+              granted();
+              return new Promise(function (release) { setTimeout(release, 5000); });
+            }).catch(granted);
+          });
+        });
+      }).catch(function () { claimOnce([]); });
     }
     showFact();
     node.classList.add("on", "named");
@@ -4423,6 +4511,8 @@ function bootPortfolio() {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function el(id) { return document.getElementById(id); }
+  // Displayed address: lets a narrow column wrap before the @, never mid-word.
+  function emailHtml() { return esc(PROFILE.email).replace("@", "<wbr>@"); }
   function byWork(slug) {
     for (var i = 0; i < WORK.length; i++) if (WORK[i].slug === slug) return WORK[i];
     return null;
@@ -4914,6 +5004,44 @@ function bootPortfolio() {
           '<div class="ask-hint" id="askHint">' + chips + '</div>' +
         '</div>' +
       '</section>';
+  }
+
+  /* The story film on YouTube, so it streams from there; set once here. */
+  var STORY_YT = "dUThArL9RoY";
+
+  function storyVideo() {
+    return '' +
+      '<section data-scene class="yt-sec">' +
+        secHead("Watch", "My story, in five minutes",
+          "An animated short on how I got here: the work, the teams, and the trip in between.") +
+        '<div class="rv">' +
+          '<div class="yt" id="ytBox">' +
+            '<button class="yt-play" type="button" id="ytPlay" aria-label="Play the video: My story, in five minutes">' +
+              '<img src="https://i.ytimg.com/vi/' + STORY_YT + '/maxresdefault.jpg" alt="" ' +
+                'width="1280" height="720" loading="lazy" decoding="async" ' +
+                'onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/' + STORY_YT + '/hqdefault.jpg\'">' +
+              '<span class="yt-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L20 12z"/></svg></span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="yt-meta"><span>5 min · plays from YouTube</span>' +
+            '<a href="https://youtu.be/' + STORY_YT + '" target="_blank" rel="noopener">Open on YouTube ↗</a></div>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function wireStoryVideo() {
+    var play = el("ytPlay");
+    if (!play) return;
+    play.addEventListener("click", function () {
+      var f = document.createElement("iframe");
+      f.src = "https://www.youtube-nocookie.com/embed/" + STORY_YT + "?autoplay=1&rel=0&playsinline=1";
+      f.title = "My story, in five minutes";
+      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      el("ytBox").replaceChild(f, play);
+      f.focus();
+    });
   }
 
   /* =========================================================
@@ -6159,6 +6287,8 @@ function bootPortfolio() {
 
       askBar() +
 
+      storyVideo() +
+
       '<section data-scene>' +
         secHead("Case studies", "Three businesses. The numbers that moved.",
           "Enterprise Voice AI, a cruise line’s app rebuilt, and a family cafe taken to break-even. " +
@@ -6182,8 +6312,8 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Capability", "One thread runs through every project",
-          "Optional: click a project to trace the skills it put to work. Double-click to open its case study. " +
-          "or use the button underneath.") +
+          "Optional: pick a project to trace the skills it put to work, " +
+          "then open its case study with the button underneath.") +
         '<div class="rv rv-scale">' + buildMap() + '</div>' +
       '</section>' +
 
@@ -6890,7 +7020,7 @@ function bootPortfolio() {
       '<div class="cv-head rv">' +
         '<div class="cv-name">' + esc(PROFILE.name) + '</div>' +
         '<div class="cv-contact">' +
-          '<a href="mailto:' + PROFILE.email + '">' + esc(PROFILE.email) + '</a>' +
+          '<a href="mailto:' + PROFILE.email + '">' + emailHtml() + '</a>' +
           '<a href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' + esc(PROFILE.phone) + '</a>' +
           '<a href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">linkedin.com/in/avinashdevg</a>' +
         '</div>' +
@@ -6924,7 +7054,7 @@ function bootPortfolio() {
     return '<div class="contact-grid">' +
       '<a class="contact-cell" href="mailto:' + PROFILE.email + '">' +
         '<div class="ck">email: the fastest way to reach me</div>' +
-        '<div class="cv">' + esc(PROFILE.email) + '</div></a>' +
+        '<div class="cv">' + emailHtml() + '</div></a>' +
       '<a class="contact-cell" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' +
         '<div class="ck">phone</div><div class="cv">' + esc(PROFILE.phone) + '</div></a>' +
       '<a class="contact-cell" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' +
@@ -7030,6 +7160,7 @@ function bootPortfolio() {
     var titleCase = route.indexOf("#/work/") === 0 ? byWork(route.slice(7)) : null;
     document.title = (isHome ? "AI Product Manager" : (titleCase ? titleCase.org + " - " : "") + label) + " - Avinash Garudapalli";
     wireFlips(view);
+    wireStoryVideo();
     var workMore = el("workMore");
     if (workMore) {
       function updateWorkDisclosure() {
@@ -7128,7 +7259,7 @@ function bootPortfolio() {
   function reachLinks() {
     return '' +
       '<a class="reach" href="mailto:' + PROFILE.email + '">' + ICONS.mail +
-        '<span><span class="rlabel">email</span><br>' + esc(PROFILE.email) + '</span></a>' +
+        '<span><span class="rlabel">email</span><br>' + emailHtml() + '</span></a>' +
       '<a class="reach" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' + ICONS.phone +
         '<span><span class="rlabel">call</span><br>' + esc(PROFILE.phone) + '</span></a>' +
       '<a class="reach" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' + ICONS.linkedin +
@@ -7680,15 +7811,17 @@ function bootPortfolio() {
          fifty, and none of them can trigger a reflow the way the old
          letter-spacing rule did. */
       add(".sec-head", -30);
-      add(".readouts, .doors, .work-list, .beyond-grid", 18);
+      add(".readouts, .doors, .beyond-grid", 18);
       add(".story-block > div", -14);
       add(".xp-when", -20);
       // content blocks, each at its own rate so the page has layers
       add(".lede", -11);
       add(".ro", 13, true);
-      add(".live-card, .prd-item, .work-item", 15, true);
+      add(".live-card", 15, true);
       add(".xp-row", 9, true);
-      add(".rel a, .contact-cell", 12, true);
+      /* Joined grids (hairline cells on a rule-coloured background) move as
+         one piece: cells travelling at different rates split the borders. */
+      add(".rel, .contact-grid", 12);
       add(".plate, .field", 17);
       add(".hs-card", 0);        // the horizontal track owns its own motion
       add(".sec-head .idx", -38); // was a letter-spacing tween; now it travels

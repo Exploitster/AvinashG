@@ -358,6 +358,22 @@ const assert = require('node:assert/strict');
     await links.close();
     console.log('PASS dynamic assistant citation and external product new-tab destinations');
 
+    // the story video: right after the ask bar, YouTube's player only once clicked
+    const yt = await browser.newContext({ reducedMotion: 'reduce' });
+    const ytPage = await yt.newPage();
+    await ytPage.route(/youtube|ytimg/, route => route.fulfill({ contentType: 'text/html', body: '' }));
+    await ytPage.goto(base);
+    await ytPage.locator('#vload').waitFor({ state: 'hidden' });
+    assert.ok(await ytPage.evaluate(() => {
+      const ask = document.querySelector('#view .ask');
+      return ask && ask.nextElementSibling && ask.nextElementSibling.classList.contains('yt-sec');
+    }), 'the video section follows the ask bar');
+    assert.equal(await ytPage.locator('#ytBox iframe').count(), 0, 'no YouTube player before a click');
+    await ytPage.locator('#ytPlay').click();
+    assert.match(await ytPage.locator('#ytBox iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/dUThArL9RoY\?autoplay=1/);
+    await yt.close();
+    console.log('PASS story video follows the ask bar and loads YouTube only on play');
+
     // the footer ride: hold to rev, let go to rate; past 5 the bike wheelies
     // across the frame and stays whole inside it at the top of the lift
     for (const width of [390, 1280]) {
@@ -390,6 +406,43 @@ const assert = require('node:assert/strict');
       await ride.close();
     }
     console.log('PASS footer ride: rev to rate, and a wheelie that stays whole in frame');
+
+    // mobile polish: joined grids stay whole while the page moves, the email
+    // wraps at the @, captions sit on a dark scrim, the experience track's
+    // labels fit their cards, and phone copy never says "click"
+    for (const width of [390, 1440]) {
+      const polish = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width < 700, hasTouch: width < 700 });
+      const page = await polish.newPage();
+      await page.goto(base + '#/contact');
+      await page.locator('#vload').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => {});
+      for (const route of ['#/contact', '#/story']) {
+        await page.evaluate(h => { location.hash = h; }, route);
+        await page.waitForTimeout(600);
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
+        for (let y = 0; y < height; y += 280) {
+          await page.evaluate(v => window.scrollTo(0, v), y);
+          await page.waitForTimeout(60);
+          const escape = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.rel, .contact-grid')].flatMap(grid => {
+            const g = grid.getBoundingClientRect();
+            return [...grid.children].map(cell => { const c = cell.getBoundingClientRect(); return Math.max(c.bottom - g.bottom, g.top - c.top); });
+          })));
+          assert(escape <= 1, `joined grid cells stay inside their frame on ${route} at ${width}px, y=${y} (${escape}px out)`);
+        }
+      }
+      assert.equal(await page.locator('.photo-plate figcaption').first().evaluate(n => getComputedStyle(n).color), 'rgb(244, 246, 242)', 'photo captions are light on a dark scrim');
+      await page.evaluate(() => { location.hash = '#/contact'; });
+      await page.waitForTimeout(600);
+      assert.match(await page.locator('.contact-cell .cv').first().innerHTML(), /<wbr>@/, 'the email can wrap before the @');
+      await page.evaluate(() => { location.hash = '#/experience'; });
+      await page.waitForTimeout(800);
+      const clipped = await page.$$eval('.hs-name', names => names.filter(n => n.scrollWidth > n.clientWidth + 1).length);
+      assert.equal(clipped, 0, `experience track labels fit their cards at ${width}px`);
+      await page.evaluate(() => { location.hash = '#/'; });
+      await page.waitForTimeout(600);
+      assert.doesNotMatch(await page.locator('section', { hasText: 'One thread runs through every project' }).first().innerText(), /click|\. or /i, 'capability hint is device-neutral');
+      await polish.close();
+    }
+    console.log('PASS mobile polish: whole grids, email wrap, caption scrim, track labels, device-neutral copy');
 
   } finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });
