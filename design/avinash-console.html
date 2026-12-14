@@ -310,6 +310,13 @@
   @media (prefers-reduced-motion: reduce) {
     .hs-card:nth-child(odd), .hs-card:nth-child(even) { transform: none; }
   }
+  /* Phone scale: a card nearly as wide as the screen, and a label row that
+     wraps the date under the name instead of running past the card edge. */
+  @media (max-width: 600px) {
+    .hs-card { width: min(78vw, 320px); }
+    .hs-shot { aspect-ratio: 1; }
+    .hs-name { flex-wrap: wrap; row-gap: 4px; }
+  }
 
   /* ---------- mint band ----------
      The reference's structural signature: the ground does not gradate from
@@ -1613,7 +1620,13 @@
   .photo-plate { aspect-ratio: 16 / 9; background: var(--panel); }
   .photo-plate.plate-wide { aspect-ratio: 16 / 7; }
   .photo-plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .photo-plate figcaption { color: #1C1D1B; }
+  /* over a photograph a light fade vanishes into bright skies; a dark scrim
+     keeps the caption legible on any picture */
+  .photo-plate figcaption {
+    color: #F4F6F2;
+    padding-top: 36px;
+    background: linear-gradient(to top, rgba(6, 18, 10, .82), rgba(6, 18, 10, 0));
+  }
   .plate-tall { aspect-ratio: 3 / 4; }
 
   /* the drawn artwork drifts against its frame as the section scrolls */
@@ -2876,6 +2889,11 @@
   .business-skills li { padding: 8px 12px; background: var(--panel-2); border-radius: 8px; }
   .recent-depiction { padding: 36px; background: var(--panel); color: var(--signal); }
   .recent-depiction svg { width: 72px; height: 72px; }
+  /* stacked on a phone, a full-size icon panel reads as a missing photo */
+  @media (max-width: 780px) {
+    .recent-depiction { padding: 18px 20px; }
+    .recent-depiction svg { width: 40px; height: 40px; }
+  }
   .logo-panel { display: grid; place-items: center; min-height: 220px; }
   /* in a Lately card the logo takes the icon's place and size */
   .rec .logo-panel { display: block; min-height: 0; }
@@ -4493,6 +4511,8 @@ function bootPortfolio() {
     return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
   function el(id) { return document.getElementById(id); }
+  // Displayed address: lets a narrow column wrap before the @, never mid-word.
+  function emailHtml() { return esc(PROFILE.email).replace("@", "<wbr>@"); }
   function byWork(slug) {
     for (var i = 0; i < WORK.length; i++) if (WORK[i].slug === slug) return WORK[i];
     return null;
@@ -6292,8 +6312,8 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Capability", "One thread runs through every project",
-          "Optional: click a project to trace the skills it put to work. Double-click to open its case study. " +
-          "or use the button underneath.") +
+          "Optional: pick a project to trace the skills it put to work, " +
+          "then open its case study with the button underneath.") +
         '<div class="rv rv-scale">' + buildMap() + '</div>' +
       '</section>' +
 
@@ -7000,7 +7020,7 @@ function bootPortfolio() {
       '<div class="cv-head rv">' +
         '<div class="cv-name">' + esc(PROFILE.name) + '</div>' +
         '<div class="cv-contact">' +
-          '<a href="mailto:' + PROFILE.email + '">' + esc(PROFILE.email) + '</a>' +
+          '<a href="mailto:' + PROFILE.email + '">' + emailHtml() + '</a>' +
           '<a href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' + esc(PROFILE.phone) + '</a>' +
           '<a href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">linkedin.com/in/avinashdevg</a>' +
         '</div>' +
@@ -7034,7 +7054,7 @@ function bootPortfolio() {
     return '<div class="contact-grid">' +
       '<a class="contact-cell" href="mailto:' + PROFILE.email + '">' +
         '<div class="ck">email: the fastest way to reach me</div>' +
-        '<div class="cv">' + esc(PROFILE.email) + '</div></a>' +
+        '<div class="cv">' + emailHtml() + '</div></a>' +
       '<a class="contact-cell" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' +
         '<div class="ck">phone</div><div class="cv">' + esc(PROFILE.phone) + '</div></a>' +
       '<a class="contact-cell" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' +
@@ -7239,7 +7259,7 @@ function bootPortfolio() {
   function reachLinks() {
     return '' +
       '<a class="reach" href="mailto:' + PROFILE.email + '">' + ICONS.mail +
-        '<span><span class="rlabel">email</span><br>' + esc(PROFILE.email) + '</span></a>' +
+        '<span><span class="rlabel">email</span><br>' + emailHtml() + '</span></a>' +
       '<a class="reach" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' + ICONS.phone +
         '<span><span class="rlabel">call</span><br>' + esc(PROFILE.phone) + '</span></a>' +
       '<a class="reach" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' + ICONS.linkedin +
@@ -7791,15 +7811,17 @@ function bootPortfolio() {
          fifty, and none of them can trigger a reflow the way the old
          letter-spacing rule did. */
       add(".sec-head", -30);
-      add(".readouts, .doors, .work-list, .beyond-grid", 18);
+      add(".readouts, .doors, .beyond-grid", 18);
       add(".story-block > div", -14);
       add(".xp-when", -20);
       // content blocks, each at its own rate so the page has layers
       add(".lede", -11);
       add(".ro", 13, true);
-      add(".live-card, .prd-item, .work-item", 15, true);
+      add(".live-card", 15, true);
       add(".xp-row", 9, true);
-      add(".rel a, .contact-cell", 12, true);
+      /* Joined grids (hairline cells on a rule-coloured background) move as
+         one piece: cells travelling at different rates split the borders. */
+      add(".rel, .contact-grid", 12);
       add(".plate, .field", 17);
       add(".hs-card", 0);        // the horizontal track owns its own motion
       add(".sec-head .idx", -38); // was a letter-spacing tween; now it travels
