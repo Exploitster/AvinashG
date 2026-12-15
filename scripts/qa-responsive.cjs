@@ -396,21 +396,21 @@ function audit(isTouch) {
     if (cv.print) fail(d.name, "resume", "unexpected PDF print button");
     if (cv.download !== RESUME_URL) fail(d.name, "resume", "download does not open supplied Drive URL");
 
-    // "What I've been up to" is the solo trip alone, readable in place.
+    // "What I've been up to" is the solo trip alone, as a stop-by-stop journey.
     const trip = await page.evaluate(async () => {
       location.hash = "#/";
       await new Promise((r) => setTimeout(r, 800));
       const t = document.querySelector('#view #tripStory');
       return {
         present: !!t,
-        parts: t ? t.querySelectorAll('.trip-star dt').length : 0,
-        lessons: t ? t.querySelectorAll('.trip-now li').length : 0,
+        stops: t ? t.querySelectorAll('.jr-stop').length : 0,
+        lessons: t ? t.querySelectorAll('.jr-end li').length : 0,
         others: document.querySelectorAll('#view article.rec').length,
         launchers: document.querySelectorAll('#view [data-gal]').length,
       };
     });
     if (!trip.present) fail(d.name, "trip", "solo-trip story missing from the homepage");
-    if (trip.parts !== 4) fail(d.name, "trip", `expected context/situation/action/outcome, got ${trip.parts} parts`);
+    if (trip.stops !== 6) fail(d.name, "trip", `expected 6 stops on the journey, got ${trip.stops}`);
     if (!trip.lessons) fail(d.name, "trip", "no 'how it shapes my work' lessons");
     if (trip.others) fail(d.name, "trip", `${trip.others} other recent cards still on the homepage`);
     if (trip.launchers) fail(d.name, "trip", "unexpected notes launcher");

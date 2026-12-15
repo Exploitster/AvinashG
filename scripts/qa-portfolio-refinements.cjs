@@ -89,20 +89,22 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('#mapNext').isVisible(), false);
         assert.equal(await page.locator('#selectedResults').evaluate(n => getComputedStyle(n).display), 'grid');
       }
-      // "What I've been up to" is the solo trip, told in full: a photo, the
-      // route leg by leg (trains, the truck, the bus; never a bike or a
-      // flight), the four-part story and what it changed at work.
+      // "What I've been up to" is the solo trip as a journey: stop cards with
+      // photos, the legs between them (trains, the truck, the bus; never a
+      // bike or a flight), and what each lesson changed at work.
       const trip = await page.locator('#tripStory').evaluate(t => ({
-        photo: !!t.querySelector('.photo-plate img'),
-        legs: [...t.querySelectorAll('.trip-leg')].map(n => n.textContent),
-        parts: [...t.querySelectorAll('.trip-star dt')].map(n => n.textContent),
-        lessons: t.querySelectorAll('.trip-now li').length,
+        stops: [...t.querySelectorAll('.jr-stop')].map(n => n.dataset.place),
+        photos: t.querySelectorAll('.jr-stop .jr-photo img').length,
+        legs: [...t.querySelectorAll('.jr-how, .jr-feature h4')].map(n => n.textContent),
+        lessons: t.querySelectorAll('.jr-end li').length,
+        atWork: t.querySelectorAll('.jr-lesson').length,
       }));
-      assert.ok(trip.photo, 'the trip leads with its photo');
+      assert.deepEqual(trip.stops, ['Mumbai', 'Udaipur', 'Jaipur', 'Delhi', 'Kasol', 'Mumbai'], 'the journey visits every stop in order');
+      assert.equal(trip.photos, trip.stops.length, 'every stop leads with its photo');
       assert.ok(trip.legs.some(l => /truck/i.test(l)) && trip.legs.some(l => /bus/i.test(l)), 'route shows the truck and the bus');
       assert.ok(!trip.legs.some(l => /bike|flight|fly/i.test(l)), 'route never mentions a bike or a flight');
-      assert.deepEqual(trip.parts, ['Context', 'Situation', 'Action', 'Outcome']);
-      assert.ok(trip.lessons >= 3, 'the trip says how it shapes the work now');
+      assert.equal(trip.lessons, 4, 'the journey ends with what it changed at work');
+      assert.equal(trip.atWork, 4, 'each lesson sits on the stop or leg it came from');
       assert.equal(await page.locator('#view article.rec').count(), 0, 'no other recent cards remain');
       // Case-study cards flip: the front shows only the numbers; a click turns
       // it to what I did and the case-study link, and Escape turns it back.

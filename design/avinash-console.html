@@ -1848,25 +1848,130 @@
     text-transform: uppercase;
     color: var(--signal);
   }
-  .trip { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; background: var(--panel); border: 1px solid var(--rule); padding: 24px; border-radius: var(--md-r-m); }
-  @media (max-width: 760px) { .trip { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px; } }
-  .trip-media .plate { aspect-ratio: 4 / 3; border: 0; }
-  .trip-route { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .trip-stop { font-family: var(--f-mono); font-size: .8rem; color: var(--paper); border: 1px solid var(--rule); padding: 4px 8px; }
-  .trip-stop.end { color: var(--signal); border-color: var(--signal-deep); }
-  .trip-leg { font-size: .78rem; color: var(--dim); }
-  .trip-leg::before { content: "→ "; color: var(--signal); }
-  .trip-trek { margin-top: 12px; font-size: .88rem; color: var(--dim); }
-  .trip-body h3 { margin-top: 10px; font-size: 1.3rem; font-weight: 600; }
+  /* The trip as a journey: the page scrolls down, the route moves sideways.
+     Stops are full cards with a photo; the legs between them are smaller
+     sub-parts on the dashed route line, and the two legs that changed how I
+     work (the truck, the trail) open into cards of their own. */
+  /* Full-bleed out of the centred column (the band's 50vw trick), so cards
+     slide in from the screen edge instead of being cut at the column. The
+     bleed sits on a wrapper: a pinned element hands its margins to the pin
+     spacer and would shrink back to the column. */
+  .jr-bleed { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+  .jr-viewport {
+    position: relative;
+    overflow: hidden;
+    /* pinned at the very top, so the cards centre below the top rail */
+    min-height: 100vh;
+    padding-top: var(--topbar-h);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .jr-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2.6vw, 36px);
+    padding: 64px clamp(20px, 6vw, 96px) 24px;
+    width: max-content;
+    will-change: transform;
+  }
+  /* the road itself, travelling with the track */
+  .jr-track::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: calc(50% + 20px);
+    border-top: 2px dashed rgba(var(--signal-rgb), .38);
+  }
+  .jr-panel { position: relative; flex: 0 0 auto; }
+
+  .jr-intro { width: min(84vw, 440px); }
   .trip-draft { margin-top: 10px; display: inline-block; font-family: var(--f-mono); font-size: .78rem; letter-spacing: .04em; color: var(--signal); border: 1px dashed var(--signal-deep); padding: 5px 10px; }
-  .trip-star { margin: 18px 0 0; display: grid; gap: 14px; }
-  .trip-star dt { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
-  .trip-star dd { margin: 4px 0 0; color: var(--dim); font-size: .95rem; line-height: 1.6; }
-  .trip-now-h { margin-top: 24px; font-size: 1rem; font-weight: 600; }
-  .trip-now { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  .trip-now li { color: var(--dim); font-size: .95rem; line-height: 1.6; padding-left: 16px; border-left: 2px solid var(--signal-deep); }
-  .trip-now strong { color: var(--paper); font-weight: 600; }
-  @media (max-width: 860px) { .trip { grid-template-columns: 1fr; padding: 18px; } }
+  .jr-intro h3 { margin: 10px 0 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; font-weight: 700; }
+  .jr-intro p { margin: 12px 0 0; color: var(--dim); line-height: 1.6; }
+  .jr-facts { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .jr-facts li { display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--paper); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px 6px 8px; }
+  .jr-facts svg { width: 18px; height: 18px; color: var(--signal); flex: none; }
+  .jr-cue { margin-top: 20px; font-family: var(--f-mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+  .jr-cue span { display: inline-block; animation: jrNudge 1.6s ease-in-out infinite; }
+  @keyframes jrNudge { 50% { transform: translateX(6px); } }
+
+  .jr-stop {
+    width: min(86vw, 900px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--md-r-m);
+    overflow: hidden;
+  }
+  .jr-photo { position: relative; overflow: hidden; min-height: clamp(280px, 50vh, 470px); background: var(--ground-2); }
+  /* wider than its frame, so the parallax has room to drift */
+  .jr-photo img { position: absolute; top: 0; left: -8%; width: 116%; height: 100%; object-fit: cover; will-change: transform; }
+  .jr-text { padding: clamp(20px, 2.4vw, 32px); display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .jr-k { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .12em; text-transform: uppercase; color: var(--signal); }
+  .jr-place { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.7rem); line-height: 1.05; font-weight: 700; }
+  .jr-sub { display: block; margin-top: 4px; font-size: .95rem; font-weight: 500; color: var(--dim); }
+  .jr-note { margin: 0; color: var(--dim); line-height: 1.6; }
+  .jr-lesson { margin: 4px 0 0; padding: 12px 14px; border-left: 2px solid var(--signal); background: rgba(var(--signal-rgb), .06); border-radius: 0 var(--md-r-xs, 8px) var(--md-r-xs, 8px) 0; }
+  .jr-lesson strong { display: block; color: var(--paper); font-weight: 600; }
+  .jr-lesson span { display: block; margin-top: 4px; color: var(--dim); font-size: .92rem; line-height: 1.55; }
+  .jr-lesson span b { font-family: var(--f-mono); font-weight: 500; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); margin-right: 6px; }
+
+  /* a leg: an icon on the road, with how and where */
+  .jr-leg { width: clamp(132px, 15vw, 176px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 40px; }
+  .jr-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--ground); border: 1.5px solid var(--signal-deep); color: var(--signal); }
+  .jr-icon svg { width: 26px; height: 26px; }
+  .jr-how { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--paper); }
+  .jr-ft { font-size: .82rem; color: var(--dim); }
+
+  /* a leg that opens into its own card: smaller than a stop, dashed like
+     the road, and labelled as a part of the stretch it belongs to */
+  .jr-feature { width: min(80vw, 420px); padding: 18px; border: 1.5px dashed var(--signal-deep); border-radius: var(--md-r-m); background: var(--ground); display: flex; flex-direction: column; gap: 10px; }
+  .jr-feature .jr-icon { width: 64px; height: 64px; background: rgba(var(--signal-rgb), .1); }
+  .jr-feature .jr-icon svg { width: 32px; height: 32px; }
+  .jr-feature h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+  .jr-feature .jr-photo { min-height: 0; aspect-ratio: 16 / 9; border-radius: var(--md-r-xs, 8px); }
+
+  /* passing through: a waypoint, not a stop */
+  .jr-way { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 40px; }
+  .jr-way i { width: 14px; height: 14px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 6px rgba(var(--signal-rgb), .18); }
+  .jr-way span { font-weight: 600; }
+
+  .jr-end { width: min(88vw, 760px); }
+  .jr-end h4 { margin: 8px 0 14px; font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-weight: 700; }
+  .jr-end ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jr-end li { padding: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--md-r-xs, 8px); }
+  .jr-end li strong { display: block; font-weight: 600; }
+  .jr-end li em { display: block; margin-top: 2px; font-style: normal; font-family: var(--f-mono); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--signal); }
+  .jr-end li span { display: block; margin-top: 6px; color: var(--dim); font-size: .9rem; line-height: 1.5; }
+
+  /* where you are on the route: fixed in the pinned frame while the road moves */
+  .jr-hud { position: absolute; top: calc(var(--topbar-h) + 14px); left: clamp(20px, 6vw, 96px); right: clamp(20px, 6vw, 96px); z-index: 2; display: flex; align-items: center; gap: 14px; pointer-events: none; }
+  .jr-bar { position: relative; flex: 1; height: 2px; background: var(--rule); }
+  .jr-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--signal); }
+  .jr-now { font-family: var(--f-mono); font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); min-width: 9ch; text-align: right; }
+
+  @media (max-width: 760px) {
+    .jr-stop { grid-template-columns: minmax(0, 1fr); width: 84vw; }
+    .jr-photo { min-height: 0; aspect-ratio: 16 / 10; }
+    .jr-text { padding: 16px 16px 18px; gap: 10px; }
+    .jr-note, .jr-lesson span { font-size: .9rem; line-height: 1.5; }
+    .jr-lesson { padding: 10px 12px; }
+    .jr-feature { padding: 14px; gap: 8px; }
+    .jr-end ol { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .jr-end li { padding: 10px 12px; }
+    .jr-end li span { font-size: .86rem; }
+    .jr-track { padding-top: 56px; }
+  }
+
+  /* Without the scroll engine, or under reduced motion, the road is an
+     ordinary swipeable row that snaps from card to card. */
+  .jr-viewport.no-pin { overflow-x: auto; scroll-snap-type: x mandatory; }
+  .jr-viewport.no-pin .jr-panel { scroll-snap-align: center; }
+  .jr-viewport.no-pin .jr-hud { display: none; }
+  @media (prefers-reduced-motion: reduce) { .jr-cue span { animation: none; } }
 
   /* ---------- wayfinding: three doors ---------- */
   .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
@@ -4293,30 +4398,46 @@ function bootPortfolio() {
      ========================================================= */
 
 
-  /* "What I've been up to": one trip, told properly. The account below is a
-     DRAFT written from what the rest of the site and the story film say;
+  /* "What I've been up to": one trip, told as the route it took. The account
+     is a DRAFT written from what the rest of the site and the story film say;
      the owner is correcting it, and the page labels it as a draft until then.
-     Legs are how each stretch was actually travelled. */
+     Every leg is how that stretch was actually travelled. Lessons sit on the
+     stop or leg where the account says they came from. */
   var RECENT = [
     {
       id: "kasol",
       kind: "Travel",
       title: "Solo: Mumbai to Kasol, the long way round",
-      stops: ["Mumbai", "Udaipur", "Jaipur", "Gurugram", "Delhi", "Kasol", "Mumbai"],
-      legs: ["Train", "Hitchhiked, in a truck", "Train", "Train", "Overnight bus", "Home"],
-      trek: "Then four days on foot, to 14,000 ft, carrying 20–25 kg",
       draft: true,
-      story: [
-        { k: "Context", p: "I wanted to see how I travel when nobody else is deciding. No group, no fixed itinerary, no bike, no flights: Mumbai to Kasol, alone, the long way round." },
-        { k: "Situation", p: "Seven stops and every ordinary way of moving: a train to Udaipur, a truck I hitchhiked in to Jaipur, trains on through Gurugram and Delhi, and an overnight bus up into the Parvati valley. Then four days on foot to 14,000 feet with 20–25 kg on my back." },
-        { k: "Action", p: "I planned the shape of the trip and decided each leg on the spot, with what I knew that day. When a plan stopped making sense, I changed it. On the trail the plan got smaller: the next stretch, then the one after that." },
-        { k: "Outcome", p: "I made it up, and back home, with a much clearer sense of how I decide when the only person to defer to is me." }
+      intro: "I wanted to see how I travel when nobody else is deciding.",
+      facts: [
+        ["pin", "7 stops"],
+        ["train", "3 trains, a truck, a bus"],
+        ["foot", "4 days on foot"],
+        ["mountain", "14,000 ft"],
+        ["weight", "20–25 kg carried"]
+      ],
+      journey: [
+        { stop: "Mumbai", photo: "mumbai", k: "Start", note: "No group, no fixed itinerary, no bike, no flights: Mumbai to Kasol, alone, the long way round." },
+        { leg: "train", how: "Train", ft: "Mumbai → Udaipur" },
+        { stop: "Udaipur", photo: "udaipur", note: "I planned the shape of the trip and decided each leg on the spot, with what I knew that day. When a plan stopped making sense, I changed it.", lesson: 0 },
+        { leg: "truck", how: "Hitchhiked, in a truck", ft: "Udaipur → Jaipur", feature: true, note: "No ticket for this leg. I flagged down a truck and rode it to Jaipur.", lesson: 1 },
+        { stop: "Jaipur", photo: "jaipur", note: "In by truck, out by train." },
+        { leg: "train", how: "Train", ft: "Jaipur → Gurugram" },
+        { way: "Gurugram" },
+        { leg: "train", how: "Train", ft: "Gurugram → Delhi" },
+        { stop: "Delhi", photo: "delhi", note: "The last city and the last train. From here the route turns north, into the hills." },
+        { leg: "bus", how: "Overnight bus", ft: "Delhi → Kasol" },
+        { stop: "Kasol", sub: "Parvati valley, Himachal Pradesh", photo: "kasol", note: "The end of the road, and the start of the walk." },
+        { leg: "foot", how: "Four days on foot", ft: "To 14,000 ft, with 20–25 kg", feature: true, photo: "himalaya", note: "On the trail the plan got smaller: the next stretch, then the one after that.", lesson: 2 },
+        { leg: "home", how: "Home", ft: "Kasol → Mumbai" },
+        { stop: "Mumbai", photo: "mumbai", k: "Back home", note: "I made it up, and back home, with a much clearer sense of how I decide when the only person to defer to is me.", lesson: 3 }
       ],
       now: [
-        { k: "Plan the shape, decide the step.", p: "A roadmap sets the direction; the next call gets made with the freshest information, not last month's." },
-        { k: "Ask plainly.", p: "Flagging down a truck works because you ask clearly and early. So does asking a user, an engineer or a customer." },
-        { k: "Carry what earns its place.", p: "Twenty-odd kilos teaches you to cut. I scope features the same way." },
-        { k: "Be wrong early, then better.", p: "Going alone means being wrong alone until the decisions improve. I would rather find that out in week one than at launch." }
+        { k: "Plan the shape, decide the step.", from: "Udaipur", p: "A roadmap sets the direction; the next call gets made with the freshest information, not last month's." },
+        { k: "Ask plainly.", from: "The truck", p: "Flagging down a truck works because you ask clearly and early. So does asking a user, an engineer or a customer." },
+        { k: "Carry what earns its place.", from: "The trail", p: "Twenty-odd kilos teaches you to cut. I scope features the same way." },
+        { k: "Be wrong early, then better.", from: "The whole trip", p: "Going alone means being wrong alone until the decisions improve. I would rather find that out in week one than at launch." }
       ]
     }
   ];
@@ -5949,6 +6070,13 @@ function bootPortfolio() {
       code: '<path d="M8 5l-6 7 6 7m8-14l6 7-6 7m-3-16l-2 18"/>',
       ai: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 1v4m6-4v4M9 19v4m6-4v4M1 9h4m-4 6h4m14-6h4m-4 6h4M9 10h1m4 0h1m-6 5h6"/>',
       map: '<path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zm7-3v17m6-14v17"/>',
+      train: '<rect x="5" y="2" width="14" height="15" rx="3"/><path d="M5 10h14M9 13.5h.01M15 13.5h.01M8 17l-3 5m11-5l3 5M6.5 20h11"/>',
+      truck: '<path d="M1 5h13v11H1zM14 9h4l3 4v3h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/>',
+      bus: '<rect x="4" y="2" width="16" height="16" rx="3"/><path d="M4 11h16M4 6h16M8 14.5h.01M16 14.5h.01M6 18v3h3v-3m6 0v3h3v-3"/>',
+      foot: '<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 11-4 0zM20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 104 0zM16 17h4M4 13h4"/>',
+      home: '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/>',
+      pin: '<path d="M12 22s7-7.5 7-13a7 7 0 10-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',
+      weight: '<path d="M6 8h12l2 13H4zM9 8a3 3 0 116 0"/>',
       store: '<path d="M3 10v12h18V10M2 10l3-8h14l3 8M2 10h20M9 22v-8h6v8"/>',
       workflow: '<rect x="8" y="2" width="8" height="5" rx="1"/><rect x="1" y="17" width="8" height="5" rx="1"/><rect x="15" y="17" width="8" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/>'
     };
@@ -5976,6 +6104,21 @@ function bootPortfolio() {
       alt: "A trail on the Hampta Pass trek in the Himalayas, Himachal Pradesh",
       license: "CC0"
     },
+    mumbai: {
+      file: "mumbai-taj-colaba",
+      alt: "The Taj Mahal Palace hotel lit up at dusk, seen from the water at Colaba, Mumbai",
+      license: "CC0"
+    },
+    jaipur: {
+      file: "jaipur-hawa-mahal",
+      alt: "The pink sandstone face of the Hawa Mahal, Jaipur",
+      license: "Public domain"
+    },
+    delhi: {
+      file: "delhi-india-gate",
+      alt: "India Gate, New Delhi, with visitors on the avenue in front of it",
+      license: "CC0"
+    },
     udaipur: {
       file: "udaipur-lake-pichola",
       alt: "Sunset over Lake Pichola and the hills around Udaipur",
@@ -5995,6 +6138,55 @@ function bootPortfolio() {
       'alt="' + esc(ph.alt) + '" width="640" height="360" loading="lazy" decoding="async">' +
       (caption ? '<figcaption>' + esc(caption) + '</figcaption>' : "") +
       '</figure>';
+  }
+
+  /* The trip, as the route it took: an intro, then each stop and each leg in
+     order on one horizontal road, ending with what it changed at work. */
+  function tripJourney(trip) {
+    var stops = trip.journey.filter(function (j) { return j.stop; }).length, n = 0;
+    function lesson(i) {
+      var l = trip.now[i];
+      return '<p class="jr-lesson"><strong>' + esc(l.k) + '</strong><span><b>At work</b>' + esc(l.p) + '</span></p>';
+    }
+    function photo(key) {
+      var ph = PHOTOS[key], base = "images/places/" + ph.file;
+      return '<div class="jr-photo"><img src="' + base + '-640.webp" srcset="' + base + '-640.webp 640w, ' + base + '.webp 1280w" ' +
+        'sizes="(min-width: 900px) 520px, 84vw" alt="' + esc(ph.alt) + '" width="640" height="360" loading="lazy" decoding="async"></div>';
+    }
+    var panels = trip.journey.map(function (j) {
+      if (j.stop) {
+        n++;
+        return '<article class="jr-panel jr-stop" data-place="' + esc(j.stop) + '">' + photo(j.photo) +
+          '<div class="jr-text"><span class="jr-k">Stop ' + n + ' of ' + stops + (j.k ? ' · ' + esc(j.k) : '') + '</span>' +
+          '<h4 class="jr-place">' + esc(j.stop) + (j.sub ? '<span class="jr-sub">' + esc(j.sub) + '</span>' : '') + '</h4>' +
+          '<p class="jr-note">' + esc(j.note) + '</p>' + (j.lesson != null ? lesson(j.lesson) : '') + '</div></article>';
+      }
+      if (j.way) {
+        return '<div class="jr-panel jr-way" data-place="' + esc(j.way) + '"><i></i><span>' + esc(j.way) + '</span><span class="jr-ft">Passing through</span></div>';
+      }
+      var icon = '<span class="jr-icon">' + depictionIcon(j.leg) + '</span>';
+      if (j.feature) {
+        return '<article class="jr-panel jr-feature" data-place="' + esc(j.how) + '">' +
+          '<span class="jr-k">Part of the road · ' + esc(j.ft) + '</span>' + icon +
+          '<h4>' + esc(j.how) + '</h4>' + (j.photo ? photo(j.photo) : '') +
+          '<p class="jr-note">' + esc(j.note) + '</p>' + lesson(j.lesson) + '</article>';
+      }
+      return '<div class="jr-panel jr-leg">' + icon + '<span class="jr-how">' + esc(j.how) + '</span><span class="jr-ft">' + esc(j.ft) + '</span></div>';
+    }).join("");
+    var facts = trip.facts.map(function (f) { return '<li>' + depictionIcon(f[0]) + esc(f[1]) + '</li>'; }).join("");
+    var end = '<div class="jr-panel jr-end"><span class="jr-k">What it changed</span><h4>How it shapes the way I work now</h4><ol>' +
+      trip.now.map(function (l) {
+        return '<li><strong>' + esc(l.k) + '</strong><em>From: ' + esc(l.from) + '</em><span>' + esc(l.p) + '</span></li>';
+      }).join("") + '</ol></div>';
+    return '<div class="jr-bleed"><div class="jr-viewport" id="tripStory" role="region" aria-label="' + esc(trip.title) + ', stop by stop">' +
+      '<div class="jr-hud" aria-hidden="true"><div class="jr-bar"><i class="jr-fill"></i></div><span class="jr-now">Mumbai</span></div>' +
+      '<div class="jr-track">' +
+        '<div class="jr-panel jr-intro"><span class="rec-kind">' + esc(trip.kind) + '</span><h3>' + esc(trip.title) + '</h3>' +
+          (trip.draft ? '<p class="trip-draft">Draft: I am still putting this in my own words.</p>' : '') +
+          '<p>' + esc(trip.intro) + '</p><ul class="jr-facts">' + facts + '</ul>' +
+          '<div class="jr-cue">Keep scrolling <span>→</span></div></div>' +
+        panels + end +
+      '</div></div></div>';
   }
 
   function bentoCells() {
@@ -6229,27 +6421,7 @@ function bootPortfolio() {
   function viewHome() {
     var results = resultCards();
 
-    var trip = RECENT[0];
-    var route = '<ol class="trip-route" aria-label="The route, leg by leg">' + trip.stops.map(function (st, k) {
-      return '<li class="trip-stop' + (k === 0 || k === trip.stops.length - 1 ? " end" : "") + '">' + esc(st) + '</li>' +
-        (k < trip.legs.length ? '<li class="trip-leg">' + esc(trip.legs[k]) + '</li>' : "");
-    }).join("") + '</ol>';
-    var recent = '<article class="trip rv" id="tripStory">' +
-      '<div class="trip-media">' + photoPlate('kasol') + route +
-        '<p class="trip-trek">' + esc(trip.trek) + '</p></div>' +
-      '<div class="trip-body">' +
-        '<span class="rec-kind">' + esc(trip.kind) + '</span>' +
-        '<h3>' + esc(trip.title) + '</h3>' +
-        (trip.draft ? '<p class="trip-draft">Draft: I am still putting this in my own words.</p>' : '') +
-        '<dl class="trip-star">' + trip.story.map(function (x) {
-          return '<div><dt>' + esc(x.k) + '</dt><dd>' + esc(x.p) + '</dd></div>';
-        }).join("") + '</dl>' +
-        '<h4 class="trip-now-h">How it shapes the way I work now</h4>' +
-        '<ul class="trip-now">' + trip.now.map(function (x) {
-          return '<li><strong>' + esc(x.k) + '</strong> ' + esc(x.p) + '</li>';
-        }).join("") + '</ul>' +
-      '</div>' +
-    '</article>';
+    var recent = tripJourney(RECENT[0]);
 
     var caps = Object.keys(CAPS).map(function (k, i) {
       return '<div class="cap rv" style="--i:' + i + '"><h3>' + esc(CAPS[k].label) + '</h3>' +
@@ -6325,7 +6497,7 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Lately", "What I’ve been up to",
-          "One trip, told properly: what it was, what I did, and what it changed in how I work.") +
+          "One trip, stop by stop: how each stretch went, and what it changed in how I work.") +
         recent +
       '</section>' +
 
@@ -8381,13 +8553,16 @@ function bootPortfolio() {
      invalidateOnRefresh re-measures on resize; the track width depends on
      clamp()-sized cards, so a baked-in distance goes wrong the moment the
      window changes. */
-  var hsST = null;
+  var pins = {};
 
-  function setupHScroll() {
-    if (hsST) { hsST.kill(); hsST = null; }
-    var vp = el("hsWork");
+  /* Pins a viewport and scrubs its track sideways as the page scrolls down.
+     onFrame runs on every tween update (including scrub smoothing), so
+     anything tied to the track's position moves in step with it. */
+  function pinTrack(id, trackSel, onFrame, pace) {
+    if (pins[id]) { pins[id].kill(); pins[id] = null; }
+    var vp = el(id);
     if (!vp) return;
-    var track = vp.querySelector(".hs-track");
+    var track = vp.querySelector(trackSel);
     if (!track) return;
 
     // No GSAP, or reduced motion: leave it as a plain swipeable row. Every
@@ -8402,20 +8577,45 @@ function bootPortfolio() {
     // the visitor in place for no reason.
     if (distance() <= 0) return;
 
-    hsST = window.gsap.to(track, {
+    var tween = window.gsap.to(track, {
       x: function () { return -distance(); },
       ease: "none",
+      onUpdate: onFrame ? function () { onFrame(vp, track, this.progress()); } : null,
       scrollTrigger: {
-        id: "hs",
+        id: id,
         trigger: vp,
         start: "top top",
-        end: function () { return "+=" + distance(); },
+        // pace > 1 asks for more scrolling per pixel of sideways travel
+        end: function () { return "+=" + Math.round(distance() * (pace || 1)); },
         pin: true,
         anticipatePin: 1,
         scrub: 0.7,
         invalidateOnRefresh: true
       }
-    }).scrollTrigger;
+    });
+    pins[id] = tween.scrollTrigger;
+    if (onFrame) onFrame(vp, track, 0);
+  }
+
+  /* The trip's depth: each photo drifts against its card as the card crosses
+     the screen, the progress bar fills, and the label names the place
+     nearest the middle. Reads layout once per frame, writes only transforms. */
+  function tripFrame(vp, track, progress) {
+    var mid = vp.clientWidth / 2, x = window.gsap.getProperty(track, "x"), best = 1e9, here = null;
+    Array.prototype.forEach.call(track.children, function (panel) {
+      var c = panel.offsetLeft + panel.offsetWidth / 2 + x - mid;
+      if (panel.hasAttribute("data-place") && Math.abs(c) < best) { best = Math.abs(c); here = panel.getAttribute("data-place"); }
+      var img = panel.querySelector(".jr-photo img");
+      if (img) img.style.transform = "translate3d(" + (Math.max(-1, Math.min(1, c / vp.clientWidth)) * -7).toFixed(2) + "%,0,0)";
+    });
+    vp.querySelector(".jr-fill").style.transform = "scaleX(" + progress.toFixed(4) + ")";
+    var now = vp.querySelector(".jr-now");
+    if (here && now.textContent !== here) now.textContent = here;
+  }
+
+  function setupHScroll() {
+    pinTrack("hsWork", ".hs-track");
+    pinTrack("tripStory", ".jr-track", tripFrame, 1.3);
   }
 
   /* Keep the complete heading in layout; reveal real letters using opacity
