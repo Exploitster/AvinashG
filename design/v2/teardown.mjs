@@ -18,7 +18,7 @@ export function teardown(renderer, scene, extras = []) {
       free(m);
     }
   });
-  if (scene.environment) free(scene.environment);
+  free(scene.environment);
   if (scene.background && scene.background.isTexture) free(scene.background);
   extras.forEach(free);
   renderer.dispose();

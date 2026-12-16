@@ -171,6 +171,7 @@ These are settled with the owner; see the lfg brief.
   - Pause the ride's frames while the tab is hidden.
   - Nothing else.
 - **Test expectation:** none beyond U6. Screenshots confirm nothing regressed.
+- **Outcome: no code change, on purpose.** Both mounts already lower the cap on phones: at 760px wide and under, the keyboard uses 1.5 instead of 1.75 and the ride uses 1.25 instead of 1.5. Lowering it again under 600px would soften the keys on exactly the screens where the owner asked for a sharp keyboard. The ride's frames are driven by `requestAnimationFrame`, which browsers already stop in hidden tabs, so a separate pause adds nothing.
 
 ---
 

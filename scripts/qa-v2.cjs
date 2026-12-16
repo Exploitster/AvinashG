@@ -196,8 +196,18 @@ const waitStep = (page, id) => page.waitForFunction(k => { const b = document.qu
       await page.locator('.kb-step[data-kb="yapita"]').tap();
       await waitStep(page, "yapita");
       await settleOn(page, 0.2, "chat360");
-      const p = await keyPoint(page, await onStep(page));
+      // tap a key other than the current step's, so a dead touch path fails here
+      const here = await onStep(page);
+      let target = null, p = null;
+      for (const { id } of ROLES) {
+        if (id === here) continue;
+        const q = await keyPoint(page, id);
+        const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return !!el && el.id === "kbCanvas"; }, [q.x, q.y]);
+        if (hit) { target = id; p = q; break; }
+      }
+      assert.ok(target, "a key other than the current step's is tappable on the phone");
       await page.touchscreen.tap(p.x, p.y);
+      await waitStep(page, target);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll");
       assert.deepEqual(errors, []);
       console.log("PASS on a phone, steps and keys answer taps");

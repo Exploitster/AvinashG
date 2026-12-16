@@ -88,10 +88,9 @@ function vendorize(body) {
 }
 
 /* v2 only: the 3D laptop scene is an ES module bundled with three.js, and
-   the hand is the MIT-licensed WebXR generic hand (Amazon, 2019), whose
-   licence travels with the models. Returns the bundle's content hash, which
-   the page puts in the bundle's URL: /vendor/ is cached for a year, so a
-   hand-written version would serve a stale scene after any change. */
+   the hand is the MIT-licensed WebXR generic hand (Amazon, 2019). The
+   bundle's URL carries its content hash because /vendor/ is cached for a
+   year: a hand-written version would serve a stale scene after a change. */
 async function buildV2Assets() {
   const { build: esbuild } = await import("esbuild");
   await esbuild({

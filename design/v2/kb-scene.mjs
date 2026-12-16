@@ -275,6 +275,10 @@ export async function mount(opts) {
   let pressT = -1;
   let width = 1, height = 1;
   let needsFrame = true, running = false, visible = true, disposed = false;
+  // after anything moves, the left hand breathes for a few seconds, then the
+  // scene stops drawing until the next scroll, hover or press
+  const IDLE_MS = 4000;
+  let lastMove = 0;
   const raycaster = new Raycaster(); const pointer = new Vector2();
 
   function setScreen(s) {
@@ -358,8 +362,6 @@ export async function mount(opts) {
     right.root.position.copy(handPos);
     right.root.position.y += Math.min(1, dist / 0.05) * 0.03 - dip * 0.0062;
     pose(right, blendPose(ON_MOUSE, pointing(dip), point));
-    // the left hand breathes a little for a few seconds after anything moves,
-    // then the scene rests until the next scroll, hover or press
     if (moving) lastMove = now;
     left.root.position.y = restLeft.y + Math.sin(now / 1400) * 0.0008;
 
@@ -378,8 +380,7 @@ export async function mount(opts) {
     needsFrame = false;
     if (visible && (moving || now - lastMove < IDLE_MS)) schedule(moving);
   }
-  const IDLE_MS = 4000;
-  let idleTimer = 0, lastMove = 0;
+  let idleTimer = 0;
   function schedule(fast) {
     if (running || disposed || !visible) return;
     if (fast || needsFrame) { running = true; requestAnimationFrame(frame); return; }

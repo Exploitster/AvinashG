@@ -6810,7 +6810,7 @@ function bootPortfolio() {
       kbLoad = new Promise(function (res, rej) {
         if (window.V2Scene) return res();
         var s = document.createElement("script");
-        s.src = "vendor/v2-scene.js?v=V2_SCENE_HASH"; s.async = true; // the build puts the bundle's hash here
+        s.src = "vendor/v2-scene.js?v=V2_SCENE_HASH"; s.async = true;
         s.onload = function () { res(); }; s.onerror = function (e) { kbLoad = null; rej(e); };
         document.head.appendChild(s);
       });
