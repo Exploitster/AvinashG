@@ -8,6 +8,7 @@
  * 980px fallback width on phones.
  */
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,7 +16,7 @@ import { minify } from "terser";
 import CleanCSS from "clean-css";
 import { createRequire } from "node:module";
 
-const { resumeUrl } = createRequire(import.meta.url)("./lib/site.cjs");
+const { resumeUrl, storyFilm } = createRequire(import.meta.url)("./lib/site.cjs");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
@@ -87,7 +88,10 @@ function vendorize(body) {
 }
 
 /* v2 only: the 3D laptop scene is an ES module bundled with three.js, and
-   the hand is the MIT-licensed WebXR generic hand (Amazon, 2019). */
+   the hand is the MIT-licensed WebXR generic hand (Amazon, 2019), whose
+   licence travels with the models. Returns the bundle's content hash, which
+   the page puts in the bundle's URL: /vendor/ is cached for a year, so a
+   hand-written version would serve a stale scene after any change. */
 async function buildV2Assets() {
   const { build: esbuild } = await import("esbuild");
   await esbuild({
@@ -98,6 +102,16 @@ async function buildV2Assets() {
   const hands = resolve(root, "node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
   mkdirSync(resolve(root, "docs/images/v2"), { recursive: true });
   for (const side of ["left", "right"]) copyFileSync(resolve(hands, side + ".glb"), resolve(root, "docs/images/v2/hand-" + side + ".glb"));
+  copyFileSync(resolve(hands, "../../../LICENSE.md"), resolve(root, "docs/images/v2/HAND-LICENSE.md"));
+  return createHash("sha256").update(readFileSync(resolve(vendorDir, "v2-scene.js"))).digest("hex").slice(0, 10);
+}
+
+/* v2 is a copy of the main source, so facts written once in the main source
+   must match there: a stale résumé link or film would ship silently. */
+function checkV2Facts(v2) {
+  const main = readFileSync(SRC, "utf8");
+  if (resumeUrl(v2) !== RESUME_URL) throw new Error("design/v2/avinash-laptop.html: RESUME_URL differs from the main source");
+  if (JSON.stringify(storyFilm(v2)) !== JSON.stringify(storyFilm(main))) throw new Error("design/v2/avinash-laptop.html: STORY_FILM differs from the main source");
 }
 
 for (const obsolete of ["vendor/kb-scene.js", "vendor/SplitText.min.js", "vendor/ScrambleTextPlugin.min.js", "images/avinash-portrait-glitch.gif"]) {
@@ -113,8 +127,9 @@ const SITE_URL = new URL(
   process.env.SITE_URL || "https://avinashg.tech/"
 ).href;
 
-async function build(src, out, extraHead) {
-const body = vendorize(readFileSync(src, "utf8"));
+async function build(src, out, extraHead, edit) {
+let body = vendorize(readFileSync(src, "utf8"));
+if (edit) body = edit(body);
 let page = `<!doctype html>
 <html lang="en">
 <head>
@@ -184,7 +199,11 @@ console.log(`built ${out} (${(page.length / 1024).toFixed(1)} KB)`);
 
 await build(SRC, OUT);
 if (existsSync(V2_SRC)) {
-  await buildV2Assets();
+  checkV2Facts(readFileSync(V2_SRC, "utf8"));
+  const sceneHash = await buildV2Assets();
   // an experiment: kept out of search results, pointed at the live site
-  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`);
+  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`, (body) => {
+    if (!body.includes("V2_SCENE_HASH")) throw new Error("design/v2/avinash-laptop.html no longer loads the scene bundle with ?v=V2_SCENE_HASH");
+    return body.split("V2_SCENE_HASH").join(sceneHash);
+  });
 }

@@ -1576,6 +1576,7 @@
   .reach .rlabel { font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
   .reach:hover .rlabel { color: var(--signal); }
 
+  .foot-credit { margin: 14px 0 0; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
   .foot-bottom {
     display: flex;
     justify-content: space-between;
@@ -3357,7 +3358,7 @@
   .kb-card.on { opacity: 1; transform: none; pointer-events: auto; }
   .kb-card-k { margin: 0 0 10px; font-family: var(--f-mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
   .kb-card-h { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
-  .kb-card-logo { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; background: #f1f2f0; display: grid; place-items: center; overflow: hidden; }
+  .kb-card-logo { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; background: #f1f2f0; color: #1f2a24; display: grid; place-items: center; overflow: hidden; }
   .kb-card-logo.is-dark { background: #000; }
   .kb-card-logo img { max-width: 84%; max-height: 84%; object-fit: contain; }
   .kb-card-logo b { font-size: .9rem; color: #1f2a24; letter-spacing: -.02em; }
@@ -6660,11 +6661,21 @@ function bootPortfolio() {
     '</div><div id="kbAfter" tabindex="-1"></div>';
   }
 
-  var kbApi = null, kbST = null, kbLoad = null, kbStep = -2, kbHover = null, kbJump = null, kbKeysBound = false;
+  var kbApi = null, kbST = null, kbLoad = null, kbStep = -2, kbHover = null, kbJump = null, kbKeysBound = false, kbResizeBound = false;
   var KB_ZOOM = 1.1, KB_TAIL = 0.45;
   function kbSeg() { return window.innerWidth <= 760 ? 0.7 : 0.8; }
+  // asked once: every probe is a WebGL context of its own, and browsers drop
+  // the oldest live one past their limit, which may be a scene on screen
+  var kbGL = null;
   function kbCanWebGL() {
-    try { var c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
+    if (kbGL === null) {
+      try {
+        var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+        kbGL = !!gl;
+        var lose = gl && gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      } catch (e) { kbGL = false; }
+    }
+    return kbGL;
   }
   function kbStatic(sec) {
     sec.classList.add("is-static");
@@ -6747,7 +6758,9 @@ function bootPortfolio() {
       if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
       var t = e.target, tag = t && t.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
-      if (document.querySelector('[aria-modal="true"]:not([hidden])') && !el("chatScrim").hidden) return;
+      // a dialog (the story player, the chat) owns the keyboard while it is open
+      var dialogs = document.querySelectorAll('[aria-modal="true"]');
+      for (var d = 0; d < dialogs.length; d++) if (dialogs[d].getClientRects().length) return;
       var code = e.code;
       if (code === "Space" || (code === "Enter" && tag && tag !== "BODY")) return; // keep scrolling and buttons working
       if (/^Digit[1-4]$/.test(code)) code = "Numpad" + code.slice(5);
@@ -6766,6 +6779,13 @@ function bootPortfolio() {
     if (!sec) return;
     Array.prototype.forEach.call(sec.querySelectorAll("[data-kb]"), function (b) {
       b.addEventListener("click", function () { kbDo(b.getAttribute("data-kb")); });
+    });
+    // the hash router would read #kbAfter as a page, so skip by hand
+    el("kbSkip").addEventListener("click", function (e) {
+      e.preventDefault();
+      var after = el("kbAfter");
+      window.scrollTo({ top: kbST ? kbST.end + 1 : after.getBoundingClientRect().top + window.scrollY, behavior: "auto" });
+      after.focus({ preventScroll: true });
     });
     sec.addEventListener("click", function (e) {
       var go = e.target.closest && e.target.closest("[data-kb-go]");
@@ -6790,7 +6810,7 @@ function bootPortfolio() {
       kbLoad = new Promise(function (res, rej) {
         if (window.V2Scene) return res();
         var s = document.createElement("script");
-        s.src = "vendor/v2-scene.js?v=2"; s.async = true;
+        s.src = "vendor/v2-scene.js?v=V2_SCENE_HASH"; s.async = true; // the build puts the bundle's hash here
         s.onload = function () { res(); }; s.onerror = function (e) { kbLoad = null; rej(e); };
         document.head.appendChild(s);
       });
@@ -6820,7 +6840,7 @@ function bootPortfolio() {
         window.__kb = api; // for the QA scripts
         sec.classList.add("is-ready");
         var s = kbStep; kbStep = -2; kbUpdate(kbST ? kbST.progress : 0); if (kbStep === -2) kbSetStep(s);
-        window.addEventListener("resize", function () { if (kbApi === api) api.resize(); });
+        if (!kbResizeBound) { kbResizeBound = true; window.addEventListener("resize", function () { if (kbApi) kbApi.resize(); }); }
       });
     }).catch(function () { kbStatic(sec); if (kbST) { kbST.kill(); kbST = null; } });
   }
@@ -8363,6 +8383,7 @@ function bootPortfolio() {
         '<nav class="foot-nav" aria-label="Footer">' + nav + '</nav>' +
         '<span>© ' + new Date().getFullYear() + ' Avinashdev Garudapalli</span>' +
       '</div>' +
+      '<p class="foot-credit">3D hands: the WebXR generic hand model, © 2019 Amazon, used under the MIT licence.</p>' +
     '</div>';
     rideShow((window.location.hash || "#/") === "#/");
   }

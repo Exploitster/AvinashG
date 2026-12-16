@@ -17,6 +17,7 @@ import {
   PMREMGenerator, Vector3, MathUtils, RepeatWrapping, FogExp2, InstancedMesh, Object3D, CatmullRomCurve3,
   TubeGeometry, BufferGeometry, SphereGeometry, Float32BufferAttribute, DoubleSide, RingGeometry, Quaternion, Euler
 } from "three";
+import { teardown } from "./teardown.mjs";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { ParametricGeometry } from "three/examples/jsm/geometries/ParametricGeometry.js";
 import { Sky } from "three/examples/jsm/objects/Sky.js";
@@ -468,7 +469,7 @@ export async function mountRide(opts) {
 
   return {
     render, resize,
-    destroy() { disposed = true; renderer.dispose(); pmrem.dispose(); }
+    destroy() { disposed = true; teardown(renderer, scene, [pmrem]); }
   };
 }
 

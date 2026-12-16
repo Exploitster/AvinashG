@@ -4,8 +4,8 @@
  * from the desk down onto the keyboard; each step of the career lights a key
  * and the right hand presses it.
  *
- * Bundled with three.js by scripts/build-site.mjs into docs/vendor/kb-scene.js
- * (global KBScene). The page owns the content and the scroll; this module only
+ * Bundled with three.js by scripts/build-site.mjs, through scene.mjs, into
+ * docs/vendor/v2-scene.js (global V2Scene). The page owns the content and the scroll; this module only
  * draws, and reports which key is under the pointer or was picked.
  *
  * Units are metres, so the hand model (WebXR generic hand, MIT, Amazon 2019)
@@ -21,6 +21,7 @@ import {
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { teardown } from "./teardown.mjs";
 import { loadHands, rig, pose, blendPose, tipOffset, palmOffset, RELAXED, ON_MOUSE, pointing } from "./hands.mjs";
 
 const U = 0.019;          // key pitch
@@ -357,7 +358,9 @@ export async function mount(opts) {
     right.root.position.copy(handPos);
     right.root.position.y += Math.min(1, dist / 0.05) * 0.03 - dip * 0.0062;
     pose(right, blendPose(ON_MOUSE, pointing(dip), point));
-    // the left hand breathes a little so the scene is never frozen
+    // the left hand breathes a little for a few seconds after anything moves,
+    // then the scene rests until the next scroll, hover or press
+    if (moving) lastMove = now;
     left.root.position.y = restLeft.y + Math.sin(now / 1400) * 0.0008;
 
     for (const id in specialMeshes) {
@@ -373,17 +376,17 @@ export async function mount(opts) {
     }
     renderer.render(scene, camera);
     needsFrame = false;
-    // the left hand's idle motion keeps a slow loop alive while on screen
-    if (visible && (moving || true)) schedule(moving);
+    if (visible && (moving || now - lastMove < IDLE_MS)) schedule(moving);
   }
-  let idleTimer = 0;
+  const IDLE_MS = 4000;
+  let idleTimer = 0, lastMove = 0;
   function schedule(fast) {
     if (running || disposed || !visible) return;
     if (fast || needsFrame) { running = true; requestAnimationFrame(frame); return; }
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => { if (!running) { running = true; requestAnimationFrame(frame); } }, 90);
   }
-  function wake() { needsFrame = true; schedule(true); }
+  function wake() { needsFrame = true; lastMove = performance.now(); schedule(true); }
 
   /* ---------- picking ---------- */
   function pick(clientX, clientY) {
@@ -419,7 +422,8 @@ export async function mount(opts) {
     if (visible) wake();
   });
   io.observe(el);
-  document.addEventListener("visibilitychange", () => { visible = !document.hidden; if (visible) wake(); });
+  function onVisibility() { if (!document.hidden) wake(); }
+  document.addEventListener("visibilitychange", onVisibility);
   wake();
 
   return {
@@ -456,10 +460,11 @@ export async function mount(opts) {
     },
     resize() { resize(); wake(); },
     destroy() {
-      disposed = true; io.disconnect();
+      disposed = true; io.disconnect(); clearTimeout(idleTimer);
+      document.removeEventListener("visibilitychange", onVisibility);
       el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointerup", onUp);
-      renderer.dispose();
+      teardown(renderer, scene, [pmrem]);
     }
   };
 }
