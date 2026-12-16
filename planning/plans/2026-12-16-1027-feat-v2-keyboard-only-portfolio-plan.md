@@ -139,6 +139,16 @@ They want the keyboard to be the whole interface, styled black and green like th
 
 - Gate on merging: the owner should confirm that physical Tab, Ctrl and Caps behave acceptably as adapted in KTD6.
 
+### Deferred / Open Questions
+
+These are review items left for the author. They do not block implementation.
+
+#### From 2026-12-16 review
+
+- **Single-key shortcuts may need an off switch** — KTD6 physical keys (P2, design-lens, confidence 75)
+
+  Letters, digits and `/` act on a single keypress. WCAG 2.1.4 asks that such shortcuts can be turned off or remapped, or work only while the keyboard has focus, so speech-input users do not trigger them by accident. Whether to add a toggle (for example in the Ask bar) is the owner's call.
+
 ### Sources
 
 - `/tmp/compound-engineering-0/ce-plan-research/964adeed/best-practices.md`: three.js r187 rendering, textures, hand and performance research. This file is machine-local.
@@ -158,9 +168,10 @@ They want the keyboard to be the whole interface, styled black and green like th
     - `#/youtube` holds the existing YouTube section;
     - `#/rate` holds the existing `rideMarkup()`;
     - `#/lab/<n>` shows `viewLab()` focused on one project.
-  - **Why:** reusing the view functions keeps every piece of content and needs no rewrite (R9, R14, R17).
+  - **Glass:** the blur and tint sit on a separate fixed backdrop layer behind `#view`. Never put `backdrop-filter` or a transform on `#view` or its ancestors: either one makes that element the containing block for `position: fixed`, which breaks the ScrollTrigger pins in the trip journey and the Work scroller.
+  - **Why:** reusing the view functions keeps every piece of content and needs no content rewrite (R9, R14, R17). The ride is the one exception: it assumes a single mount, so leaving `#/rate` must tear it down (U1).
 - KTD2. **The scene mounts once and outlives route changes.** Today `render()` → `motionRoute()` → `kbSetup()` destroys and rebuilds the scene on every route. In the new design the stage is created once, outside `#view`.
-  - **While a panel is open,** the scene freezes on the current checkpoint, dims and stops drawing.
+  - **While a panel is open,** the scene freezes on the current checkpoint, dims and stops drawing. Freezing first cancels any press in progress: the hand is hidden, the press queue is cleared and the pressed key is released. The route still fires at the dip of the press, as `kbDo` does today.
   - **Why:** there is no WebGL context churn, and the return to the same key is exact.
 - KTD3. **One key table drives everything.** `KB_KEYS` in the page replaces `KB_ROLES` and `KB_EXTRAS`. Each entry holds:
   - id, `e.code`, matching letters for `e.key`, kind, logo or icon, label;
@@ -175,9 +186,9 @@ They want the keyboard to be the whole interface, styled black and green like th
   - keycap and contact AO is baked into the deck texture at load;
   - the green glow comes from emissive key rims, an underglow strip and additive gradient planes, so it reads without bloom.
 
-  Do not add a postprocessing dependency (see Scope Boundaries). Pick the tone mapping with a side-by-side screenshot of Neutral, AgX and ACES during U2.
+  Do not add a postprocessing dependency unless the U2 screenshots show the glow is flat (see Scope Boundaries). Pick the tone mapping with a side-by-side screenshot of Neutral, AgX and ACES during U2.
 - KTD5. **Keycap textures.**
-  - **Content keys:** each gets its own CanvasTexture at 512 px per key unit. The logo is drawn at its native size times an integer factor where possible. The textures use mipmaps, `LinearMipmapLinearFilter`, the renderer's maximum anisotropy and sRGB.
+  - **Content keys** (the logo keys, F1–F4, the numpad navigation keys and the left-side action keys): each gets its own CanvasTexture at 512 px per key unit. The logo is drawn at its native size times an integer factor where possible. The textures use mipmaps, `LinearMipmapLinearFilter`, the renderer's maximum anisotropy and sRGB.
   - **Plain keys:** they share one 4096 px atlas, with legends drawn at that resolution.
   - **Wide wordmarks:** Chat360, Cordelia, Masters' Union and Yapita are about 4:1, so they get an icon-crop of their mark on 1u keys, as the current crops do.
   - **Camera height:** the top view frames keys large enough for the source resolution.
@@ -189,7 +200,8 @@ They want the keyboard to be the whole interface, styled black and green like th
   - **Ctrl alone** opens the LinkedIn card with its link, because a keyup cannot open a new tab. A click on the 3D key opens LinkedIn directly.
   - **Caps** opens the Résumé panel route, not a popup.
   - **Esc** closes an open panel or overlay first. On the bare keyboard it goes to the intro, but not within 600 ms of a close.
-  - **Ignored:** a modifier held with another key, repeats, typing in inputs and keys pressed while a dialog is open.
+  - **Ignored:** a modifier held with another key, repeats, typing in inputs and keys pressed while a dialog is open. A lone-modifier candidate is also cancelled by any pointerdown, wheel, window blur or `visibilitychange` between its keydown and keyup, so Ctrl+wheel zoom, Shift+click and Alt+Tab open nothing.
+  - **While a panel is open,** only Esc and the panel's own controls respond. Opening a panel moves focus to its heading; closing it returns focus to the key's DOM button (KTD8).
   - **Conflict call-out:** physical Tab differs from the settled key map. Caps Lock still toggles the visitor's caps state.
 - KTD7. **The camera path.** Checkpoint poses are computed from key positions: a top view over the key, with a small yaw or tilt that alternates with the travel direction.
   - **Scroll:** native window scroll drives progress. There is no ScrollTrigger pin, because the canvas is fixed.
@@ -204,7 +216,8 @@ They want the keyboard to be the whole interface, styled black and green like th
 - KTD9. **The hand.** It keeps the MIT WebXR hand. The realism comes from:
   - normals smoothed at load;
   - a procedurally painted skin texture (generated, so no licence issue);
-  - `MeshPhysicalMaterial` sheen, a warm rim light and the contact shadow.
+  - `MeshPhysicalMaterial` sheen, a warm rim light and the contact shadow;
+  - a dark sleeve: a cuff and forearm mesh attached to the wrist, so the hand never ends in a cut-off edge (R12).
 
   Do not use `transmission`, because it adds a scene pass every frame. The hand is invisible at rest. For a press it enters from below the frame, arcs to the key, presses and leaves, then `visible = false`.
 
@@ -255,7 +268,7 @@ stateDiagram-v2
 
 ### Sequencing
 
-U1 → U2 → U3 → U4 → U5 → U6 → U7. U2 and U4 can overlap once U1's key specs exist.
+U1 → U2 → U3 → U4 → U5 → U6 → U7.
 
 ---
 
@@ -273,12 +286,15 @@ U1 → U2 → U3 → U4 → U5 → U6 → U7. U2 and U4 can overlap once U1's ke
   3. Add the `#/trip`, `#/youtube`, `#/rate` and `#/lab/<n>` routes, built from existing view pieces.
   4. Stop `motionRoute()` from tearing down the keyboard on route changes.
   5. Remove the header nav, the old home sections and the footer ride from the keyboard view.
+  6. When the router leaves `#/rate`, tear the ride down: destroy its 3D scene, clear its state (`R.api`, loading, locked, sent, visible, the animation frame) and disconnect its observers, so the next visit mounts a fresh ride.
 - **Patterns to follow:** the existing `render()` scroll restoration (`routeScrollPositions`), `viewLab`, `tripJourney`, `rideMarkup`, `askBar`.
 - **Test scenarios:**
   - Loading `#/` shows the canvas stage and no `section` elements below it.
   - Loading `#/work/chat360` directly shows the case study in a panel, with the keyboard stage behind it.
   - From the Cordelia checkpoint, opening `#/work/cordelia-cruises` and then closing returns to the same scroll position and checkpoint.
   - `#/rate` shows the ride, and rating "Loved it" still works.
+  - Opening `#/rate`, closing it and opening it again gives a working 3D ride again (`#rideStage.is-3d`), and live WebGL contexts do not grow.
+  - The `#/trip` journey still pins and scrubs horizontally inside the panel.
   - The browser back button from a panel returns to the keyboard at the same key.
   - Twelve panel open and close cycles create no new WebGL contexts.
 - **Verification:** `qa-v2` panel and route checks pass, and every audit route renders a panel without overflow.
@@ -329,15 +345,17 @@ U1 → U2 → U3 → U4 → U5 → U6 → U7. U2 and U4 can overlap once U1's ke
 - **Files:** `design/v2/hands.mjs`, `design/v2/kb-scene.mjs`.
 - **Approach:**
   1. Load only the right hand.
-  2. Smooth its normals, and paint the skin texture (albedo with subtle creases and nail tint, plus a roughness map) on a canvas.
-  3. Use sheen and a rim light, and add a contact shadow.
-  4. Drive a press timeline: enter from below the frame, arc to the key, dip, retreat, then hide.
-  5. Expose `handVisible()` for QA.
+  2. Add a right-hand-only loader as a new export. `ride-scene.mjs` also uses `loadHands` and `rig()`, so their defaults stay as they are.
+  3. Smooth its normals, and paint the skin texture (albedo with subtle creases and nail tint, plus a roughness map) on a canvas.
+  4. Use sheen and a rim light, add a contact shadow, and attach the dark sleeve cuff and forearm.
+  5. Drive a press timeline: enter from below the frame, arc to the key, dip, retreat, then hide.
+  6. Expose `handVisible()` for QA.
 - **Patterns to follow:** `hands.mjs` `rig`, `pose`, `pointing`, `tipOffset`.
 - **Test scenarios:**
   - At rest on a checkpoint, `handVisible()` is false.
   - Clicking a key makes `handVisible()` true during the press, and false again within 1.5 s.
   - Two quick clicks on different keys end with the second key pressed and the hand hidden afterwards.
+  - After a panel opened by a click is closed, `handVisible()` is false.
 - **Verification:** the `qa-v2` hand lifecycle check passes, and screenshots mid-press are attached to the PR.
 
 ### U5. Input: hover cards, picks and physical keys
@@ -355,10 +373,11 @@ U1 → U2 → U3 → U4 → U5 → U6 → U7. U2 and U4 can overlap once U1's ke
 - **Test scenarios:**
   - Pressing physical V opens the Chat360 case study.
   - Pressing Numpad7 or Digit7 opens About.
-  - Shift pressed and released alone opens Contact. Typing Shift+A opens nothing.
+  - Shift pressed and released alone opens Let's connect. Typing Shift+A opens nothing.
+  - Ctrl held during a wheel event, then released, opens nothing.
   - Physical Tab moves focus and opens nothing. `/` focuses the Ask input.
   - Ctrl alone shows the LinkedIn card, and clicking the Ctrl key opens LinkedIn in a new tab.
-  - Esc with a panel open closes it. A second Esc within 600 ms does nothing, and a later one goes to the intro.
+  - Esc with a panel open closes it and returns focus to the key's DOM button. Other shortcuts do nothing while the panel is open. A second Esc within 600 ms does nothing, and a later one goes to the intro.
   - Keys typed in the Ask input or while the story dialog is open trigger nothing.
 - **Verification:** the `qa-v2` key-map checks pass.
 
@@ -373,7 +392,7 @@ U1 → U2 → U3 → U4 → U5 → U6 → U7. U2 and U4 can overlap once U1's ke
   2. A `webglcontextlost` event triggers the fallback.
   3. Reduced motion uses the fallback, with the same panels.
 - **Test scenarios:**
-  - With reduced motion, the flat keyboard lists all 19 checkpoint keys plus the other content keys, and opening Cordelia shows its panel. Covers AE2.
+  - With reduced motion, the flat keyboard lists all 20 checkpoint keys plus the other content keys, and opening Cordelia shows its panel. Covers AE2.
   - Without WebGL, `v2-scene.js` and `.glb` files are never fetched, and every key works.
   - Forcing a context loss mid-session shows the fallback keyboard with no JS errors.
   - Tabbing to a DOM key and pressing Enter opens its content.
@@ -387,7 +406,14 @@ U1 → U2 → U3 → U4 → U5 → U6 → U7. U2 and U4 can overlap once U1's ke
 - **Files:** `scripts/qa-v2.cjs`, `scripts/qa-responsive.cjs` (a v2-only branch for the home checks), `AGENTS.md`, `planning/reports/` (content gap: logo resolution).
 - **Approach:**
   1. Rewrite `qa-v2` around the scenarios in U1–U6, keeping the WebGL-context and idle-draw checks.
-  2. In `qa-responsive`, gate the monitor-text and home-section checks on `QA_PAGE`, leaving the main-page behaviour unchanged.
+  2. In `qa-responsive`, give the v2 run (`QA_PAGE=v2.html`) its own versions of the checks that depend on the old home page, leaving every main-page path unchanged:
+     - the trip check runs on `#/trip`;
+     - the product-link and brand-chip checks run on `#/lab` and the panel footer;
+     - the menu-drawer check becomes a count of the DOM keyboard's content keys;
+     - the map, stage and scroll-cue check becomes a wait on the keyboard stage;
+     - the reduced-motion check reads the flat DOM keyboard and the new scene's monitor text;
+     - the "page nearly empty" check on `#/` counts the DOM keyboard's text;
+     - the v2 route list adds `#/trip`, `#/youtube`, `#/rate` and `#/lab/0`.
   3. Add the logo-resolution gap to the latest content-gaps report.
 - **Test scenarios:** Test expectation: none -- this unit is the test harness for U1–U6.
 - **Verification:** the commands in the Verification Contract all pass.
