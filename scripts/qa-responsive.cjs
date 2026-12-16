@@ -7,12 +7,13 @@
  * interactions work by tap rather than hover.
  *
  * Usage: node scripts/qa-responsive.cjs
+ *        QA_PAGE=v2.html node scripts/qa-responsive.cjs   (the laptop version)
  */
 const { launchBrowser } = require("./lib/browser.cjs");
 const { RESUME_URL } = require("./lib/site.cjs");
 const path = require("path");
 
-const FILE = "file://" + path.resolve(__dirname, "../docs/index.html");
+const FILE = "file://" + path.resolve(__dirname, "../docs/" + (process.env.QA_PAGE || "index.html"));
 
 const ROUTES = [
   "#/", "#/work", "#/story", "#/experience", "#/beyond",
@@ -311,7 +312,8 @@ function audit(isTouch) {
     // A click during the intro deliberately settles it instead of activating
     // an off-screen destination, so that is not a project-selection test.
     await page.evaluate(() => document.getElementById("scrollCue").click());
-    await page.waitForFunction(() => getComputedStyle(document.getElementById("stage")).visibility === "hidden");
+    // (v2 has no monitor intro: its stage is never shown)
+    await page.waitForFunction(() => { const s = getComputedStyle(document.getElementById("stage")); return s.visibility === "hidden" || s.display === "none"; });
     await page.locator('.sysnode[data-p="chat360"]').scrollIntoViewIfNeeded();
     const map = await page.evaluate(async () => {
       const n = document.querySelector('.sysnode[data-p="chat360"]');

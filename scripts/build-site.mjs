@@ -20,9 +20,12 @@ const { resumeUrl } = createRequire(import.meta.url)("./lib/site.cjs");
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
 const OUT = resolve(root, "docs/index.html");
+/* The laptop-and-keyboard version is a separate experiment with its own
+   source, published at /v2 so the live homepage is never touched by it. */
+const V2_SRC = resolve(root, "design/v2/avinash-laptop.html");
+const V2_OUT = resolve(root, "docs/v2.html");
 
-let body = readFileSync(SRC, "utf8");
-const RESUME_URL = resumeUrl(body);
+const RESUME_URL = resumeUrl(readFileSync(SRC, "utf8"));
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp", "share-card.jpg"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
@@ -67,20 +70,37 @@ const VENDOR = [
 ];
 const vendorDir = resolve(root, "docs/vendor");
 mkdirSync(vendorDir, { recursive: true });
-for (const [from, to, cdn] of VENDOR) {
-  copyFileSync(resolve(root, "node_modules", from), resolve(vendorDir, to));
-  if (!body.includes(cdn)) {
-    throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
+for (const [from, to] of VENDOR) copyFileSync(resolve(root, "node_modules", from), resolve(vendorDir, to));
+function vendorize(body) {
+  for (const [, to, cdn] of VENDOR) {
+    if (!body.includes(cdn)) {
+      throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
+    }
+    // the version rides in the URL, so the host can cache these for a year
+    // and an upgrade is still fetched at once
+    body = body.split(cdn).join("vendor/" + to + "?v=" + /@([^/]+)\//.exec(cdn)[1]);
   }
-  // the version rides in the URL, so the host can cache these for a year
-  // and an upgrade is still fetched at once
-  body = body.split(cdn).join("vendor/" + to + "?v=" + /@([^/]+)\//.exec(cdn)[1]);
-}
-if (body.includes("cdn.jsdelivr.net")) {
-  throw new Error("a CDN URL survived vendoring - add it to VENDOR or fix the version in the source");
+  if (body.includes("cdn.jsdelivr.net")) {
+    throw new Error("a CDN URL survived vendoring - add it to VENDOR or fix the version in the source");
+  }
+  return body;
 }
 
-for (const obsolete of ["vendor/SplitText.min.js", "vendor/ScrambleTextPlugin.min.js", "images/avinash-portrait-glitch.gif"]) {
+/* v2 only: the 3D laptop scene is an ES module bundled with three.js, and
+   the hand is the MIT-licensed WebXR generic hand (Amazon, 2019). */
+async function buildV2Assets() {
+  const { build: esbuild } = await import("esbuild");
+  await esbuild({
+    entryPoints: [resolve(root, "design/v2/scene.mjs")],
+    bundle: true, minify: true, format: "iife", globalName: "V2Scene",
+    target: "es2019", outfile: resolve(vendorDir, "v2-scene.js"), logLevel: "warning",
+  });
+  const hands = resolve(root, "node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
+  mkdirSync(resolve(root, "docs/images/v2"), { recursive: true });
+  for (const side of ["left", "right"]) copyFileSync(resolve(hands, side + ".glb"), resolve(root, "docs/images/v2/hand-" + side + ".glb"));
+}
+
+for (const obsolete of ["vendor/kb-scene.js", "vendor/SplitText.min.js", "vendor/ScrambleTextPlugin.min.js", "images/avinash-portrait-glitch.gif"]) {
   rmSync(resolve(root, "docs", obsolete), { force: true });
 }
 
@@ -93,13 +113,15 @@ const SITE_URL = new URL(
   process.env.SITE_URL || "https://avinashg.tech/"
 ).href;
 
+async function build(src, out, extraHead) {
+const body = vendorize(readFileSync(src, "utf8"));
 let page = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${DESCRIPTION}">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000000">${extraHead || ""}
 <link rel="canonical" href="${SITE_URL}">
 <meta property="og:url" content="${SITE_URL}">
 <meta property="og:title" content="Avinash Garudapalli">
@@ -155,6 +177,14 @@ for (const match of inlineScripts) {
   // patterns, and minified code can contain them (null===$'...' did once).
   page = page.replace(match[0], () => "<script>" + result.code + "</script>");
 }
-mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, page);
-console.log(`built ${OUT} (${(page.length / 1024).toFixed(1)} KB)`);
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, page);
+console.log(`built ${out} (${(page.length / 1024).toFixed(1)} KB)`);
+}
+
+await build(SRC, OUT);
+if (existsSync(V2_SRC)) {
+  await buildV2Assets();
+  // an experiment: kept out of search results, pointed at the live site
+  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`);
+}
