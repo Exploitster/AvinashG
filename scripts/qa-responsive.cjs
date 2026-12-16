@@ -9,11 +9,12 @@
  * Usage: node scripts/qa-responsive.cjs
  *        QA_PAGE=v2.html node scripts/qa-responsive.cjs   (the laptop version)
  */
-const { launchBrowser } = require("./lib/browser.cjs");
+const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
 const { RESUME_URL } = require("./lib/site.cjs");
-const path = require("path");
 
-const FILE = "file://" + path.resolve(__dirname, "../docs/" + (process.env.QA_PAGE || "index.html"));
+// served over HTTP, as visitors get it: the laptop version (QA_PAGE=v2.html)
+// fetches its 3D hand models, which a file:// page is not allowed to
+let FILE;
 
 const ROUTES = [
   "#/", "#/work", "#/story", "#/experience", "#/beyond",
@@ -172,6 +173,8 @@ function audit(isTouch) {
 }
 
 (async () => {
+  const { server, base } = await serveDocs();
+  FILE = base + (process.env.QA_PAGE || "index.html");
   const browser = await launchBrowser();
 
   for (const d of DEVICES) {
@@ -455,6 +458,7 @@ function audit(isTouch) {
   await rmCtx.close();
 
   await browser.close();
+  if (server) server.close();
 
   console.log("\n================ RESULTS ================");
   console.log(`devices: ${DEVICES.length}   routes/device: ${ROUTES.length}`);

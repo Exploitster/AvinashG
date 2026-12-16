@@ -32,6 +32,8 @@ at a 980px fallback width.
 | `scripts/build-site.mjs` | wraps the fragment into a standalone page |
 | `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports x 15 routes |
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
+| `design/v2/` | the laptop version, published at `/v2.html` (noindex): its own copy of the source plus the three.js scenes, which the build bundles into `docs/vendor/v2-scene.js` |
+| `scripts/qa-v2.cjs` | the laptop version's 3D keyboard, ride and fallbacks, checked in a real browser |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Chatterbox) |
 | `film/` | story mode's film, made with Remotion; see `film/README.md` |
@@ -52,6 +54,16 @@ node scripts/build-site.mjs && node scripts/qa-responsive.cjs
 ```
 
 Green means 13 devices x 15 routes with 0 failures and 0 warnings.
+
+For the laptop version, run the same audit on it, then its own checks:
+
+```
+QA_PAGE=v2.html node scripts/qa-responsive.cjs && node scripts/qa-v2.cjs
+```
+
+`design/v2/avinash-laptop.html` is a copy of the main source, so a content
+change must be made in both. The build fails if their `RESUME_URL` or
+`STORY_FILM` differ.
 
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.
