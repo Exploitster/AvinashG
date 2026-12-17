@@ -58,7 +58,9 @@ async function open(browser, base, opts) {
 
 const hash = page => page.evaluate(() => location.hash.replace(/^#?\/?$/, ""));
 const atHome = page => page.waitForFunction(() => /^#?\/?$/.test(location.hash) && document.body.classList.contains("kb-at-home"), null, { timeout: 30000 });
-const routeIs = (page, h) => page.waitForFunction(x => location.hash === x, h, { timeout: 30000 });
+/* the hash changes before the page renders it, so wait for the panel too:
+   a key pressed in between would land on the old view */
+const routeIs = (page, h) => page.waitForFunction(x => location.hash === x && document.body.classList.contains(x === "#/" ? "kb-at-home" : "kb-panel"), h, { timeout: 30000 });
 /* a press has finished once the hand has gone again */
 async function pressDone(page) {
   await page.waitForTimeout(120);
