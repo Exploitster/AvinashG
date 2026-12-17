@@ -5,13 +5,11 @@
 import { Group, Mesh, MeshPhysicalMaterial, CylinderGeometry, SphereGeometry, Vector3, Quaternion, Matrix4 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
-export function loadHands(base) {
-  const loader = new GLTFLoader();
-  return Promise.all([loader.loadAsync(base + "v2/hand-right.glb"), loader.loadAsync(base + "v2/hand-left.glb")]);
-}
-/* one hand only, for a scene that never shows the other */
 export function loadHand(base, side) {
   return new GLTFLoader().loadAsync(base + "v2/hand-" + side + ".glb");
+}
+export function loadHands(base) {
+  return Promise.all([loadHand(base, "right"), loadHand(base, "left")]);
 }
 
 /* ---------- hands ---------- */

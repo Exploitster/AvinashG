@@ -186,6 +186,7 @@ export async function mount(opts) {
   const pickables = [];
   const specialMeshes = {};
   const loads = [];
+  const handLoad = loadHand(base, "right");
 
   for (const k of keys) {
     const w = CAP + (k.w - 1) * U, d = CAP + (k.h - 1) * U;
@@ -244,7 +245,8 @@ export async function mount(opts) {
   board.add(plainGlow);
 
   // underglow: a green pool on the desk, and a lit strip along the front edge
-  const pool = new Mesh(new PlaneGeometry(deckW + 0.12, deckD + 0.1), new MeshBasicMaterial({ map: poolTexture(), color: GREEN, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false }));
+  const poolTex = poolTexture();
+  const pool = new Mesh(new PlaneGeometry(deckW + 0.12, deckD + 0.1), new MeshBasicMaterial({ map: poolTex, color: GREEN, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false }));
   pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.0032, deckZ); board.add(pool);
   const strip = new Mesh(new BoxGeometry(deckW - 0.02, 0.0012, 0.0012), new MeshBasicMaterial({ color: 0xa9dcc3 }));
   strip.position.set(0, 0.0011, deckZ + deckD / 2 + 0.0002); board.add(strip);
@@ -271,7 +273,7 @@ export async function mount(opts) {
     wheel.userData.id = storySpec.id; housing.userData.id = storySpec.id;
     pickables.push(wheel, housing);
     roller = { group: g, wheel, ring, bars, spin: 0 };
-    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: wheel, top: null, ring, press: 0, lit: 0, roller: true };
+    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: wheel, top: null, ring, press: 0, lit: 0 };
   }
 
   /* ---------- monitor, mouse ---------- */
@@ -290,7 +292,7 @@ export async function mount(opts) {
   const mouse = new Group(); mouse.position.set(0.31, 0, 0.07); scene.add(mouse);
   const mouseBody = new Mesh(new SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), new MeshPhysicalMaterial({ color: 0x080909, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.3 }));
   mouseBody.scale.set(0.031, 0.036, 0.06); mouseBody.castShadow = true; mouse.add(mouseBody);
-  const mouseGlow = new Mesh(new PlaneGeometry(0.11, 0.17).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: poolTexture(), color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
+  const mouseGlow = new Mesh(new PlaneGeometry(0.11, 0.17).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: poolTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
   mouseGlow.position.y = 0.0032; mouse.add(mouseGlow);
   const wheelM = new Mesh(new CylinderGeometry(0.0045, 0.0045, 0.006, 24), new MeshBasicMaterial({ color: GREEN }));
   wheelM.rotation.z = Math.PI / 2; wheelM.position.set(0, 0.0335, -0.026); mouse.add(wheelM);
@@ -298,7 +300,7 @@ export async function mount(opts) {
   /* ---------- the hand: only there to press ---------- */
   const skin = new MeshPhysicalMaterial({ color: 0x93644e, roughness: 0.58, metalness: 0, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new Color(0xd8a68c), clearcoat: 0.06, clearcoatRoughness: 0.55 });
   const sleeveMat = new MeshStandardMaterial({ color: 0x141616, roughness: 0.95, map: knitTexture() });
-  const handG = await loadHand(base, "right");
+  const handG = await handLoad;
   handG.scene.traverse((o) => {
     // the model's normals are faceted at its seams: weld and smooth them
     if (o.isSkinnedMesh && o.geometry && o.geometry.attributes.position) {
@@ -363,7 +365,7 @@ export async function mount(opts) {
   function deskPose(out) {
     const n = narrow();
     out.pos.set(0.02, n ? 0.95 : 0.5, n ? 1.95 : 1.12);
-    out.look.set(0.02, n ? 0.17 : 0.15, n ? -0.2 : -0.2);
+    out.look.set(0.02, n ? 0.17 : 0.15, -0.2);
     out.up.set(0, 1, 0);
     return out;
   }
@@ -410,7 +412,7 @@ export async function mount(opts) {
     if (disposed) return;
     running = false;
     const dt = Math.min(0.05, (now - (frame.last || now)) / 1000); frame.last = now;
-    let moving = false;
+    let moving = false, meter = false;
 
     goalPose(goal);
     if (!camInit) { cam.pos.copy(goal.pos); cam.look.copy(goal.look); cam.up.copy(goal.up); camInit = true; }
@@ -468,20 +470,20 @@ export async function mount(opts) {
         const h = lively ? 0.0015 + 0.006 * Math.abs(Math.sin(now / 160 + i * 1.7) * Math.sin(now / 410 + i)) : 0.0012;
         b.scale.y = h / 0.001; b.position.y = 0.0036 + h / 2;
       });
-      if (lively) moving = true;
+      meter = lively;
     }
     renderer.render(scene, camera);
     frames++;
     needsFrame = false;
     if (moving) lastMove = now;
-    if (visible && !frozen && (moving || now - lastMove < IDLE_MS)) schedule(moving);
+    if (visible && !frozen && (moving || meter || now - lastMove < IDLE_MS)) schedule(moving, meter ? 33 : 90);
   }
   let idleTimer = 0;
-  function schedule(fast) {
+  function schedule(fast, delay = 90) {
     if (running || disposed || !visible || frozen) return;
     if (fast || needsFrame) { running = true; requestAnimationFrame(frame); return; }
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (!running && !frozen) { running = true; requestAnimationFrame(frame); } }, 90);
+    idleTimer = setTimeout(() => { if (!running && !frozen) { running = true; requestAnimationFrame(frame); } }, delay);
   }
   function wake() { needsFrame = true; lastMove = performance.now(); schedule(true); }
 

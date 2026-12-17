@@ -4795,8 +4795,6 @@ function bootPortfolio() {
     return null;
   }
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  /* v2: the desk and keyboard scene replaces the desk-and-monitor intro. The old
-     intro's markup stays in the page, hidden, so nothing that reads it breaks. */
   var DESK_INTRO = false;
 
   function secHead(idx, title, desc) {
@@ -6661,8 +6659,8 @@ function bootPortfolio() {
     { id: "connect", code: "NumpadEnter", kind: "nav", icon: "arrow", label: "Let's connect", title: "Let's connect", sub: "Email, phone or LinkedIn", text: "Open to AI and product management roles.", go: "Let's connect", act: "#/contact" },
     { id: "top", code: "Escape", kind: "action", icon: "top", label: "Top", title: "Back to the desk", sub: "The start", text: "Back to where the page began.", go: "Back to the top", act: "top" },
     { id: "ask", code: "Tab", kind: "action", icon: "spark", label: "Ask", title: "Ask this portfolio", sub: "Answers come from this site", text: "Type a question in the bar at the bottom.", go: "Ask a question", act: "ask" },
-    { id: "caps", code: "CapsLock", kind: "action", icon: "doc", label: "Résumé", title: "Résumé", sub: "Experience, in one place", text: "Every role on one page, with the download.", go: "Open the résumé", act: "#/resume" },
-    { id: "shift", code: "ShiftLeft", kind: "action", icon: "arrow", label: "Let's connect", title: "Let's connect", sub: "Email, phone or LinkedIn", text: "Open to AI and product management roles.", go: "Let's connect", act: "#/contact" },
+    { id: "caps", code: "CapsLock", kind: "action", like: "resume" },
+    { id: "shift", code: "ShiftLeft", kind: "action", like: "connect" },
     { id: "linkedin", code: "ControlLeft", kind: "action", icon: "linkedin", label: "LinkedIn", title: "LinkedIn", sub: "linkedin.com/in/avinashdevg", text: "My profile, in a new tab.", go: "Open LinkedIn", act: "linkedin" },
     { id: "rate", code: "AltLeft", kind: "action", icon: "bike", label: "Rate", title: "Rate this portfolio", sub: "Rev a motorbike", text: "Hold the throttle: a little is 1, a lot is 5.", go: "Take the ride", act: "#/rate" }
   ];
@@ -6672,7 +6670,12 @@ function bootPortfolio() {
     "p1", "p2", "p3", "p4", "lab", "beyond", "trip", "thinking", "caps", "connect"];
   var KB_ROLE_IDS = KB_KEYS.filter(function (k) { return k.kind === "role"; }).map(function (k) { return k.id; });
   var KB_BY_ID = {}, KB_BY_CODE = {};
-  KB_KEYS.forEach(function (k) { KB_BY_ID[k.id] = k; KB_BY_CODE[k.code] = k; });
+  // a key that opens the same page as another (Caps and Numpad0) takes its copy from it
+  KB_KEYS.forEach(function (k) {
+    var src = k.like && KB_BY_ID[k.like];
+    if (src) for (var f in src) if (!(f in k)) k[f] = src[f];
+    KB_BY_ID[k.id] = k; KB_BY_CODE[k.code] = k;
+  });
   // roles open their case study when there is one, else the experience page
   KB_KEYS.forEach(function (k) {
     if (k.kind === "role") { var w = kbWork(k.org); k.act = w ? "#/work/" + w.slug : "#/experience"; }
@@ -6701,7 +6704,7 @@ function bootPortfolio() {
     };
   }
   function kbLogoHtml(k, size) {
-    if (k.logo) return '<span class="kb-logo' + (k.tile ? " is-tile" : "") + '"><img src="' + k.logo + '" alt="" width="' + size + '" height="' + size + '" decoding="async"' +
+    if (k.logo) return '<span class="kb-logo"><img src="' + k.logo + '" alt="" width="' + size + '" height="' + size + '" decoding="async"' +
       (k.crop ? ' style="object-position:0 50%"' : "") + '></span>';
     if (k.icon) return '<span class="kb-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KB_ICONS[k.icon] + '"/></svg></span>';
     return '<span class="kb-logo"><b>' + esc(k.mark || "") + '</b></span>';
@@ -6763,7 +6766,7 @@ function bootPortfolio() {
   }
 
   /* ---------- state ---------- */
-  var kbApi = null, kbLoad = null, kbFlatMode = false, kbHover = null, kbFocusKey = null, kbCp = -1, kbS = 0;
+  var kbApi = null, kbLoad = null, kbFlatMode = false, kbHover = null, kbFocusKey = null, kbCp = -1;
   var kbLast = null, kbPrevRoute = null, kbEscAt = 0, kbCapsAt = 0, kbMod = null, kbBooted = false, kbFocusTimer = 0, kbFocusY = 0;
   var KB_ZOOM = 1, KB_SEG = 0.85;
   // asked once: every probe is a WebGL context of its own, and browsers drop
@@ -6825,12 +6828,12 @@ function bootPortfolio() {
     if (!kbHome() || kbFlatMode) return;
     // scrolling on lets the path lead again, whichever key held the camera
     if (kbFocusKey && Math.abs(window.scrollY - kbFocusY) > kbVh() * 0.4) kbHoldFocus(null);
-    kbS = kbPathAt(window.scrollY);
-    if (kbApi) kbApi.setPath(kbS);
+    var s = kbPathAt(window.scrollY);
+    if (kbApi) kbApi.setPath(s);
     var intro = el("kbIntro");
-    if (intro) { var f = Math.min(1, kbS); intro.style.opacity = String(Math.max(0, 1 - f * 2.4)); intro.style.transform = "translateY(" + (-f * 24) + "px)"; }
-    var r = Math.round(kbS);
-    kbSetCp(r >= 2 && Math.abs(kbS - r) < 0.34 ? Math.min(KB_ORDER.length - 1, r - 2) : -1);
+    if (intro) { var f = Math.min(1, s); intro.style.opacity = String(Math.max(0, 1 - f * 2.4)); intro.style.transform = "translateY(" + (-f * 24) + "px)"; }
+    var r = Math.round(s);
+    kbSetCp(r >= 2 && Math.abs(s - r) < 0.34 ? Math.min(KB_ORDER.length - 1, r - 2) : -1);
   }
   function kbScrollToCp(cp) {
     var y = kbStopY(cp + 2);
@@ -6870,7 +6873,7 @@ function bootPortfolio() {
     if (!kbHome() || kbFlatMode || !kbApi) { if (!now) kbAct(k); return; }
     // the scroll moves to the key first, so closing a page lands back on it
     if (cp >= 0) { kbHoldFocus(null); kbScrollToCp(cp); }
-    else { kbHoldFocus(id); kbFocusTimer = setTimeout(function () { kbHoldFocus(null); }, 8000); }
+    else { kbHoldFocus(id); kbHoldFocus(null, 8000); }
     kbShowCard(id);
     kbApi.press(id, function () { if (!now) kbAct(k); else kbHoldFocus(null, 1200); });
   }
@@ -6948,7 +6951,7 @@ function bootPortfolio() {
   // a key released on its own cannot open a tab, so Ctrl shows the link
   function kbShowLinkedIn() {
     kbLast = "linkedin";
-    if (kbApi && !kbFlatMode) { kbHoldFocus("linkedin"); kbApi.press("linkedin"); kbFocusTimer = setTimeout(function () { kbHoldFocus(null); }, 6000); }
+    if (kbApi && !kbFlatMode) { kbHoldFocus("linkedin"); kbApi.press("linkedin"); kbHoldFocus(null, 6000); }
     kbShowCard("linkedin");
     if (kbFlatMode) { var b = document.querySelector('[data-kb="linkedin"]'); if (b) b.focus(); }
   }
@@ -7013,7 +7016,7 @@ function bootPortfolio() {
         onPick: function (id, e) {
           // touch has no hover: a tap shows the card and opens the key together
           kbHover = null;
-          kbDo(id, { direct: true, touch: e && e.pointerType === "touch" });
+          kbDo(id, { direct: true });
         },
         onLost: function () { kbFlat(); }
       });
