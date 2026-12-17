@@ -102,23 +102,12 @@ export function pose(r, p) {
   }
   chain(r, ["thumb-metacarpal", "thumb-phalanx-proximal", "thumb-phalanx-distal", "thumb-tip"], p.thumb || [0.15, 0.2]);
 }
-export const RELAXED = { rest: [0.42, 0.5, 0.3], "pinky-finger": [0.5, 0.6, 0.35], thumb: [0.1, 0.15] };
-export const ON_MOUSE = { rest: [0.28, 0.42, 0.28], "pinky-finger": [0.42, 0.5, 0.3], thumb: [0.05, 0.1] };
 export function pointing(dip) {
   return {
     "index-finger": [0.2 + 0.1 * dip, 0.32 + 0.12 * dip, 0.22],
     "middle-finger": [1.0, 1.25, 0.8], "ring-finger": [1.05, 1.3, 0.8], "pinky-finger": [1.05, 1.25, 0.75],
     thumb: [0.35, 0.5]
   };
-}
-export function blendPose(a, b, t) {
-  const out = {};
-  for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
-    const x = a[k] || a.rest, y = b[k] || b.rest;
-    if (!x || !y) continue;
-    out[k] = x.map((v, i) => v + ((y[i] || 0) - v) * t);
-  }
-  return out;
 }
 export function tipOffset(r, out) {
   r.root.updateMatrixWorld(true);
@@ -127,11 +116,3 @@ export function tipOffset(r, out) {
   return out.sub(r.root.position);
 }
 
-// the middle of the palm, relative to the hand's root
-export function palmOffset(r) {
-  r.root.updateMatrixWorld(true);
-  const c = new Vector3(), v = new Vector3(); let n = 0;
-  for (const f of FINGERS) { const j = r.joints[f + "-metacarpal"]; if (j) { j.getWorldPosition(v); c.add(v); n++; } }
-  if (r.joints.wrist) { r.joints.wrist.getWorldPosition(v); c.add(v); n++; }
-  return c.divideScalar(n).sub(r.root.position);
-}
