@@ -22,6 +22,10 @@ const ROUTES = [
   "#/work/yapita-health", "#/work/events-fusion",
   "#/lab", "#/thinking", "#/about", "#/resume", "#/contact",
 ];
+// the keyboard version (v2.html) puts the whole site on one keyboard, so it
+// also has a page for each part the homepage carried
+const V2 = /v2/.test(process.env.QA_PAGE || "");
+if (V2) ROUTES.push("#/trip", "#/youtube", "#/rate", "#/lab/0");
 
 const DEVICES = [
   { name: "Android · Galaxy S8 (360×740)",     w: 360,  h: 740,  dpr: 4,   touch: true,  class: "phone" },
@@ -262,8 +266,12 @@ function audit(isTouch) {
     await page.evaluate(() => { location.hash = "#/"; });
     await page.waitForTimeout(600);
 
-    // menu drawer reaches every page
-    const menu = await page.evaluate(async () => {
+    // menu drawer reaches every page (v2: the keyboard's own keys are the menu)
+    if (V2) {
+      const keys = await page.evaluate(() => document.querySelectorAll("#kbDom [data-kb]").length);
+      if (keys < 31) fail(d.name, "menu", `only ${keys} keys on the keyboard`);
+    }
+    const menu = V2 ? {} : await page.evaluate(async () => {
       const t = document.getElementById("navToggle");
       if (!t) return { err: "no menu button" };
       t.click();
@@ -283,7 +291,7 @@ function audit(isTouch) {
       return { open, links, onScreen, closed };
     });
     if (menu.err) fail(d.name, "menu", menu.err);
-    else {
+    else if (!V2) {
       if (!menu.open) fail(d.name, "menu", "drawer did not open");
       if (!menu.onScreen) fail(d.name, "menu", "drawer opened off-screen");
       if (menu.links < 12) fail(d.name, "menu", `only ${menu.links} destinations`);
@@ -309,14 +317,16 @@ function audit(isTouch) {
     if (!/100/.test(lab.reset)) fail(d.name, "lab", "reset did not restore baseline");
 
     // capability map selects by tap, and wires only on wide screens
-    await page.evaluate(() => { location.hash = "#/"; });
+    // (v2 keeps the map on its Work page)
+    await page.evaluate((v2) => { location.hash = v2 ? "#/work" : "#/"; }, V2);
     await page.waitForTimeout(800);
-    // Finish the intro before selecting a project in the page underneath.
-    // A click during the intro deliberately settles it instead of activating
-    // an off-screen destination, so that is not a project-selection test.
-    await page.evaluate(() => document.getElementById("scrollCue").click());
-    // (v2 has no monitor intro: its stage is never shown)
-    await page.waitForFunction(() => { const s = getComputedStyle(document.getElementById("stage")); return s.visibility === "hidden" || s.display === "none"; });
+    if (!V2) {
+      // Finish the intro before selecting a project in the page underneath.
+      // A click during the intro deliberately settles it instead of activating
+      // an off-screen destination, so that is not a project-selection test.
+      await page.evaluate(() => document.getElementById("scrollCue").click());
+      await page.waitForFunction(() => { const s = getComputedStyle(document.getElementById("stage")); return s.visibility === "hidden" || s.display === "none"; });
+    }
     await page.locator('.sysnode[data-p="chat360"]').scrollIntoViewIfNeeded();
     const map = await page.evaluate(async () => {
       const n = document.querySelector('.sysnode[data-p="chat360"]');
@@ -341,8 +351,9 @@ function audit(isTouch) {
     }
 
     // every external product link is present, safe and correctly targeted
-    const links = await page.evaluate(async () => {
-      location.hash = "#/";
+    // (v2: the live products sit on the Work page, whose panel carries the footer)
+    const links = await page.evaluate(async (v2) => {
+      location.hash = v2 ? "#/work" : "#/";
       await new Promise((r) => setTimeout(r, 500));
       // Returning to the overview rewinds to the intro, which renders the page
       // as a thumbnail on the monitor; measure past it or every box is scaled.
@@ -362,7 +373,7 @@ function audit(isTouch) {
         });
       }).length;
       return { found, unsafe: unsafe.length, spill, total: ext.length };
-    });
+    }, V2);
     const fallback = await page.evaluate(() => {
       // the intro preview is a decorative clone inside the SVG; audit the real page
       const chips = [...document.querySelectorAll("#view .mark-chip, .site-footer .mark-chip")];
@@ -402,8 +413,8 @@ function audit(isTouch) {
     if (cv.download !== RESUME_URL) fail(d.name, "resume", "download does not open supplied Drive URL");
 
     // "What I've been up to" is the solo trip alone, as a stop-by-stop journey.
-    const trip = await page.evaluate(async () => {
-      location.hash = "#/";
+    const trip = await page.evaluate(async (v2) => {
+      location.hash = v2 ? "#/trip" : "#/";
       await new Promise((r) => setTimeout(r, 800));
       const t = document.querySelector('#view #tripStory');
       return {
@@ -413,7 +424,7 @@ function audit(isTouch) {
         others: document.querySelectorAll('#view article.rec').length,
         launchers: document.querySelectorAll('#view [data-gal]').length,
       };
-    });
+    }, V2);
     if (!trip.present) fail(d.name, "trip", "solo-trip story missing from the homepage");
     if (trip.stops !== 6) fail(d.name, "trip", `expected 6 stops on the journey, got ${trip.stops}`);
     if (!trip.lessons) fail(d.name, "trip", "no 'how it shapes my work' lessons");
@@ -451,10 +462,22 @@ function audit(isTouch) {
   const rmRes = await rm.evaluate(() => {
     const hidden = [...document.querySelectorAll(".rv")]
       .filter((n) => parseFloat(getComputedStyle(n).opacity) < 0.5).length;
-    return { hidden, screen: (document.getElementById("scTag") || {}).textContent };
+    // v2: the flat keyboard, every key a readable tile, and the name above it
+    const tiles = [...document.querySelectorAll("#kbDom .kbd-key")];
+    const title = document.getElementById("kbTitle");
+    return {
+      hidden, screen: (document.getElementById("scTag") || {}).textContent,
+      flat: document.body.classList.contains("kb-flat"),
+      tiles: tiles.length, shown: tiles.filter((t) => t.offsetHeight >= 44 && parseFloat(getComputedStyle(t).opacity) > 0.5).length,
+      title: title && title.offsetHeight ? title.textContent : "",
+    };
   });
   if (rmRes.hidden > 0) fail("reduced-motion", "#/", `${rmRes.hidden} elements hidden with reduced motion`);
-  if (!/Metacognist/.test(rmRes.screen || "")) fail("reduced-motion", "#/", "hero screen text not shown");
+  if (V2) {
+    if (!rmRes.flat) fail("reduced-motion", "#/", "the 3D keyboard ran with reduced motion");
+    if (!rmRes.tiles || rmRes.shown !== rmRes.tiles) fail("reduced-motion", "#/", `${rmRes.shown}/${rmRes.tiles} keys readable as tiles`);
+    if (!/Avinash/.test(rmRes.title)) fail("reduced-motion", "#/", "the name is not shown above the keys");
+  } else if (!/Metacognist/.test(rmRes.screen || "")) fail("reduced-motion", "#/", "hero screen text not shown");
   await rmCtx.close();
 
   await browser.close();

@@ -3390,7 +3390,8 @@
 
   /* the logo on a key, in the card and on a tile */
   .kb-logo { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 11px; background: #000; border: 1px solid rgba(var(--signal-rgb), .35); display: grid; place-items: center; overflow: hidden; color: var(--signal); }
-  .kb-logo.is-tile { background: #f1f2f0; border-color: transparent; }
+  /* raster logos are drawn for a light page, so they sit on a light chip */
+  .kb-logo:has(img) { background: #f1f2f0; border-color: transparent; }
   .kb-logo img { width: 80%; height: 80%; object-fit: contain; }
   .kb-logo b { font-size: .86rem; letter-spacing: -.02em; color: var(--paper); }
   .kb-logo svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
