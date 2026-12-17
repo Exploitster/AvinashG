@@ -7,12 +7,12 @@
  * interactions work by tap rather than hover.
  *
  * Usage: node scripts/qa-responsive.cjs
- *        QA_PAGE=v2.html node scripts/qa-responsive.cjs   (the laptop version)
+ *        QA_PAGE=v2.html node scripts/qa-responsive.cjs   (the keyboard version)
  */
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
 const { RESUME_URL } = require("./lib/site.cjs");
 
-// served over HTTP, as visitors get it: the laptop version (QA_PAGE=v2.html)
+// served over HTTP, as visitors get it: the keyboard version (QA_PAGE=v2.html)
 // fetches its 3D hand models, which a file:// page is not allowed to
 let FILE;
 
@@ -266,10 +266,12 @@ function audit(isTouch) {
     await page.evaluate(() => { location.hash = "#/"; });
     await page.waitForTimeout(600);
 
-    // menu drawer reaches every page (v2: the keyboard's own keys are the menu)
+    // menu drawer reaches every page (v2: the keyboard's 29 keys are the menu; the résumé is in the dock)
     if (V2) {
       const keys = await page.evaluate(() => document.querySelectorAll("#kbDom [data-kb]").length);
-      if (keys < 31) fail(d.name, "menu", `only ${keys} keys on the keyboard`);
+      if (keys < 29) fail(d.name, "menu", `only ${keys} keys on the keyboard`);
+      const dock = await page.evaluate(() => ["kbResume", "kbTopBtn", "askForm"].filter(id => { const e = document.querySelector("#kbDock #" + id); return !e || !e.getBoundingClientRect().width; }));
+      if (dock.length) fail(d.name, "menu", `dock is missing ${dock.join(", ")}`);
     }
     const menu = V2 ? {} : await page.evaluate(async () => {
       const t = document.getElementById("navToggle");

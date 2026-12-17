@@ -4,7 +4,7 @@
  * zooms the camera down to a top view of the keyboard, and every later scroll
  * glides it from key to key. The whole site lives on the keys: company logos
  * on letters, projects on F1-F4, navigation on the number pad, actions on the
- * left, and the story on the volume roller. A hand appears only to press a
+ * left, and the story on a small LED screen. A hand appears only to press a
  * key, then leaves the frame.
  *
  * Bundled with three.js by scripts/build-site.mjs, through scene.mjs, into
@@ -70,7 +70,7 @@ const SIDE = [
   ["Numpad0", "0", 18.5, 5, 2, 1], ["NumpadDecimal", ".", 20.5, 5]
 ];
 const BOARD_U = 22.5;
-/* the volume roller, top right, where a media key cluster would be */
+/* the story's LED screen, top right, where a media display would be */
 const ROLLER = { code: "VolumeRoller", x: 21.5, row: 0 };
 
 function rowZ(row) { return (row + (row >= 0.5 ? ROW_GAP_FN : 0) - 2.9) * U; }
@@ -88,6 +88,7 @@ function layout() {
 /* ---------- canvas helpers ---------- */
 function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 const FONT = '"Inter", "Helvetica Neue", Arial, system-ui, sans-serif';
+const MONO = '"JetBrains Mono", "SFMono-Regular", Menlo, Consolas, monospace';
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
@@ -107,12 +108,17 @@ function drawFace(ctx, x, y, w, h, edge) {
 export async function mount(opts) {
   const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {} } = opts;
   const renderer = new WebGLRenderer({ canvas: el, antialias: true, alpha: false, powerPreference: "high-performance" });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.75));
+  // the pixel ratio steps down on a machine that cannot keep up (see the frame loop)
+  let dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.75);
+  renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  // the shadows only change while a key or the hand moves: drawn again then, not every frame
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
   function onContextLost(e) { e.preventDefault(); disposed = true; onLost(); }
   el.addEventListener("webglcontextlost", onContextLost);
@@ -136,6 +142,8 @@ export async function mount(opts) {
   scene.add(key, key.target);
   const rim = new DirectionalLight(GREEN, 0.6); rim.position.set(0.2, 0.35, -0.9); scene.add(rim);
   const screenGlow = new PointLight(0xbfe3d2, 0.6, 0.9, 1.6); screenGlow.position.set(0, 0.3, -0.25); scene.add(screenGlow);
+  // a small green light that hangs over the key the page is on
+  const spot = new PointLight(GREEN, 0, 0.09, 2); scene.add(spot);
 
   /* desk: near-black, so the green underglow is the only colour on it */
   const desk = new Mesh(new PlaneGeometry(14, 10), new MeshStandardMaterial({ color: 0x020202, roughness: 0.9, metalness: 0 }));
@@ -251,29 +259,27 @@ export async function mount(opts) {
   const strip = new Mesh(new BoxGeometry(deckW - 0.02, 0.0012, 0.0012), new MeshBasicMaterial({ color: 0xa9dcc3 }));
   strip.position.set(0, 0.0011, deckZ + deckD / 2 + 0.0002); board.add(strip);
 
-  /* the volume roller: Hear my story */
+  /* Hear my story: a small LED screen, top right, where a media display would
+     sit. It shows a voice waveform, which moves while the visitor is on it */
   const storySpec = specialByCode[ROLLER.code];
-  let roller = null;
+  let led = null;
   if (storySpec) {
     const rx = (ROLLER.x - BOARD_U / 2) * U, rz = rowZ(ROLLER.row);
     const g = new Group(); g.position.set(rx, BODY_Y, rz); board.add(g);
-    const housing = new Mesh(new RoundedBoxGeometry(0.036, 0.004, 0.016, 2, 0.0018), new MeshStandardMaterial({ color: 0x050606, roughness: 0.8 }));
-    housing.position.y = 0.002; g.add(housing);
-    const wheel = new Mesh(new CylinderGeometry(0.0072, 0.0072, 0.03, 48, 1), new MeshPhysicalMaterial({ map: knurlTexture(maxAniso), metalness: 0.85, roughness: 0.32, color: 0x8a918d }));
-    wheel.rotation.z = Math.PI / 2; wheel.position.y = 0.0062; wheel.castShadow = true; g.add(wheel);
-    const ring = new Mesh(new PlaneGeometry(0.046, 0.026).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false }));
+    const LW = 0.04, LD = 0.017;
+    const bezel = new Mesh(new RoundedBoxGeometry(LW, 0.004, LD, 2, 0.0016), new MeshPhysicalMaterial({ color: 0x070808, metalness: 0.5, roughness: 0.35, clearcoat: 0.4 }));
+    bezel.position.y = 0.002; bezel.castShadow = true; g.add(bezel);
+    const lc = canvas(640, 272); const lctx = lc.getContext("2d");
+    const ltex = new CanvasTexture(lc); ltex.colorSpace = SRGBColorSpace; ltex.anisotropy = maxAniso;
+    const lscreen = new Mesh(new PlaneGeometry(LW - 0.003, LD - 0.003), new MeshBasicMaterial({ map: ltex, toneMapped: false }));
+    lscreen.rotation.x = -Math.PI / 2; lscreen.position.y = 0.0041; g.add(lscreen);
+    const ring = new Mesh(new PlaneGeometry(LW + 0.012, LD + 0.012).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false }));
     ring.position.y = 0.0005; g.add(ring);
-    // a voice meter beside it, that moves while the roller is hovered or reached
-    const bars = [];
-    const barMat = new MeshBasicMaterial({ color: GREEN });
-    for (let i = 0; i < 5; i++) {
-      const b = new Mesh(new BoxGeometry(0.0018, 0.001, 0.0012), barMat);
-      b.position.set(-0.012 + i * 0.006, 0.0042, 0.0098); g.add(b); bars.push(b);
-    }
-    wheel.userData.id = storySpec.id; housing.userData.id = storySpec.id;
-    pickables.push(wheel, housing);
-    roller = { group: g, wheel, ring, bars, spin: 0, near: false, until: 0 };
-    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: wheel, top: null, ring, press: 0, lit: 0 };
+    bezel.userData.id = storySpec.id; lscreen.userData.id = storySpec.id;
+    pickables.push(bezel, lscreen);
+    drawLed(lctx, lc, 0, false); ltex.needsUpdate = true;
+    led = { group: g, ctx: lctx, c: lc, tex: ltex, near: false, drawn: 0 };
+    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: bezel, top: null, ring, press: 0, lit: 0 };
   }
 
   /* ---------- monitor, mouse ---------- */
@@ -289,7 +295,7 @@ export async function mount(opts) {
   const halo = new Mesh(new PlaneGeometry(0.9, 0.6), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }));
   halo.position.set(0, 0.33, -0.03); monitor.add(halo);
 
-  const mouse = new Group(); mouse.position.set(0.31, 0, 0.07); scene.add(mouse);
+  const mouse = new Group(); mouse.position.set(0.35, 0, 0.07); scene.add(mouse);
   const mouseBody = new Mesh(new SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), new MeshPhysicalMaterial({ color: 0x080909, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.3 }));
   mouseBody.scale.set(0.031, 0.036, 0.06); mouseBody.castShadow = true; mouse.add(mouseBody);
   const mouseGlow = new Mesh(new PlaneGeometry(0.11, 0.17).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: poolTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
@@ -326,15 +332,34 @@ export async function mount(opts) {
   let press = null;             // { id, t, onDip, dipped }
   let width = 1, height = 1;
   let needsFrame = true, running = false, visible = true, disposed = false;
-  let frames = 0;
+  let frames = 0, shadowTail = 2, slowAvg = 0.016, slowN = 0;
   // after anything moves the scene draws for a little longer, then stops
   // until the next scroll, hover or press
   const IDLE_MS = 2500;
   let lastMove = 0;
   const raycaster = new Raycaster(); const pointer = new Vector2();
 
-  function setScreen(s) { drawScreen(scx, sc, s || {}); screenTex.needsUpdate = true; wake(); }
-  drawScreen(scx, sc, opts.screen || {}); screenTex.needsUpdate = true;
+  // the name types itself in the first time the desk is shown, as on the main site
+  let typing = null, typed = false, typedDraw = "";
+  function setScreen(s) {
+    s = s || {};
+    if (!s.title && !typed) { typed = true; typing = { s, t0: 0 }; drawScreen(scx, sc, s, 0, true); }
+    else { typing = null; drawScreen(scx, sc, s); }
+    screenTex.needsUpdate = true; wake();
+  }
+  setScreen(opts.screen);
+  function typeFrame(now) {
+    if (!typing.t0) typing.t0 = now;
+    const e = now - typing.t0 - 500;
+    const NAME = 7, TAG = 44;
+    const n = e < 0 ? 0 : e < NAME * 110 ? Math.floor(e / 110) + 1 : e < NAME * 110 + 300 ? NAME : Math.min(NAME + TAG, NAME + Math.floor((e - NAME * 110 - 300) / 32) + 1);
+    const doneAt = NAME * 110 + 300 + TAG * 32;
+    const caret = e < doneAt || Math.floor((e - doneAt) / 480) % 2 === 0;
+    const sig = n + ":" + caret;
+    if (sig !== typedDraw) { typedDraw = sig; drawScreen(scx, sc, typing.s, n, caret); screenTex.needsUpdate = true; }
+    // the caret blinks a few times, then stays
+    if (e > doneAt + 2900) { drawScreen(scx, sc, typing.s); screenTex.needsUpdate = true; typing = null; }
+  }
 
   function resize() {
     const r = el.getBoundingClientRect();
@@ -414,7 +439,8 @@ export async function mount(opts) {
     if (disposed) return;
     running = false;
     const dt = Math.min(0.05, (now - (frame.last || now)) / 1000); frame.last = now;
-    let moving = false, meter = false;
+    let moving = false, meter = false, shadowDirty = false;
+    if (typing) { typeFrame(now); moving = true; }
 
     goalPose(goal);
     if (!camInit) { cam.pos.copy(goal.pos); cam.look.copy(goal.look); cam.up.copy(goal.up); camInit = true; }
@@ -452,34 +478,47 @@ export async function mount(opts) {
       }
     }
 
+    // the key the page is talking about stands up, glows and lights its
+    // neighbours; the other content keys step back while it does
+    const ek = 1 - Math.pow(0.002, dt);
     for (const id in specialMeshes) {
       const e = specialMeshes[id];
-      const want = id === active ? 1 : (id === hovered ? 0.7 : 0.18);
-      e.lit += (want - e.lit) * (1 - Math.pow(0.002, dt));
+      const want = id === active ? 1 : (id === hovered ? 0.7 : (active ? 0.08 : 0.18));
+      const wantUp = id === active ? 1 : 0;
+      e.lit += (want - e.lit) * ek;
+      e.up = (e.up || 0) + (wantUp - (e.up || 0)) * ek;
       if (Math.abs(want - e.lit) > 0.002) moving = true;
-      e.group.position.y = BODY_Y - e.press * 0.0034;
-      e.ring.material.opacity = 0.22 + 0.78 * e.lit;
+      if (Math.abs(wantUp - e.up) > 0.002) { moving = true; shadowDirty = true; }
+      if (e.press) shadowDirty = true;
+      e.group.position.y = BODY_Y - e.press * 0.0034 + e.up * 0.0022;
+      e.ring.material.opacity = 0.18 + 0.82 * e.lit;
+      e.ring.scale.setScalar(1 + 0.45 * e.up);
       if (e.top) {
-        e.cap.material.emissiveIntensity = 0.05 * e.lit;
-        e.top.material.emissiveIntensity = 0.28 + 0.4 * e.lit;
+        e.cap.material.emissiveIntensity = 0.04 * e.lit + 0.22 * e.up;
+        e.top.material.emissiveIntensity = 0.24 + 0.36 * e.lit + 0.3 * e.up;
       }
     }
-    if (roller) {
-      // the meter plays for a few seconds when the roller is reached or hovered, then rests, so the scene can sleep
-      const near = active === storySpec.id || hovered === storySpec.id;
-      if (near && !roller.near) roller.until = now + 2600;
-      roller.near = near;
-      const lively = near && now < roller.until;
-      roller.spin += dt * (lively ? 2.2 : 0);
-      roller.wheel.rotation.x = roller.spin;
-      roller.bars.forEach((b, i) => {
-        const h = lively ? 0.0015 + 0.006 * Math.abs(Math.sin(now / 160 + i * 1.7) * Math.sin(now / 410 + i)) : 0.0012;
-        b.scale.y = h / 0.001; b.position.y = 0.0036 + h / 2;
-      });
-      meter = lively;
+    const ae = active && specialMeshes[active];
+    if (ae) { spot.position.set(ae.key.px, BODY_Y + 0.024, ae.key.pz + 0.004); spot.intensity = 0.006 * ae.up; }
+    else spot.intensity = 0;
+    if (led) {
+      // the waveform moves while the visitor is on the story, at about 24 frames a second
+      const near = active === storySpec.id || hovered === storySpec.id || focusId === storySpec.id;
+      if (near && now - led.drawn > 40) { drawLed(led.ctx, led.c, now, true); led.tex.needsUpdate = true; led.drawn = now; }
+      else if (!near && led.near) { drawLed(led.ctx, led.c, 0, false); led.tex.needsUpdate = true; }
+      led.near = near;
+      meter = near;
     }
+    if (shadowDirty || press || shadowTail > 0) { renderer.shadowMap.needsUpdate = true; shadowTail = shadowDirty || press ? 2 : shadowTail - 1; }
     renderer.render(scene, camera);
     frames++;
+    // a slow machine: if frames in a row take over 30 ms, draw fewer pixels
+    if (moving && dt > 0) {
+      slowAvg = slowAvg * 0.94 + dt * 0.06;
+      if (++slowN > 45 && slowAvg > 0.03 && dpr > 1) {
+        dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(width, height, false); slowN = 0; slowAvg = 0.016;
+      }
+    }
     needsFrame = false;
     if (moving) lastMove = now;
     if (visible && !frozen && (moving || meter || now - lastMove < IDLE_MS)) schedule(moving, meter ? 33 : 90);
@@ -607,13 +646,30 @@ function knitTexture() {
   const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(8, 4); t.colorSpace = SRGBColorSpace;
   return t;
 }
-function knurlTexture(aniso) {
-  const c = canvas(256, 64); const ctx = c.getContext("2d");
-  ctx.fillStyle = "#6f7672"; ctx.fillRect(0, 0, 256, 64);
-  ctx.fillStyle = "#1c1f1d";
-  for (let x = 0; x < 256; x += 6) ctx.fillRect(x, 0, 2, 64);
-  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = aniso;
-  return t;
+/* the story's LED screen: a label, a play mark and a voice waveform, lit
+   green on black like a dot-matrix display. t moves the wave; still, it rests
+   in the shape of a spoken phrase */
+function drawLed(ctx, c, t, lively) {
+  const W = c.width, H = c.height;
+  ctx.fillStyle = "#010302"; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = "rgba(121,179,151,0.07)";
+  for (let y = 4; y < H; y += 8) for (let x = 4; x < W; x += 8) ctx.fillRect(x, y, 3, 3);
+  ctx.textBaseline = "middle"; ctx.textAlign = "left";
+  ctx.fillStyle = "#a9e0c4"; ctx.font = "700 44px " + FONT;
+  ctx.beginPath(); ctx.moveTo(34, 34); ctx.lineTo(34, 74); ctx.lineTo(66, 54); ctx.closePath(); ctx.fill();
+  ctx.fillText("HEAR MY STORY", 84, 56);
+  const n = 30, mid = H * 0.66, gap = (W - 60) / n;
+  ctx.shadowColor = "rgba(121,179,151,0.9)"; ctx.shadowBlur = lively ? 18 : 8;
+  for (let i = 0; i < n; i++) {
+    const env = Math.sin((i + 0.5) / n * Math.PI);
+    const v = lively
+      ? Math.abs(Math.sin(t / 170 + i * 0.9) * Math.sin(t / 430 + i * 0.37)) * 0.85 + 0.15
+      : 0.25 + 0.55 * Math.abs(Math.sin(i * 1.31) * Math.sin(i * 0.47 + 1));
+    const h = Math.max(6, env * v * (H * 0.46));
+    ctx.fillStyle = lively ? "#9fe6c2" : "#5f9c80";
+    ctx.fillRect(30 + i * gap, mid - h / 2, gap * 0.56, h);
+  }
+  ctx.shadowBlur = 0;
 }
 /* a soft-edged square: the light that spills out from under a key */
 function glowTexture() {
@@ -677,26 +733,50 @@ async function paintSpecial(e, base) {
   e.tex.needsUpdate = true;
 }
 
-/* the monitor: the owner's name, then whatever the keyboard is on */
-function drawScreen(ctx, c, s) {
-  const W = c.width, H = c.height;
+/* the monitor: the main site's terminal window, drawn to its proportions
+   (its 512 x 272 screen, scaled up) - "> whoami", the name and the line under
+   it, typed in. Once the keyboard is on a key, the window shows that key.
+   n is how many characters are typed so far; caret shows the cursor */
+const SCREEN_NAME = "Avinash", SCREEN_TAG = "AI Product Manager · Metacognist & Philomath";
+function drawScreen(ctx, c, s, n = Infinity, caret = true) {
+  const W = c.width, H = c.height, k = W / 512, top = (H - 272 * k) / 2;
+  const X = (x) => x * k, Y = (y) => top + y * k;
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
-  const g = ctx.createRadialGradient(W * 0.72, H * 0.3, 0, W * 0.72, H * 0.3, H * 0.9);
-  g.addColorStop(0, "rgba(121,179,151,0.16)"); g.addColorStop(1, "rgba(0,0,0,0)");
-  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = "rgba(121,179,151,0.35)"; ctx.lineWidth = 3; ctx.strokeRect(40, 40, W - 80, H - 80);
-  ctx.textBaseline = "top"; ctx.textAlign = "left";
-  ctx.fillStyle = "#79b397"; ctx.font = "600 34px " + FONT;
-  ctx.fillText((s.kicker || "AI product manager").toUpperCase(), 110, 170);
-  ctx.fillStyle = "#f5f5f7"; ctx.font = "700 " + (s.big ? 118 : 96) + "px " + FONT;
-  wrap(ctx, s.title || "Avinash Garudapalli", 110, 228, W - 220, s.big ? 128 : 106, 2);
-  ctx.fillStyle = "rgba(220,230,224,0.75)"; ctx.font = "400 40px " + FONT;
-  wrap(ctx, s.sub || "", 110, H - 250, W - 220, 54, 2);
-  if (s.of) {
-    for (let i = 0; i < s.of; i++) {
-      ctx.fillStyle = i <= s.at ? "#79b397" : "rgba(220,230,224,0.16)";
-      ctx.fillRect(110 + i * ((W - 220) / s.of), H - 120, (W - 220) / s.of - 10, 6);
+  // window chrome
+  ctx.fillStyle = "#131512"; ctx.fillRect(0, Y(0), W, X(28));
+  [["#FF6B4A", 18], ["#79B397", 34], ["#79B397", 50]].forEach(([col, x]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(x), Y(14), X(4), 0, Math.PI * 2); ctx.fill(); });
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  ctx.fillStyle = "#3C3E41"; ctx.font = "400 " + X(10.5) + "px " + MONO;
+  ctx.fillText(s.bar || "avinash - session 01", X(72), Y(18));
+  // the prompt, then the name and the line, typed
+  ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(13) + "px " + MONO;
+  ctx.fillText("> " + (s.cmd || "whoami"), X(34), Y(74));
+  if (s.title) {
+    ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + X(40) + "px " + FONT;
+    wrap(ctx, s.title, X(32), Y(132), X(450), X(44), 2);
+    ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(16) + "px " + FONT;
+    wrap(ctx, s.sub || "", X(35), Y(208), X(440), X(22), 2);
+    if (s.of) {
+      for (let i = 0; i < s.of; i++) {
+        ctx.fillStyle = i <= s.at ? "#79B397" : "rgba(220,230,224,0.14)";
+        ctx.fillRect(X(35) + i * (X(440) / s.of), Y(248), X(440) / s.of - X(3), X(2.5));
+      }
     }
+    return;
+  }
+  const name = SCREEN_NAME.slice(0, n), tag = SCREEN_TAG.slice(0, Math.max(0, n - SCREEN_NAME.length));
+  ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + X(62) + "px " + FONT;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = X(-1) + "px";
+  ctx.fillText(name, X(32), Y(140));
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
+  ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(18) + "px " + FONT;
+  ctx.fillText(tag, X(35), Y(182));
+  if (caret) {
+    // the cursor sits after whatever is being typed
+    let cx, cy, ch;
+    if (n <= SCREEN_NAME.length) { ctx.font = "700 " + X(62) + "px " + FONT; cx = X(36) + ctx.measureText(name).width; cy = Y(96); ch = X(48); }
+    else { ctx.font = "400 " + X(18) + "px " + FONT; cx = X(39) + ctx.measureText(tag).width; cy = Y(164); ch = X(22); }
+    ctx.fillStyle = "#79B397"; ctx.fillRect(cx, cy, X(10) * 0.8, ch);
   }
 }
 function wrap(ctx, text, x, y, w, lh, max) {

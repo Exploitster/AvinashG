@@ -71,6 +71,13 @@ Content keys show only a logo or icon. The logo images are small rasters
 today, so they soften when the camera zooms in; vector or 512px-plus
 versions would fix that (see the content-gaps report).
 
+v2's home scroll glides from stop to stop with Lenis and its Snap add-on
+(MIT, bundled into `v2-scene.js`), not CSS scroll snap. Pages open in a sheet
+(`#panelBar` header with Close, then `#view`); its CSS classes are `sheet-*`
+because the copied source already uses `panel-*` inside pages. The résumé is
+not a key: the bottom dock holds View résumé (left), the Ask bar (middle) and
+Top view (right) on every page.
+
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.
 

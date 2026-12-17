@@ -21,7 +21,7 @@ const { resumeUrl, storyFilm } = createRequire(import.meta.url)("./lib/site.cjs"
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
 const OUT = resolve(root, "docs/index.html");
-/* The laptop-and-keyboard version is a separate experiment with its own
+/* The keyboard version is a separate experiment with its own
    source, published at /v2 so the live homepage is never touched by it. */
 const V2_SRC = resolve(root, "design/v2/avinash-laptop.html");
 const V2_OUT = resolve(root, "docs/v2.html");

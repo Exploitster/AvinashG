@@ -106,23 +106,24 @@ async function idleDraws(page) {
       await page.waitForSelector("body.kb-ready", { timeout: 90000 });
       const map = await page.evaluate(() => __kbMap);
       const act = id => map.keys.find(k => k.id === id).act;
-      assert.equal(map.order.length, 20, "twenty checkpoints");
+      assert.equal(map.order.length, 19, "nineteen checkpoints");
       assert.deepEqual(map.order.slice(0, 2), ["about", "story"]);
-      assert.deepEqual(map.order.slice(-2), ["caps", "connect"]);
-      assert.equal(await page.evaluate(() => document.querySelectorAll("#kbRunway .kbh-stop").length), 22, "a snap point for the desk, the top view and each checkpoint");
-      assert.ok(await page.evaluate(() => document.documentElement.classList.contains("kb-snap")), "the home route snaps stop to stop");
-      console.log("PASS the desk opens the page, then the top view and 20 checkpoints, each a snap point");
+      assert.deepEqual(map.order.slice(-2), ["thinking", "connect"]);
+      assert.ok(!map.keys.some(k => k.id === "resume" || k.code === "Numpad0" || k.code === "CapsLock"), "the résumé is not a key");
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#kbRunway .kbh-stop").length), 21, "a stop for the desk, the top view and each checkpoint");
+      assert.ok(await page.evaluate(() => document.documentElement.classList.contains("lenis") && !document.documentElement.classList.contains("kb-snap")), "the home route glides stop to stop with Lenis, not CSS snap");
+      console.log("PASS the desk opens the page, then the top view and 19 checkpoints, each a stop the scroll glides to");
 
       for (let i = 0; i < map.order.length; i++) await toCheckpoint(page, i);
       console.log("PASS scrolling reaches every checkpoint in the site's order, each with its card");
 
       // the crisp keys: every face texture is mipmapped at the GPU's best anisotropy
       const tex = await page.evaluate(() => __kb.textureInfo());
-      assert.ok(tex.length >= 30, "a face texture per content key");
+      assert.ok(tex.length >= map.keys.length - 1, "a face texture per key but the story LED screen: " + tex.length);
       for (const t of tex) assert.ok(t.mipmaps && t.anisotropy === t.max && t.w >= 512, "face " + t.id + ": " + JSON.stringify(t));
       console.log("PASS every content key face is 512px a unit or more, mipmapped, at full anisotropy");
 
-      // hover a key: its card; the story roller offers the film
+      // hover a key: its card; the story LED screen offers the film
       await toCheckpoint(page, map.order.indexOf("fest"));
       await camRest(page, "fest");
       for (const id of ["fest", "aiesec", "ef"]) {
@@ -133,7 +134,7 @@ async function idleDraws(page) {
       await page.mouse.move(4, 450);
       await toCheckpoint(page, map.order.indexOf("story"));
       assert.match(await page.locator("#kbCard .kb-card-go").textContent(), /Hear my story/);
-      console.log("PASS hovering a key shows its card; the volume roller's card offers Hear my story");
+      console.log("PASS hovering a key shows its card; the LED screen's card offers Hear my story");
 
       // AE1: click a key, the hand presses it, the panel opens; Esc lands back on that key
       const i = map.order.indexOf("chat360");
@@ -146,7 +147,7 @@ async function idleDraws(page) {
       await page.waitForFunction(() => __kb.handVisible(), null, { timeout: 15000 });
       await routeIs(page, act("chat360"));
       await pressDone(page);
-      assert.ok(await page.evaluate(() => document.body.classList.contains("kb-panel") && !document.getElementById("panelClose").hidden));
+      assert.ok(await page.evaluate(() => document.body.classList.contains("kb-panel") && !document.getElementById("panelBar").hidden));
       assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector(".kbs-veil")).visibility === "visible"), "the keyboard dims behind the panel");
       await page.keyboard.press("Escape");
       await atHome(page);
@@ -166,10 +167,9 @@ async function idleDraws(page) {
       await press(["Numpad7"], "#/about");
       await press(["Digit7"], "#/about");
       await press(["F1"], "#/lab/0");
-      await press(["Numpad0"], "#/resume");
       await page.keyboard.down("Shift"); await page.keyboard.up("Shift");
       await routeIs(page, "#/contact"); await pressDone(page); await page.keyboard.press("Escape"); await atHome(page); await page.waitForTimeout(650);
-      console.log("PASS V, Numpad 7, the digit 7, F1, Numpad 0 and Shift alone open their pages");
+      console.log("PASS V, Numpad 7, the digit 7, F1 and Shift alone open their pages");
 
       // every physical key, against literal pages (not the key table itself)
       const codes = map.keys.map(k => k.code);
@@ -207,14 +207,27 @@ async function idleDraws(page) {
       await routeIs(page, "#/rate"); await pressDone(page);
       await page.waitForSelector("#rideStage.is-3d", { timeout: 90000 });
       await page.keyboard.press("Escape"); await atHome(page); await page.waitForTimeout(650);
-      await page.keyboard.press("CapsLock");
-      await routeIs(page, "#/resume"); await pressDone(page);
+      // Caps and Numpad 0 are plain keys now: the résumé has its own button
+      for (const k of ["CapsLock", "Numpad0"]) { await page.keyboard.press(k); await page.waitForTimeout(700); assert.equal(await hash(page), "", k + " opens nothing"); await pressDone(page); }
+      await page.keyboard.press("Numpad7"); await routeIs(page, "#/about"); await pressDone(page);
       // in a panel only Esc and the panel answer
       await page.keyboard.press("KeyV");
       await page.waitForTimeout(800);
-      assert.equal(await hash(page), "#/resume", "letters do nothing over a panel");
+      assert.equal(await hash(page), "#/about", "letters do nothing over a panel");
       await page.keyboard.press("Escape"); await atHome(page);
-      console.log("PASS Alt opens the ride, Caps the résumé, and letters stand down while a panel is open");
+      console.log("PASS Alt opens the ride, Caps and Numpad 0 open nothing, and letters stand down while a panel is open");
+
+      // the dock: the résumé on the left, Top view on the right, from a panel too
+      const res = page.locator("#kbDock #kbResume");
+      assert.match(await res.getAttribute("href"), /drive\.google\.com/);
+      assert.equal(await res.getAttribute("target"), "_blank");
+      await page.waitForTimeout(650);
+      await page.keyboard.press("Numpad6"); await routeIs(page, "#/beyond"); await pressDone(page);
+      await page.locator("#kbDock #kbTopBtn").click();
+      await atHome(page);
+      const topY = await stopY(page, -1);
+      await page.waitForFunction(t => Math.abs(scrollY - t) < 4, topY, { timeout: 30000 });
+      console.log("PASS the dock opens the résumé in a new tab, and Top view goes from a panel to the keyboard's top view");
 
       await page.keyboard.press("Slash");
       await page.waitForFunction(() => document.activeElement && document.activeElement.id === "askInput", null, { timeout: 15000 });
@@ -237,7 +250,7 @@ async function idleDraws(page) {
       await pressDone(page);
       console.log("PASS Esc returns to the desk, with a guard straight after a panel closes");
 
-      // the story film from the roller, and its keys are its own
+      // the story film from the LED screen, and its keys are its own
       await page.locator('#kbDom [data-kb="story"]').evaluate(b => b.click());
       await page.waitForFunction(() => !document.getElementById("storyScrim").hidden, null, { timeout: 30000 });
       await pressDone(page);
@@ -246,7 +259,7 @@ async function idleDraws(page) {
       assert.equal(await hash(page), "", "keys pressed in the story player leave the page alone");
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => document.getElementById("storyScrim").hidden);
-      console.log("PASS the volume roller plays the story film, whose keys are its own");
+      console.log("PASS the LED screen plays the story film, whose keys are its own");
 
       // the keyboard sleeps when nothing moves, and wakes on scroll
       await toCheckpoint(page, 3);
@@ -313,6 +326,9 @@ async function idleDraws(page) {
       await routeIs(page, map.keys.find(k => k.id === "yapita").act);
       await pressDone(page);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll");
+      // the sheet's header: the page's name on the left, Close on the right, the page's width
+      const bar = await page.evaluate(() => { const b = document.getElementById("panelBar"), x = document.getElementById("panelClose").getBoundingClientRect(), v = document.getElementById("view").getBoundingClientRect(); return { dir: getComputedStyle(b).flexDirection, h: b.getBoundingClientRect().height, x: x.right, w: b.getBoundingClientRect().width, vw: v.width }; });
+      assert.ok(bar.dir === "row" && bar.h <= 64 && bar.x > 393 - 40 && Math.abs(bar.w - bar.vw) < 2, "the sheet header: " + JSON.stringify(bar));
       await page.locator("#panelClose").tap();
       await atHome(page);
       assert.deepEqual(errors, []);

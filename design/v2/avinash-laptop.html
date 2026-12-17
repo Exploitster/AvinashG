@@ -3338,6 +3338,9 @@
   body { --topbar-h: 8px; }
   .topbar, .drawer, .drawer-scrim, .edge-rail, #dust, .stage, #spacer, .intro-actions { display: none !important; }
   html.kb-snap { scroll-snap-type: y mandatory; }
+  html.lenis, html.lenis body { height: auto; }
+  html.lenis.lenis-smooth { scroll-behavior: auto !important; }
+  html.lenis.lenis-stopped { overflow: hidden; }
 
   .kbs { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #000; }
   .kbs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity .9s ease, filter .4s ease; }
@@ -3397,21 +3400,40 @@
   .kb-logo svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   kbd.kb-kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .22); border-bottom-width: 2px; font: 600 .78rem var(--f-mono); color: var(--paper); text-align: center; white-space: nowrap; }
 
-  /* the highlight card: one design for hover, focus and a checkpoint */
-  .kb-card { position: absolute; z-index: 3; box-sizing: border-box; left: clamp(16px, 4vw, 56px); top: clamp(20px, 6vh, 64px); width: min(380px, calc(100vw - 32px));
-    background: rgba(6, 8, 7, .84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    border: 1px solid rgba(var(--signal-rgb), .34); border-radius: var(--md-r-m); padding: 18px 20px 16px; color: var(--paper);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 30px rgba(var(--signal-rgb), .08); opacity: 0; transform: translateY(8px); transition: opacity .28s ease, transform .28s ease; pointer-events: none; }
+  /* the highlight card: one design for hover, focus and a checkpoint. It
+     shows enough of the page - a hook, numbers, lines and a peek - to make
+     the visitor want the rest */
+  .kb-card { position: absolute; z-index: 3; box-sizing: border-box; left: clamp(16px, 4vw, 56px); top: clamp(20px, 6vh, 64px); width: min(408px, calc(100vw - 32px));
+    max-height: calc(100vh - clamp(20px, 6vh, 64px) - 112px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
+    background: rgba(6, 8, 7, .9); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    border: 1px solid rgba(var(--signal-rgb), .34); border-radius: 18px; padding: 18px 20px 16px; color: var(--paper);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 30px rgba(var(--signal-rgb), .08); opacity: 0; transform: translateY(10px) scale(.985); transform-origin: 0 0;
+    transition: opacity .32s cubic-bezier(.2, .7, .2, 1), transform .32s cubic-bezier(.2, .7, .2, 1); pointer-events: none; }
   .kb-card.on { opacity: 1; transform: none; pointer-events: auto; }
-  .kb-card-k { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 10px; font-family: var(--f-mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
+  .kb-card.swap > * { animation: kbCardIn .34s cubic-bezier(.2, .7, .2, 1) both; }
+  .kb-card.swap > :nth-child(2) { animation-delay: .03s; } .kb-card.swap > :nth-child(3) { animation-delay: .06s; } .kb-card.swap > :nth-child(n+4) { animation-delay: .09s; }
+  @keyframes kbCardIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .kb-card-k { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 12px; font-family: var(--f-mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
   .kb-card-k span { color: var(--dim-2); letter-spacing: .04em; }
   .kb-card-h { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
-  .kb-card h3 { margin: 0; font-size: 1.12rem; line-height: 1.2; }
-  .kb-card-sub { margin: 3px 0 0; color: var(--dim); font-size: .88rem; }
-  .kb-card ul { margin: 0 0 12px; padding: 0 0 0 18px; color: #dfe5e1; font-size: .92rem; line-height: 1.45; }
-  .kb-card li + li { margin-top: 5px; }
+  .kb-card-h > div { min-width: 0; }
+  .kb-card h3 { margin: 0; font-size: 1.14rem; line-height: 1.2; overflow-wrap: anywhere; }
+  .kb-card-sub { margin: 3px 0 0; color: var(--dim); font-size: .86rem; line-height: 1.4; }
+  .kb-card-hook { margin: 2px 0 12px; font-size: .98rem; font-weight: 600; line-height: 1.35; color: #cfe9dc; }
+  .kb-card-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+  .kb-card-stats div { min-width: 0; padding: 8px 10px; border-radius: 10px; background: rgba(var(--signal-rgb), .07); border: 1px solid rgba(var(--signal-rgb), .18); }
+  .kb-card-stats dt { font-size: 1.02rem; font-weight: 700; color: var(--paper); line-height: 1.15; overflow-wrap: anywhere; }
+  .kb-card-stats dd { margin: 2px 0 0; font-size: .74rem; line-height: 1.3; color: var(--dim); }
+  .kb-card > ul { margin: 0 0 12px; padding: 0 0 0 18px; color: #dfe5e1; font-size: .9rem; line-height: 1.45; }
+  .kb-card > ul li + li { margin-top: 5px; }
+  .kb-card-peek { margin: 0 0 14px; }
+  .kb-card-peek p { margin: 0 0 6px; font-family: var(--f-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim-2); }
+  .kb-card-peek ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .kb-card-peek li { padding: 4px 10px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .14); font-size: .78rem; color: #d6ddd9; line-height: 1.3; }
   .kb-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .kb-card-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--signal); color: #04150E; font-weight: 600; font-size: .9rem; text-decoration: none; }
+  .kb-card-go { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border-radius: 999px; background: var(--signal); color: #04150E; font-weight: 600; font-size: .9rem; text-decoration: none; transition: transform .2s, box-shadow .2s; }
+  .kb-card-go:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(var(--signal-rgb), .35); }
+  .kb-card-go span { transition: transform .2s; } .kb-card-go:hover span { transform: translateX(3px); }
   .kb-card-go:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
   .kb-card-key { margin: 0; font-size: .8rem; color: var(--dim-2); }
 
@@ -3429,19 +3451,59 @@
   body.kb-panel.kb-flat .kbs-veil { display: none; }
   body.kb-panel .kb-card, body.kb-panel .kbs-progress { visibility: hidden; }
   body.kb-panel .jr-hud { top: 84px; }
-  body.kb-panel #view { position: relative; z-index: 5; box-sizing: border-box; width: min(1180px, calc(100% - 24px)); max-width: none; margin: clamp(12px, 4vh, 40px) auto 0;
-    padding: 30px clamp(16px, 3vw, 44px) 8px; background: rgba(4, 6, 5, .94); border: 1px solid rgba(var(--signal-rgb), .38); border-bottom: 0; border-radius: 22px 22px 0 0;
-    box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 60px rgba(var(--signal-rgb), .1); overflow-x: clip; }
-  body.kb-panel .site-footer { position: relative; z-index: 5; box-sizing: border-box; width: min(1180px, calc(100% - 24px)); margin: 0 auto; padding-bottom: 96px;
-    background: rgba(4, 6, 5, .94); border: 1px solid rgba(var(--signal-rgb), .38); border-top-color: var(--rule); border-radius: 0 0 22px 22px; overflow-x: clip; }
-  .panel-x { position: fixed; z-index: 30; top: clamp(14px, 3vh, 28px); right: clamp(14px, 3vw, 36px); min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
-    border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .5); background: rgba(5, 7, 6, .9); color: var(--paper); font: 600 .8rem var(--f-mono); letter-spacing: .06em; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
-  .panel-x[hidden] { display: none; }
-  .panel-x svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
-  .panel-x:hover, .panel-x:focus-visible { border-color: var(--signal); color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .3); }
+  /* an open page is a sheet: a fixed header with the key it came from and
+     the close button, then the page, opaque, on its own column */
+  body { --sheet-w: min(1100px, calc(100% - 32px)); --sheet-top: clamp(10px, 2.4vh, 22px); --sheet-bar: 64px; --sheet-pad: clamp(18px, 3.4vw, 52px); }
+  body.kb-panel #view { position: relative; z-index: 5; box-sizing: border-box; width: var(--sheet-w); max-width: none; margin: calc(var(--sheet-top) + var(--sheet-bar)) auto 0;
+    padding: 34px var(--sheet-pad) 12px; background: #060807; border: 1px solid rgba(var(--signal-rgb), .3); border-top: 0; border-bottom: 0;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, .6); overflow-x: clip; animation: kbSheetIn .42s cubic-bezier(.2, .7, .2, 1) both; }
+  body.kb-panel .site-footer { position: relative; z-index: 5; box-sizing: border-box; width: var(--sheet-w); margin: 0 auto calc(var(--sheet-top) + 96px); padding-bottom: 40px;
+    background: #060807; border: 1px solid rgba(var(--signal-rgb), .3); border-top-color: var(--rule); border-radius: 0 0 22px 22px; overflow-x: clip; animation: kbSheetIn .42s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes kbSheetIn { from { opacity: 0; } to { opacity: 1; } }
+  /* inside the sheet, a page's first section needs no room for the main
+     site's top bar, and full-bleed parts bleed to the sheet's edges, not the screen's */
+  body.kb-panel #view > section:first-child { padding-top: 22px; }
+  body.kb-panel #view > .band { margin-left: calc(-1 * var(--sheet-pad)); margin-right: calc(-1 * var(--sheet-pad)); padding-left: var(--sheet-pad); padding-right: var(--sheet-pad); }
+  body.kb-panel #view > .band:first-child { margin-top: -34px; padding-top: 56px; }
+  body.kb-panel .jr-bleed { margin-left: calc(-1 * var(--sheet-pad)); margin-right: calc(-1 * var(--sheet-pad)); }
+  @media (max-width: 780px) {
+    body { --sheet-pad: 0px; }
+    body.kb-panel #view { padding: 8px 0; }
+    body.kb-panel #view > .band:first-child { margin-top: -8px; padding-top: 36px; }
+    body.kb-panel .jr-bleed { margin-left: calc(-1 * var(--page-gutter)); margin-right: calc(-1 * var(--page-gutter)); }
+    body.kb-panel #view > .band { padding-left: var(--page-gutter); padding-right: var(--page-gutter); }
+  }
+  .sheet-bar { position: fixed; z-index: 21; top: var(--sheet-top); left: 50%; transform: translateX(-50%); box-sizing: border-box; width: var(--sheet-w); height: var(--sheet-bar);
+    display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 12px 0 clamp(16px, 2.4vw, 28px);
+    background: rgba(6, 8, 7, .96); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid rgba(var(--signal-rgb), .3); border-radius: 22px 22px 0 0;
+    box-shadow: 0 1px 0 rgba(255, 255, 255, .04), 0 12px 24px -12px rgba(0, 0, 0, .7); animation: kbBarIn .42s cubic-bezier(.2, .7, .2, 1) both; }
+  @keyframes kbBarIn { from { opacity: 0; transform: translate(-50%, -8px); } to { opacity: 1; transform: translateX(-50%); } }
+  .sheet-bar[hidden] { display: none; }
+  .sheet-crumb { min-width: 0; display: flex; align-items: center; gap: 12px; color: var(--paper); }
+  .sheet-crumb .kb-logo { width: 34px; height: 34px; border-radius: 9px; }
+  .sheet-crumb .kb-logo svg { width: 18px; height: 18px; }
+  .sheet-crumb b { font-size: .98rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet-crumb-t > span { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); white-space: nowrap; }
+  .sheet-crumb-t { min-width: 0; display: flex; flex-direction: column; }
+  .sheet-x { flex: 0 0 auto; min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 10px 0 14px;
+    border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45); background: #0a0d0c; color: var(--paper); font: 600 .86rem var(--f-body, inherit); cursor: pointer; transition: border-color .2s, color .2s, box-shadow .2s; }
+  .sheet-x svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+  .sheet-x .kb-kbd { font-size: .7rem; }
+  .sheet-x:hover, .sheet-x:focus-visible { border-color: var(--signal); color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .3); }
 
-  /* the Ask bar, fixed at the bottom of every page */
-  .kbs-dock { position: fixed; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100% - 24px)); }
+  /* the bottom bar, on every page: the résumé on the left, the Ask bar in
+     the middle, the keyboard's top view on the right */
+  .kbs-dock-fade { position: fixed; z-index: 19; left: 0; right: 0; bottom: 0; height: 128px; pointer-events: none; background: linear-gradient(to top, #030404 0, #030404 58%, rgba(3, 4, 4, .8) 76%, transparent); opacity: 0; transition: opacity .3s; }
+  body.kb-panel .kbs-dock-fade, body.kb-flat .kbs-dock-fade { opacity: 1; }
+  .kbs-dock { position: fixed; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(960px, calc(100% - 24px));
+    display: flex; align-items: center; gap: 10px; }
+  .kbs-dock-ask { flex: 1 1 auto; min-width: 0; }
+  .dock-btn { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; min-width: 50px; padding: 0 18px; box-sizing: border-box;
+    border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45); background: rgba(6, 8, 7, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    color: var(--paper); font: 600 .88rem inherit; font-family: inherit; text-decoration: none; cursor: pointer; white-space: nowrap; transition: border-color .2s, color .2s, box-shadow .2s, transform .15s; }
+  .dock-btn svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .dock-btn:hover, .dock-btn:focus-visible { border-color: var(--signal); color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .25); }
+  .dock-btn:active { transform: scale(.97); }
   .kbs-dock .ask { padding: 0; margin: 0; background: none; border: 0; }
   .kbs-dock .ask-label, .kbs-dock .ask-hint { display: none; }
   .kbs-dock .ask-form { margin: 0; flex-wrap: nowrap !important; }
@@ -3453,19 +3515,28 @@
   @media (max-width: 760px) {
     .kbh-intro { top: 18px; left: 0; right: 0; max-width: none; padding: 0 20px; }
     .kbh-intro h1 { font-size: 1.7rem; }
-    .kb-card { top: auto; bottom: calc(78px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); padding: 14px 16px 12px; }
+    .kb-card { top: auto; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); max-height: 52vh; padding: 14px 16px 12px; }
     .kb-card h3 { font-size: 1.02rem; }
-    .kb-card ul { font-size: .86rem; margin-bottom: 10px; }
-    .kb-card li:nth-child(n+3) { display: none; }
+    .kb-card-hook { font-size: .9rem; margin-bottom: 10px; }
+    .kb-card > ul { font-size: .85rem; margin-bottom: 10px; }
+    .kb-card > ul li:nth-child(n+2) { display: none; }
+    .kb-card-stats { margin-bottom: 10px; }
+    .kb-card-stats div { padding: 6px 8px; }
+    .kb-card-peek li:nth-child(n+4) { display: none; }
     .kb-card-key { display: none; }
     .kbs-progress { top: 16px; right: 16px; }
     .kbs-progress i { width: 110px; }
-    body.kb-panel #view, body.kb-panel .site-footer { width: calc(100% - 12px); }
-    body.kb-panel #view { padding: 20px 14px 8px; margin-top: 8px; }
-    .panel-x span { display: none; }
-    .panel-x { top: 10px; right: 10px; }
+    body { --sheet-w: calc(100% - 12px); --sheet-top: 6px; --sheet-bar: 58px; }
+    .sheet-bar { padding-left: 14px; border-radius: 18px 18px 0 0; }
+    .sheet-crumb-t > span { display: none; }
+    .sheet-x > span, .sheet-x .kb-kbd { display: none; }
+    .sheet-x { padding: 0; }
+    .kbs-dock { gap: 8px; width: calc(100% - 16px); }
+    .dock-btn { padding: 0; width: 50px; }
+    .dock-btn span { display: none; }
+    .kbs-dock .ask-send { padding: 0 14px !important; }
   }
-  @media (max-height: 640px) and (min-width: 761px) { .kb-card ul { display: none; } }
+  @media (max-height: 700px) and (min-width: 761px) { .kb-card > ul, .kb-card-peek { display: none; } }
   @media (prefers-reduced-motion: reduce) { .kb-cue i { animation: none; } .kbs-veil, .kb-card { transition: none; } }
 </style>
 
@@ -3940,7 +4011,12 @@
   <div class="kbs-progress" id="kbProgress" aria-hidden="true"><span id="kbProgressN"></span><i><b id="kbProgressBar"></b></i></div>
 </div>
 <div class="kbs-veil" aria-hidden="true"></div>
-<button class="panel-x" id="panelClose" type="button" hidden aria-label="Close and go back to the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Esc</span></button>
+<!-- an open page's header: which key it came from, and the way back -->
+<div class="sheet-bar" id="panelBar" hidden>
+  <div class="sheet-crumb" id="panelCrumb"></div>
+  <button class="sheet-x" id="panelClose" type="button" aria-label="Close and go back to the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span><kbd class="kb-kbd">Esc</kbd></button>
+</div>
+<div class="kbs-dock-fade" aria-hidden="true"></div>
 <div class="kbs-dock" id="kbDock"></div>
 
 <main class="wrap" id="view" tabindex="-1"></main>
@@ -6654,23 +6730,22 @@ function bootPortfolio() {
     { id: "trip", code: "Numpad1", kind: "nav", icon: "route", label: "Trip", title: "What I've been up to", sub: "Lately", text: "One trip, stop by stop: how each stretch went, and what it changed in how I work.", go: "Follow the trip", act: "#/trip" },
     { id: "youtube", code: "Numpad2", kind: "nav", icon: "yt", label: "Video", title: "My story, in five minutes", sub: "Watch on YouTube", text: "An animated short on how I got here: the work, the teams, and the trip in between.", go: "Watch it", act: "#/youtube" },
     { id: "storypage", code: "Numpad3", kind: "nav", icon: "book", label: "Story", title: "The way I think came before the job title", sub: "Story", text: "How I think, why I travel alone, and what either has to do with building product.", go: "Read the story", act: "#/story" },
-    { id: "resume", code: "Numpad0", kind: "nav", icon: "doc", label: "Résumé", title: "Résumé", sub: "Experience, in one place", text: "Every role on one page, with the download.", go: "Open the résumé", act: "#/resume" },
     { id: "contact", code: "NumpadDecimal", kind: "nav", icon: "mail", label: "Contact", title: "Let's talk", sub: "Contact", text: "Open to AI and product management roles.", go: "Get in touch", act: "#/contact" },
     { id: "connect", code: "NumpadEnter", kind: "nav", icon: "arrow", label: "Let's connect", title: "Let's connect", sub: "Email, phone or LinkedIn", text: "Open to AI and product management roles.", go: "Let's connect", act: "#/contact" },
     { id: "top", code: "Escape", kind: "action", icon: "top", label: "Top", title: "Back to the desk", sub: "The start", text: "Back to where the page began.", go: "Back to the top", act: "top" },
     { id: "ask", code: "Tab", kind: "action", icon: "spark", label: "Ask", title: "Ask this portfolio", sub: "Answers come from this site", text: "Type a question in the bar at the bottom.", go: "Ask a question", act: "ask" },
-    { id: "caps", code: "CapsLock", kind: "action", like: "resume" },
     { id: "shift", code: "ShiftLeft", kind: "action", like: "connect" },
     { id: "linkedin", code: "ControlLeft", kind: "action", icon: "linkedin", label: "LinkedIn", title: "LinkedIn", sub: "linkedin.com/in/avinashdevg", text: "My profile, in a new tab.", go: "Open LinkedIn", act: "linkedin" },
     { id: "rate", code: "AltLeft", kind: "action", icon: "bike", label: "Rate", title: "Rate this portfolio", sub: "Rev a motorbike", text: "Hold the throttle: a little is 1, a lot is 5.", go: "Take the ride", act: "#/rate" }
   ];
   /* the scroll stops, in the order the site reads; where two keys do the
-     same thing (Résumé, Let's connect) the stop is the one the order needs */
+     same thing (Let's connect) the stop is the one the order needs. The
+     résumé is not on the keyboard: it has its own button beside the Ask bar */
   var KB_ORDER = ["about", "story", "fest", "aiesec", "yapita", "cordelia", "chat360", "nosh", "ef", "mu",
-    "p1", "p2", "p3", "p4", "lab", "beyond", "trip", "thinking", "caps", "connect"];
+    "p1", "p2", "p3", "p4", "lab", "beyond", "trip", "thinking", "connect"];
   var KB_ROLE_IDS = KB_KEYS.filter(function (k) { return k.kind === "role"; }).map(function (k) { return k.id; });
   var KB_BY_ID = {}, KB_BY_CODE = {};
-  // a key that opens the same page as another (Caps and Numpad0) takes its copy from it
+  // a key that opens the same page as another (Shift and Numpad Enter) takes its copy from it
   KB_KEYS.forEach(function (k) {
     var src = k.like && KB_BY_ID[k.like];
     if (src) for (var f in src) if (!(f in k)) k[f] = src[f];
@@ -6691,7 +6766,7 @@ function bootPortfolio() {
     var c = k.code;
     if (/^Key/.test(c)) return c.slice(3);
     if (/^Numpad\d$/.test(c)) return c.slice(6);
-    return { VolumeRoller: "Roller", NumpadDecimal: ".", NumpadEnter: "Enter", Escape: "Esc", Tab: "Tab", CapsLock: "Caps", ShiftLeft: "Shift", ControlLeft: "Ctrl", AltLeft: "Alt" }[c] || c;
+    return { VolumeRoller: "LED", NumpadDecimal: ".", NumpadEnter: "Enter", Escape: "Esc", Tab: "Tab", ShiftLeft: "Shift", ControlLeft: "Ctrl", AltLeft: "Alt" }[c] || c;
   }
   function kbRoleInfo(k) {
     var j = kbJourney(k.org), w = kbWork(k.org);
@@ -6709,28 +6784,93 @@ function bootPortfolio() {
     if (k.icon) return '<span class="kb-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KB_ICONS[k.icon] + '"/></svg></span>';
     return '<span class="kb-logo"><b>' + esc(k.mark || "") + '</b></span>';
   }
+  /* the film's chapter, for a role: its title is the hook, its numbers the proof */
+  var KB_STORY_OF = { fest: "fest", aiesec: "aiesec", yapita: "yapita", cordelia: "cordelia", chat360: "chat360", nosh: "nosh", ef: "fusion", mu: "now" };
+  function kbStoryCh(id) {
+    var sid = KB_STORY_OF[id];
+    for (var i = 0; i < STORY.length; i++) if (STORY[i].id === sid) return STORY[i];
+    return null;
+  }
+  function kbFmtDur(sec) { var m = Math.floor(sec / 60), r = Math.round(sec - m * 60); return m + " min " + r + " s"; }
+  /* what each key's card says beyond its title: a hook, numbers, a few lines
+     and a peek at what the page holds - all from the site's own content */
+  function kbCardBody(k) {
+    var b = { hook: "", stats: [], pts: [], chips: [], chipsH: "" };
+    var top3 = function (a) { return a.slice(0, 3); };
+    if (k.kind === "role") {
+      var info = kbRoleInfo(k), ch = kbStoryCh(k.id), w = kbWork(k.org);
+      if (ch) b.hook = ch.title;
+      b.stats = ch && ch.stats ? top3(ch.stats) : (w && w.metrics ? top3(w.metrics) : []);
+      b.pts = info.points.slice(0, 2);
+      if (w && w.inits) { b.chipsH = "Inside the case study"; b.chips = w.inits.slice(0, 4).map(function (x) { return x.name; }); }
+    } else if (k.kind === "project") {
+      var p = EXPERIMENTS[k.project];
+      b.pts = [p.problem];
+      if (p.approach) b.pts.push(p.approach);
+      b.chipsH = "Built from"; b.chips = (p.parts || []).slice(0, 5);
+    } else if (k.id === "story") {
+      b.stats = [{ v: kbFmtDur(STORY_FILM.dur).replace(/ \d+ s$/, ""), k: "Narrated by me" }, { v: String(STORY_FILM.ch.length), k: "Chapters" }, { v: "CC", k: "Captioned" }];
+      b.pts = [k.text];
+      b.chipsH = "Chapters include"; b.chips = STORY.slice(1, 5).map(function (c) { return c.title; });
+    } else if (k.id === "about") {
+      b.pts = ["Philomath: following questions across subjects.", "Metacognist: examining my own thinking."];
+      b.chipsH = "Lenses I bring"; b.chips = ["Design", "Technology", "Business", "Human behaviour"];
+    } else if (k.id === "experience") {
+      b.stats = [{ v: String(KB_ROLE_IDS.length), k: "Roles" }, { v: "2018–26", k: "Years" }, { v: "6", k: "Stages" }];
+      b.pts = [k.text];
+      b.chipsH = "The path"; b.chips = TRACE.map(function (t) { return t.stage; });
+    } else if (k.id === "work") {
+      b.stats = top3(IMPACT);
+      b.pts = WORK.slice(0, 3).map(function (w) { return w.org + ": " + w.title; });
+    } else if (k.id === "lab") {
+      b.pts = [k.text];
+      b.chipsH = EXPERIMENTS.length + " experiments"; b.chips = EXPERIMENTS.map(function (x) { return x.title.split(" - ")[0] + " · " + x.status; });
+    } else if (k.id === "thinking") {
+      b.pts = [k.text, "Every project on this site went through it, in this order."];
+      b.chipsH = PROCESS.length + " steps"; b.chips = PROCESS.map(function (x) { return x.n + " " + x.name; });
+    } else if (k.id === "beyond") {
+      b.pts = BEYOND.slice();
+    } else if (k.id === "trip") {
+      var t = RECENT[0];
+      b.hook = t.title;
+      b.pts = [t.intro];
+      b.chipsH = "The route"; b.chips = t.journey.filter(function (j) { return j.stop; }).map(function (j) { return j.stop; });
+      b.stats = top3(t.facts.map(function (f) { var m = /^(\S+)\s+(.*)$/.exec(f[1]); return m ? { v: m[1], k: m[2] } : { v: f[1], k: "" }; }));
+    } else if (k.id === "youtube" || k.id === "storypage") {
+      b.pts = [k.text];
+      b.chipsH = "Chapters include"; b.chips = STORY.slice(1, 5).map(function (c) { return c.title; });
+    } else if (k.id === "contact" || k.id === "connect") {
+      b.pts = [k.text, PROFILE.email, PROFILE.phone];
+      b.chipsH = "Also on"; b.chips = ["LinkedIn"];
+    } else if (k.text) b.pts = [k.text];
+    return b;
+  }
   function kbCardHtml(id) {
     var k = KB_BY_ID[id]; if (!k) return "";
-    var kick, head, sub, pts, go, cp = KB_ORDER.indexOf(id);
+    var kick, head, sub, go, cp = KB_ORDER.indexOf(id);
     if (k.kind === "role") {
       var info = kbRoleInfo(k), ri = KB_ROLE_IDS.indexOf(id);
       kick = k.year + " · Role " + (ri + 1) + " of " + KB_ROLE_IDS.length;
       head = info.role; sub = kbKeyName(k) + (info.where ? " · " + info.where : "") + " · " + info.when;
-      pts = info.points; go = info.go;
+      go = info.go;
     } else if (k.kind === "project") {
       var p = EXPERIMENTS[k.project];
       kick = "Project · " + p.status; head = p.title; sub = "Built on my own time";
-      pts = [p.problem]; go = "Open the project";
+      go = "Open the project";
     } else {
       kick = k.kind === "nav" ? "Go to" : k.kind === "story" ? "Story" : "Action";
-      head = k.title; sub = k.sub; pts = k.text ? [k.text] : []; go = k.go;
+      head = k.title; sub = k.sub; go = k.go;
     }
+    var bd = kbCardBody(k);
     var href = /^#/.test(k.act) ? k.act : k.act === "linkedin" ? PROFILE.linkedin : "#/";
     return '<p class="kb-card-k">' + esc(kick) + (cp >= 0 ? '<span>' + (cp + 1) + ' / ' + KB_ORDER.length + '</span>' : "") + '</p>' +
       '<div class="kb-card-h">' + kbLogoHtml(k, 40) + '<div><h3>' + esc(head) + '</h3><p class="kb-card-sub">' + esc(sub) + '</p></div></div>' +
-      (pts && pts.length ? '<ul>' + pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : "") +
+      (bd.hook ? '<p class="kb-card-hook">“' + esc(bd.hook) + '”</p>' : "") +
+      (bd.stats.length ? '<dl class="kb-card-stats">' + bd.stats.map(function (x) { return '<div><dt>' + esc(x.v) + '</dt><dd>' + esc(x.k) + '</dd></div>'; }).join("") + '</dl>' : "") +
+      (bd.pts.length ? '<ul>' + bd.pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : "") +
+      (bd.chips.length ? '<div class="kb-card-peek"><p>' + esc(bd.chipsH) + '</p><ul>' + bd.chips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></div>' : "") +
       '<div class="kb-card-foot"><a class="kb-card-go" href="' + esc(href) + '" data-kb-go="' + esc(id) + '"' +
-        (k.act === "linkedin" ? ' target="_blank" rel="noreferrer"' : "") + '>' + esc(go) + '</a>' +
+        (k.act === "linkedin" ? ' target="_blank" rel="noreferrer"' : "") + '>' + esc(go) + ' <span aria-hidden="true">→</span></a>' +
       '<p class="kb-card-key">Key <kbd class="kb-kbd">' + esc(kbKeyCap(k)) + '</kbd></p></div>';
   }
   /* the keyboard as buttons: screen readers and keyboard users always have
@@ -6754,8 +6894,9 @@ function bootPortfolio() {
   function kbHomeHtml() {
     return '<div class="kbh" id="kbHome">' +
       '<div class="kbh-intro" id="kbIntro">' +
-        '<p class="kb-kicker">AI product manager</p>' +
-        '<h1 id="kbTitle">Avinash Garudapalli</h1>' +
+        '<p class="kb-kicker">&gt; whoami</p>' +
+        '<h1 id="kbTitle">Avinash</h1>' +
+        '<p class="kbh-tag">AI Product Manager · Metacognist &amp; Philomath</p>' +
         '<p class="kbh-live">My whole portfolio lives on this keyboard. Scroll to sit down, then keep scrolling: it moves key by key.</p>' +
         '<p class="kbh-flat">My whole portfolio, as a keyboard. Each key opens one part of it.</p>' +
         '<p class="kb-cue"><i aria-hidden="true"></i>Scroll</p>' +
@@ -6767,7 +6908,7 @@ function bootPortfolio() {
 
   /* ---------- state ---------- */
   var kbApi = null, kbLoad = null, kbFlatMode = false, kbHover = null, kbFocusKey = null, kbCp = -1;
-  var kbLast = null, kbPrevRoute = null, kbEscAt = 0, kbCapsAt = 0, kbMod = null, kbBooted = false, kbFocusTimer = 0, kbFocusY = 0;
+  var kbLast = null, kbPrevRoute = null, kbEscAt = 0, kbMod = null, kbBooted = false, kbFocusTimer = 0, kbFocusY = 0;
   var KB_ZOOM = 1, KB_SEG = 0.85;
   // asked once: every probe is a WebGL context of its own, and browsers drop
   // the oldest live one past their limit, which may be a scene on screen
@@ -6799,16 +6940,23 @@ function bootPortfolio() {
     for (var s = 0; s <= n + 1; s++) html += '<i class="kbh-stop" style="top:' + kbStopY(s) + 'px"></i>';
     run.innerHTML = html;
     run.style.height = (kbStopY(n + 1) + kbVh()) + "px";
+    if (kbLenis) kbLenis.resize();
+    kbSnapStops();
   }
+  /* the monitor: the main site's terminal ("> whoami", the name, the line),
+     then the key the keyboard is on */
   function kbScreenFor(cp) {
-    if (cp < 0) return { kicker: "AI product manager", title: "Avinash Garudapalli", sub: "My whole portfolio lives on this keyboard. Scroll to sit down.", big: true };
+    if (cp < 0) return {};
     var k = KB_BY_ID[KB_ORDER[cp]];
-    return { kicker: k.kind === "role" ? k.year : k.kind === "project" ? "Project" : k.sub, title: kbKeyName(k), sub: k.kind === "role" ? kbRoleInfo(k).role : (k.kind === "project" ? EXPERIMENTS[k.project].status : k.text || ""), of: KB_ORDER.length, at: cp };
+    return { cmd: "open " + k.id, title: kbKeyName(k), sub: k.kind === "role" ? kbRoleInfo(k).role : (k.kind === "project" ? EXPERIMENTS[k.project].status : k.sub || ""), of: KB_ORDER.length, at: cp };
   }
   function kbShowCard(id) {
     var card = el("kbCard"); if (!card) return;
     if (!id || kbFlatMode || !kbHome()) { card.classList.remove("on"); card.removeAttribute("data-id"); return; }
-    if (card.getAttribute("data-id") !== id) { card.innerHTML = kbCardHtml(id); card.setAttribute("data-id", id); }
+    if (card.getAttribute("data-id") !== id) {
+      card.innerHTML = kbCardHtml(id); card.setAttribute("data-id", id);
+      card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
+    }
     card.classList.add("on");
   }
   function kbCardFor() { return kbHover || kbFocusKey || (kbCp >= 0 ? KB_ORDER[kbCp] : null); }
@@ -6835,11 +6983,12 @@ function bootPortfolio() {
     var intro = el("kbIntro");
     if (intro) { var f = Math.min(1, s); intro.style.opacity = String(Math.max(0, 1 - f * 2.4)); intro.style.transform = "translateY(" + (-f * 24) + "px)"; }
     var r = Math.round(s);
-    kbSetCp(r >= 2 && Math.abs(s - r) < 0.34 ? Math.min(KB_ORDER.length - 1, r - 2) : -1);
+    kbSetCp(r >= 2 && Math.abs(s - r) < 0.42 ? Math.min(KB_ORDER.length - 1, r - 2) : -1);
   }
   function kbScrollToCp(cp) {
     var y = kbStopY(cp + 2);
-    window.scrollTo({ top: y, behavior: "instant" });
+    if (kbLenis) kbLenis.scrollTo(y, { immediate: true, force: true });
+    else window.scrollTo({ top: y, behavior: "instant" });
     routeScrollPositions["#/"] = y;
     kbOnScroll();
   }
@@ -6850,7 +6999,7 @@ function bootPortfolio() {
     if (/^#/.test(a)) { location.hash = a; return; }
     if (a === "film") { var b = el("storyLaunch"); if (b) b.click(); }
     else if (a === "ask") { var inp = el("askInput"); if (inp) inp.focus(); }
-    else if (a === "top") { window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" }); }
+    else if (a === "top") { if (kbLenis) kbGlide(0); else window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" }); }
     else if (a === "linkedin") { window.open(PROFILE.linkedin, "_blank", "noopener"); }
     kbHoldFocus(null, 1200);
   }
@@ -6918,9 +7067,15 @@ function bootPortfolio() {
       }
       if (!kbHome() || e.repeat) return;
       if (KB_MODS[e.key]) { kbMod = { key: e.key, clean: true }; return; }
-      if (e.key === "CapsLock") { kbCaps(); return; }
       if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
       if (e.code === "Slash" || e.code === "NumpadDivide") { e.preventDefault(); kbDo("ask"); return; }
+      // paging keys move one key at a time, the way the wheel does
+      if (kbLenis && (!e.target || e.target === document.body || e.target === document.documentElement)) {
+        // by code, not key: with NumLock off the numpad sends Home, PageUp and the arrows too
+        var step = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, Space: 1 }[e.code] || 0;
+        if (step) { e.preventDefault(); kbStepStop(step); return; }
+        if (e.code === "Home" || e.code === "End") { e.preventDefault(); kbGlide(e.code === "Home" ? 0 : kbStopY(KB_ORDER.length + 1)); return; }
+      }
       // Enter and Space keep working on buttons, links and the page scroll
       if (e.code === "Space" || (e.code === "Enter" && e.target && e.target.tagName !== "BODY")) return;
       var k = kbKeyFor(e);
@@ -6929,9 +7084,6 @@ function bootPortfolio() {
       kbDo(k.id);
     }, true);
     document.addEventListener("keyup", function (e) {
-      // macOS sends caps lock's keydown when it turns on and its keyup when
-      // it turns off, so either one counts, once
-      if (e.key === "CapsLock") { if (kbHome() && !kbDialogOpen() && !kbTyping(e.target)) kbCaps(); return; }
       var m = kbMod; kbMod = null;
       if (!m || m.key !== e.key || !m.clean) return;
       if (kbDialogOpen() || kbTyping(e.target) || !kbHome()) return;
@@ -6945,11 +7097,6 @@ function bootPortfolio() {
     window.addEventListener("blur", function () { kbMod = null; });
     document.addEventListener("visibilitychange", function () { kbMod = null; });
   }
-  function kbCaps() {
-    if (Date.now() - kbCapsAt < 400) return;
-    kbCapsAt = Date.now();
-    kbDo("caps");
-  }
   // a key released on its own cannot open a tab, so Ctrl shows the link
   function kbShowLinkedIn() {
     kbLast = "linkedin";
@@ -6959,6 +7106,65 @@ function bootPortfolio() {
   }
 
   /* ---------- panels ---------- */
+  /* the sheet's header names the key the page belongs to */
+  function kbCrumbHtml(route) {
+    var k = null, i;
+    if (kbLast && KB_BY_ID[kbLast] && KB_BY_ID[kbLast].act === route) k = KB_BY_ID[kbLast];
+    for (i = 0; !k && i < KB_KEYS.length; i++) if (KB_KEYS[i].act === route) k = KB_KEYS[i];
+    if (!k && /^#\/work\//.test(route)) k = KB_BY_ID.work;
+    if (!k && /^#\/lab/.test(route)) k = KB_BY_ID.lab;
+    var name = k ? kbKeyName(k) : (route === "#/resume" ? "Résumé" : route === "#/rate" ? "Rate this portfolio" : "Portfolio");
+    if (route === "#/rate") k = KB_BY_ID.rate;
+    if (route === "#/resume") k = { icon: "doc" };
+    return (k ? kbLogoHtml(k, 34) : "") + '<span class="sheet-crumb-t"><span>' + (k && k.code ? "Key " + esc(kbKeyCap(k)) : "Page") + '</span><b>' + esc(name) + '</b></span>';
+  }
+  /* the top-view button: straight to the whole keyboard, from anywhere */
+  var kbPendingTop = false;
+  function kbTopView() {
+    if (!kbHome()) { kbPendingTop = true; kbLast = null; location.hash = "#/"; return; }
+    if (kbFlatMode) { window.scrollTo({ top: 0, behavior: kbReduced() ? "auto" : "smooth" }); return; }
+    kbHoldFocus(null);
+    kbGlide(kbStopY(1));
+  }
+  function kbReduced() { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+  /* smooth scroll on the keyboard: Lenis eases the wheel and the trackpad,
+     and its snap settles on the nearest key once the visitor stops, so the
+     camera glides instead of jumping. Pages scroll natively; without the 3D
+     scene, or with reduced motion, CSS snap does the settling */
+  var kbLenis = null, kbSnap = null, kbSnapOff = [];
+  var kbEase = function (t) { return 1 - Math.pow(1 - t, 4); };
+  function kbSmoothOn() {
+    if (kbLenis || kbFlatMode || kbReduced() || !window.V2Scene || !window.V2Scene.Lenis) return;
+    try {
+      kbLenis = new window.V2Scene.Lenis({ autoRaf: true, lerp: 0.085, wheelMultiplier: 0.85, touchMultiplier: 1, smoothWheel: true });
+      kbSnap = new window.V2Scene.Snap(kbLenis, { type: "mandatory", debounce: 150, duration: 1.05, easing: kbEase });
+    } catch (e) { kbLenis = kbSnap = null; return; }
+    document.documentElement.classList.remove("kb-snap");
+    kbSnapStops();
+  }
+  function kbSmoothOff() {
+    if (!kbLenis) return;
+    try { kbSnap.destroy(); kbLenis.destroy(); } catch (e) { /* already gone */ }
+    kbLenis = kbSnap = null; kbSnapOff = [];
+  }
+  function kbSnapStops() {
+    if (!kbSnap) return;
+    kbSnapOff.forEach(function (off) { off(); });
+    kbSnapOff = [];
+    for (var s = 0; s <= KB_ORDER.length + 1; s++) kbSnapOff.push(kbSnap.add(kbStopY(s)));
+  }
+  /* a glide to one place on the runway */
+  function kbGlide(y) {
+    if (kbLenis) kbLenis.scrollTo(y, { duration: 1.15, easing: kbEase });
+    else window.scrollTo({ top: y, behavior: kbReduced() ? "auto" : "smooth" });
+  }
+  /* the stop nearest the scroll, and the next one either way */
+  function kbStepStop(dir) {
+    var s = kbPathAt(window.scrollY), n = KB_ORDER.length + 1;
+    var at = Math.round(s);
+    var to = Math.abs(s - at) < 0.2 ? at + dir : (dir > 0 ? Math.ceil(s) : Math.floor(s));
+    kbGlide(kbStopY(Math.max(0, Math.min(n, to))));
+  }
   function kbClose() {
     if (kbPrevRoute === "#/" && history.length > 1) history.back();
     else location.hash = "#/";
@@ -6967,11 +7173,13 @@ function bootPortfolio() {
     var home = route === "#/";
     document.body.classList.toggle("kb-panel", !home);
     document.body.classList.toggle("kb-at-home", home);
-    el("panelClose").hidden = home;
-    document.documentElement.classList.toggle("kb-snap", home && !kbFlatMode);
+    el("panelBar").hidden = home;
+    if (!home) el("panelCrumb").innerHTML = kbCrumbHtml(route);
     if (kbApi) kbApi.freeze(!home);
-    if (!home) { kbHover = null; kbShowCard(null); return; }
+    if (!home) { kbSmoothOff(); document.documentElement.classList.remove("kb-snap"); kbHover = null; kbShowCard(null); return; }
     kbHoldFocus(null);
+    if (kbApi) kbSmoothOn();
+    document.documentElement.classList.toggle("kb-snap", !kbFlatMode && !kbLenis);
     kbLayout();
     kbCp = -2;
     kbOnScroll();
@@ -6986,6 +7194,7 @@ function bootPortfolio() {
   /* ---------- the flat keyboard: no WebGL, reduced motion, or a lost context ---------- */
   function kbFlat() {
     kbFlatMode = true;
+    kbSmoothOff();
     document.body.classList.add("kb-flat");
     document.documentElement.classList.remove("kb-snap");
     if (kbApi) { var a = kbApi; kbApi = null; try { a.destroy(); } catch (e) { /* the context is already gone */ } }
@@ -7050,8 +7259,14 @@ function bootPortfolio() {
     kbBooted = true;
     var dock = el("kbDock");
     // the Ask bar, fixed at the bottom; not a scroll scene, so nothing moves it
-    dock.innerHTML = askBar().replace(" data-scene", "").replace('<div class="rv">', "<div>");
+    dock.innerHTML =
+      '<a class="dock-btn" id="kbResume" href="' + esc(PROFILE.resume) + '" target="_blank" rel="noopener noreferrer" data-resume-link aria-label="View résumé (opens in a new tab)">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KB_ICONS.doc + '"/></svg><span>View résumé</span></a>' +
+      '<div class="kbs-dock-ask">' + askBar().replace(" data-scene", "").replace('<div class="rv">', "<div>") + '</div>' +
+      '<button class="dock-btn" id="kbTopBtn" type="button" aria-label="Go to the keyboard\u2019s top view">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18v10H3zM6 10h1M9 10h1M12 10h1M15 10h1M18 10h0M7 14h10"/></svg><span>Top view</span></button>';
     askBind();
+    el("kbTopBtn").addEventListener("click", kbTopView);
     el("panelClose").addEventListener("click", kbClose);
     document.addEventListener("click", function (e) {
       var go = e.target.closest && e.target.closest("[data-kb-go]");
@@ -7986,11 +8201,14 @@ function bootPortfolio() {
     countUp();
     requestAnimationFrame(function () {
       if (returning) {
-        window.scrollTo({ top: restoreY, behavior: "instant" });
+        // through Lenis when it is on, so its own position is not left behind
+        if (kbLenis) kbLenis.scrollTo(restoreY, { immediate: true, force: true });
+        else window.scrollTo({ top: restoreY, behavior: "instant" });
         M.sy = restoreY;
         wake();
       }
-      if (isHome && returning) kbRefocus();
+      if (isHome && kbPendingTop) { kbPendingTop = false; if (kbFlatMode) window.scrollTo({ top: 0, behavior: "instant" }); else kbGlide(kbStopY(1)); }
+      else if (isHome && returning) kbRefocus();
       else if (pageHeading && !isHome) pageHeading.focus({ preventScroll: true });
     });
 
