@@ -72,7 +72,11 @@ today, so they soften when the camera zooms in; vector or 512px-plus
 versions would fix that (see the content-gaps report).
 
 v2's home scroll glides from stop to stop with Lenis and its Snap add-on
-(MIT, bundled into `v2-scene.js`), not CSS scroll snap. Pages open in a sheet
+(MIT, bundled into `v2-scene.js`), not CSS scroll snap. One wheel gesture or
+one swipe moves exactly one stop: `kbGesture`, Lenis's `virtualScroll` hook,
+takes every wheel and touch event, steps with `kbStepStop`, and swallows the
+rest of the gesture (a coasting trackpad flick, a burst of wheel notches)
+until the glide has landed. `qa-v2` checks both. Pages open in a sheet
 (`#panelBar` header with Close, then `#view`); its CSS classes are `sheet-*`
 because the copied source already uses `panel-*` inside pages. The résumé is
 not a key: the bottom dock holds View résumé (left), the Ask bar (middle) and
@@ -80,8 +84,12 @@ Top view (right) on every page.
 
 Top right on the keyboard (`#kbTools`) are the view options:
 - **Interactive / Normal**: Normal links to `./?view=normal#/`. The main
-  source reads that parameter in its loader script and opens on the hero, with
-  no loader and no desk zoom.
+  source reads that parameter in its loader script and in `bootPortfolio`:
+  no loader, and no desk intro on any visit to the homepage (the stage and its
+  scroll spacer stay off), so it opens on the hero. `body.normal-view` shows an
+  "Interactive mode" button in the header that goes back to `v2.html`. The
+  header has no spare room for it, so it is icon-only up to 1480px and the nav
+  folds into the menu button up to 1120px in that view. Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
 - **Party mode**: `kbApi.party(on)` runs a rainbow across the key glows,
   legends and underglow. It is still under reduced motion.
 - **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
@@ -90,6 +98,20 @@ Top right on the keyboard (`#kbTools`) are the view options:
   `kbApi.theme(light)` lights the desk.
 
 Run any colour change through a contrast check in both themes.
+
+The desk scene aims to look photographed, not drawn: tapered keycaps with a
+grain in their roughness, a walnut desk, an aluminium monitor stand, a desk
+lamp's pool of light, a keyboard cable, and on screens wider than 760px a
+bloom pass (`EffectComposer`, `UnrealBloomPass`). Keep bump maps off large flat
+surfaces: seen straight down from the top view they can give NaN pixels, and
+the bloom spreads a NaN over the whole frame, which renders black.
+
+The rating ride's far valley is a CC0 photograph
+(`assets/images/places/himalaya-trek-backdrop.webp`, see its CREDITS) on a
+ring round the rider. While the 3D ride loads, the stage shows that photo
+and "Starting the engine…", never the drawn bike. The bike is a generic
+390-class adventure bike: no maker's name, logo or livery, and no images from
+a maker's website.
 
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.

@@ -3059,6 +3059,15 @@
 
 
   /* ---------- story mode: header launcher ---------- */
+  /* back to the keyboard version; only shown in the normal view */
+  .to-interactive { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45);
+    color: var(--paper); font: 600 .86rem var(--f-body); text-decoration: none; white-space: nowrap; transition: border-color .2s, color .2s, box-shadow .2s; }
+  .to-interactive svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .to-interactive:hover, .to-interactive:focus-visible { color: var(--signal); border-color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .25); }
+  body.normal-view .to-interactive { display: inline-flex; }
+  /* icon only wherever the header is tight: it never shrinks below a 44px target */
+  @media (max-width: 1120px) { body.normal-view .nav { display: none; } }
+  @media (max-width: 1480px) { body.normal-view .to-interactive { width: 44px; min-width: 44px; flex: none; padding: 0; justify-content: center; } .to-interactive span { display: none; } }
   .story-launch {
     position: relative;
     isolation: isolate;
@@ -3420,9 +3429,8 @@
       window.addEventListener("keydown", hold, active);
     }
 
-    // ?view=normal, from the keyboard version's "Normal" switch: no loader and
-    // no intro, the page opens on the hero
-    if (/[?&]view=normal(&|$)/.test(location.search)) { gate.skipRequested = true; finish(); return; }
+    // ?view=normal, from the keyboard version's "Normal" switch: no loader
+    if (/[?&]view=normal(&|$)/.test(location.search)) { finish(); return; }
     if (!node) { finish(); return; }
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Personal learning and principles already described in About, ten words each.
@@ -3761,6 +3769,7 @@
   </div>
 
   <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <a class="to-interactive" href="v2.html" aria-label="Interactive mode: the 3D keyboard version"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9 10h1M12 10h1M15 10h1M18 10h0M7 14h10"/></svg><span>Interactive mode</span></a>
   <button class="story-launch" id="storyLaunch" type="button" aria-haspopup="dialog">
     <span class="sl-orb" aria-hidden="true"><span class="sl-eq"><i></i><i></i><i></i><i></i></span></span>
     <span class="sl-text"><span class="sl-kicker">No scrolling</span><span class="sl-label">Hear my story</span></span>
@@ -3880,6 +3889,11 @@
 <script>
 function bootPortfolio() {
   "use strict";
+
+  /* ?view=normal: the keyboard version's "Normal" switch. The site opens on
+     the hero with no desk and no zoom; a button in the top bar goes back. */
+  var normalView = /[?&]view=normal(&|$)/.test(window.location.search);
+  if (normalView) document.body.classList.add("normal-view");
 
   /* =========================================================
      CONTENT - sourced from the resume and the supplied sitemap.
@@ -5331,7 +5345,7 @@ function bootPortfolio() {
       head: "Masters' Union", sub: "Post Graduate Program, Technology and Business Management",
       stats: [{ v: "PGP", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
-        { t: "Which brings me to now. Gurugram, twenty twenty-six, and an MBA in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
+        { t: "Which brings me to now. Gurugram, twenty twenty-six, and the Post Graduate Program in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
         "Technology on one side, business on the other. The two halves of every product call I've made.",
         { t: "And on the side, I've already shipped Tragenie. Travel discovery that pulls honest signal out of Instagram, Reddit and Google Reviews. A traveller, building for travellers.", m: "warm", s: [1] }
       ]
@@ -5351,7 +5365,7 @@ function bootPortfolio() {
   /* The rendered film: its length in seconds, and the second each chapter
      starts, in STORY order. Written by scripts/render-story-film.cjs from
      the render itself; do not edit by hand. */
-  var STORY_FILM = {"dur":318.36,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.21],"v":"8716e153cf"};
+  var STORY_FILM = {"dur":318.79,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.64],"v":"c071410933"};
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
 
@@ -7368,9 +7382,10 @@ function bootPortfolio() {
     // The desk scene only fronts the overview; every other route starts at the content.
     var stage = el("stage");
     var spacer = el("spacer");
-    stage.classList.toggle("live", isHome);
-    spacer.classList.toggle("on", isHome);
-    introNeedsLanding = isHome && restoreY < introSpan();
+    var deskIntro = isHome && !normalView;
+    stage.classList.toggle("live", deskIntro);
+    spacer.classList.toggle("on", deskIntro);
+    introNeedsLanding = deskIntro && restoreY < introSpan();
     // A route change should land at the top instantly. Without an explicit
     // auto behaviour the page inherits scroll-behavior: smooth and animates
     // the jump, which reads as lag when switching pages.
@@ -7394,7 +7409,7 @@ function bootPortfolio() {
     J.on = false;
     if (el("journey")) { requestAnimationFrame(journeyLayout); setTimeout(journeyLayout, 900); }
 
-    motionRoute(isHome);
+    motionRoute(deskIntro);
     countUp();
     requestAnimationFrame(function () {
       if (pageHeading && (!isHome || restoreY > 0)) pageHeading.focus({ preventScroll: true });
@@ -9215,13 +9230,6 @@ function bootPortfolio() {
   if (window.__vload) window.__vload.ready = true;
   if (window.__vload && window.__vload.skipRequested && (window.location.hash || "#/") === "#/") {
     requestAnimationFrame(function () { measure(); skipIntroToContent(); });
-  }
-  // ?view=normal: ScrollTrigger's refresh as the page finishes loading can put
-  // a phone back at the top, so the page lands on the hero again once settled
-  if (/[?&]view=normal(&|$)/.test(window.location.search)) {
-    var reland = function () { if ((window.location.hash || "#/") === "#/" && window.scrollY < 4) { measure(); skipIntroToContent(); } };
-    var settle = function () { setTimeout(reland, 200); setTimeout(reland, 800); };
-    if (document.readyState === "complete") settle(); else window.addEventListener("load", settle, { once: true });
   }
   // The monitor types the name as the intro opens; wait for the loader so
   // that moment is not spent behind it.

@@ -117,6 +117,33 @@ async function idleDraws(page) {
       for (let i = 0; i < map.order.length; i++) await toCheckpoint(page, i);
       console.log("PASS scrolling reaches every checkpoint in the site's order, each with its card");
 
+      // one gesture is one stop: a coasting trackpad flick, or a burst of
+      // mouse-wheel notches, moves exactly one checkpoint. The events are
+      // fired in the page at real timing. Drawing is frozen meanwhile: a
+      // software-rendered frame of the scene holds the page's thread for a
+      // second or more, which would bunch the events into separate gestures
+      // that no real wheel sends. The scroll and its glides run as usual
+      {
+        await page.evaluate(() => __kb.freeze(true));
+        const nearest = () => page.evaluate(() => { const st = [...document.querySelectorAll("#kbRunway .kbh-stop")].map(e => e.offsetTop); let b = 0; st.forEach((y, i) => { if (Math.abs(y - scrollY) < Math.abs(st[b] - scrollY)) b = i; }); return b; });
+        const play = seq => page.evaluate(seq => new Promise(res => { let i = 0, at = 0; const t0 = performance.now(), times = seq.map(s => (at += s[0])); (function tick() { const now = performance.now() - t0; while (i < seq.length && times[i] <= now) { window.dispatchEvent(new WheelEvent("wheel", { deltaY: seq[i][1], cancelable: true, bubbles: true })); i++; } if (i < seq.length) requestAnimationFrame(tick); else res(); })(); }), seq);
+        const settle = async to => page.waitForFunction(y => Math.abs(scrollY - y) < 3, await page.evaluate(n => document.querySelectorAll("#kbRunway .kbh-stop")[n].offsetTop, to), { timeout: 20000 });
+        await toCheckpoint(page, 3);
+        const from = await nearest();
+        await play(Array.from({ length: 80 }, (_, i) => [16, Math.max(1, Math.round(70 * Math.pow(0.95, i)))]));
+        await settle(from + 1);
+        await page.waitForTimeout(600);
+        assert.equal(await nearest(), from + 1, "a trackpad flick moves one stop");
+        await play([[0, 100], [50, 100], [50, 100], [50, 100]]);
+        await settle(from + 2);
+        await page.waitForTimeout(600);
+        assert.equal(await nearest(), from + 2, "four quick wheel notches move one stop");
+        await play([[0, -100]]);
+        await settle(from + 1);
+        await page.evaluate(() => __kb.freeze(false));
+        console.log("PASS one wheel gesture, a flick or a burst of notches, moves exactly one checkpoint");
+      }
+
       // the crisp keys: every face texture is mipmapped at the GPU's best anisotropy
       const tex = await page.evaluate(() => __kb.textureInfo());
       assert.ok(tex.length >= map.keys.length - 1, "a face texture per key but the story LED screen: " + tex.length);
@@ -337,6 +364,21 @@ async function idleDraws(page) {
       const map = await page.evaluate(() => __kbMap);
       const i = map.order.indexOf("yapita");
       await toCheckpoint(page, i);
+      // one swipe is one stop, whatever its length
+      {
+        const stopTop = n => page.evaluate(n => document.querySelectorAll("#kbRunway .kbh-stop")[n].offsetTop, n);
+        const swipe = dy => page.evaluate(dy => new Promise(res => {
+          const mk = y => new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y });
+          const fire = (type, y, down) => window.dispatchEvent(new TouchEvent(type, { cancelable: true, bubbles: true, touches: down ? [mk(y)] : [], targetTouches: down ? [mk(y)] : [], changedTouches: [mk(y)] }));
+          fire("touchstart", 600, true); let n = 0;
+          (function tick() { n++; fire("touchmove", 600 - dy * n / 10, true); if (n < 10) requestAnimationFrame(tick); else { fire("touchend", 600 - dy, false); res(); } })();
+        }), dy);
+        await swipe(520);
+        await page.waitForFunction(y => Math.abs(scrollY - y) < 3, await stopTop(i + 3), { timeout: 20000 });
+        await swipe(-140);
+        await page.waitForFunction(y => Math.abs(scrollY - y) < 3, await stopTop(i + 2), { timeout: 20000 });
+        console.log("PASS on a phone, one swipe, long or short, moves exactly one checkpoint");
+      }
       await camRest(page, "yapita");
       const q = await keyPoint(page, "yapita");
       assert.ok(q.w >= 44, "the key is a 44px target: " + q.w);

@@ -15,7 +15,8 @@ import {
   MeshBasicMaterial, PlaneGeometry, CylinderGeometry, TorusGeometry, BoxGeometry, ConeGeometry, IcosahedronGeometry,
   CanvasTexture, SRGBColorSpace, ACESFilmicToneMapping, PCFShadowMap, DirectionalLight, HemisphereLight,
   PMREMGenerator, Vector3, MathUtils, RepeatWrapping, FogExp2, InstancedMesh, Object3D, CatmullRomCurve3,
-  TubeGeometry, BufferGeometry, SphereGeometry, Float32BufferAttribute, DoubleSide, RingGeometry, Quaternion, Euler
+  TubeGeometry, BufferGeometry, SphereGeometry, Float32BufferAttribute, DoubleSide, RingGeometry, Quaternion, Euler,
+  TextureLoader, BackSide, LinearMipmapLinearFilter
 } from "three";
 import { teardown } from "./teardown.mjs";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
@@ -36,29 +37,37 @@ export async function mountRide(opts) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.5));
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 0.62;
+  renderer.toneMappingExposure = 0.6;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
   const scene = new Scene();
   const camera = new PerspectiveCamera(60, 2, 0.02, 4000);
 
-  /* ---------- sky, sun and light ---------- */
-  const sun = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(84), MathUtils.degToRad(160));
+  /* ---------- sky, sun and light ----------
+     A clear Himalayan morning, to match the photograph behind the valley:
+     the sun high on the right, a deep blue sky, blue haze in the valley */
+  const sun = new Vector3().setFromSphericalCoords(1, MathUtils.degToRad(56), MathUtils.degToRad(212));
   const sky = new Sky(); sky.scale.setScalar(3500);
   const su = sky.material.uniforms;
-  su.turbidity.value = 5.5; su.rayleigh.value = 1.6; su.mieCoefficient.value = 0.006; su.mieDirectionalG.value = 0.82;
+  su.turbidity.value = 2.2; su.rayleigh.value = 1.15; su.mieCoefficient.value = 0.004; su.mieDirectionalG.value = 0.8;
   su.sunPosition.value.copy(sun);
   scene.add(sky);
+  // the far valley is a photograph (CC0, Hampta Pass in Himachal), on a
+  // ring round the rider; the near ground is modelled and meets it in haze
+  const backdropTex = await new TextureLoader().loadAsync(base + "places/himalaya-trek-backdrop.webp").catch(() => null);
+  const backdrop = backdropTex ? backdropRing(backdropTex, renderer) : null;
+  if (backdrop) scene.add(backdrop);
   const pmrem = new PMREMGenerator(renderer);
   const envScene = new Scene(); const envSky = new Sky(); envSky.scale.setScalar(100);
   Object.keys(su).forEach((k) => { if (envSky.material.uniforms[k]) envSky.material.uniforms[k].value = su[k].value; });
   envScene.add(envSky);
+  if (backdrop) { const envRing = backdrop.clone(); envRing.scale.setScalar(100 / BACKDROP_R * 0.9); envScene.add(envRing); }
   scene.environment = pmrem.fromScene(envScene).texture;
-  scene.environmentIntensity = 0.55;
-  scene.fog = new FogExp2(0xc5a688, 0.00105);
+  scene.environmentIntensity = 0.6;
+  scene.fog = new FogExp2(0x8a9cb0, 0.00085);
 
-  const sunLight = new DirectionalLight(0xffcf9e, 2.6);
+  const sunLight = new DirectionalLight(0xfff1de, 3.1);
   sunLight.position.copy(sun).multiplyScalar(40);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(1024, 1024);
@@ -66,17 +75,17 @@ export async function mountRide(opts) {
   sunLight.shadow.bias = -0.0004; sunLight.shadow.radius = 3;
   sunLight.target.position.set(0, 1, -0.4);
   scene.add(sunLight, sunLight.target);
-  scene.add(new HemisphereLight(0xa9c4e6, 0x5b4630, 0.75));
+  scene.add(new HemisphereLight(0xaec8ea, 0x6b5a44, 0.8));
 
   /* ---------- the valley ---------- */
   const world = new Group(); scene.add(world);
   // trail and verges: one strip, its texture scrolls under the bike
   const trailTex = trailTexture(); trailTex.repeat.set(1, 220 / 14);
-  const trailMat = new MeshStandardMaterial({ map: trailTex, bumpMap: trailTex, bumpScale: 1.6, roughness: 0.96 });
+  const trailMat = new MeshStandardMaterial({ map: trailTex, bumpMap: trailTex, bumpScale: 1.6, roughness: 0.96, envMapIntensity: 0.4 });
   const trail = new Mesh(new PlaneGeometry(14, 220), trailMat);
   trail.rotation.x = -Math.PI / 2; trail.position.set(0, 0, -100); trail.receiveShadow = true; world.add(trail);
   const meadowTex = meadowTexture(); meadowTex.repeat.set(60, 70);
-  const meadow = new Mesh(new PlaneGeometry(1600, 1800), new MeshStandardMaterial({ map: meadowTex, roughness: 1 }));
+  const meadow = new Mesh(new PlaneGeometry(1600, 1800), new MeshStandardMaterial({ map: meadowTex, roughness: 1, envMapIntensity: 0.3 }));
   meadow.rotation.x = -Math.PI / 2; meadow.position.set(0, -0.02, -880); world.add(meadow);
   world.add(mountains());
 
@@ -84,14 +93,14 @@ export async function mountRide(opts) {
   const LOOP = 240;
   const dummy = new Object3D();
   const pineGeo = pineGeometry();
-  const pines = new InstancedMesh(pineGeo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.92, side: DoubleSide }), 220);
+  const pines = new InstancedMesh(pineGeo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: DoubleSide, envMapIntensity: 0.35 }), 220);
   const pineData = [];
   const rnd = seeded(11);
   for (let i = 0; i < pines.count; i++) {
     const side = i % 2 ? 1 : -1;
     const x = side * (9 + Math.pow(rnd(), 1.4) * 80);
     pineData.push({ x, z: -rnd() * LOOP, s: 0.75 + rnd() * 0.9, r: rnd() * 6.28 });
-    const c = new Color().setHSL(0.3 + rnd() * 0.06, 0.28 + rnd() * 0.12, 0.2 + rnd() * 0.08);
+    const c = new Color().setHSL(0.37 + rnd() * 0.05, 0.16 + rnd() * 0.08, 0.1 + rnd() * 0.05);
     pines.setColorAt(i, c);
   }
   world.add(pines);
@@ -175,7 +184,7 @@ export async function mountRide(opts) {
     const x = (u * 2 - 1) * hw;
     const bulge = 0.045 * (1 - Math.pow(u * 2 - 1, 2));
     t.set(x, MathUtils.lerp(1.19, 1.355, v), MathUtils.lerp(-0.71, -0.82, v) - bulge + 0.02 * v * v);
-  }, 24, 16), new MeshPhysicalMaterial({ color: 0x3a4652, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false, side: DoubleSide, clearcoat: 1 }));
+  }, 24, 16), new MeshPhysicalMaterial({ color: 0x2c3640, roughness: 0.03, metalness: 0, transparent: true, opacity: 0.12, depthWrite: false, side: DoubleSide, clearcoat: 1, envMapIntensity: 0.35 }));
   bike.add(screen);
   const screenEdge = new Mesh(new TubeGeometry(new CatmullRomCurve3([
     new Vector3(-0.112, 1.355, -0.82), new Vector3(0, 1.355, -0.865), new Vector3(0.112, 1.355, -0.82)
@@ -441,7 +450,7 @@ export async function mountRide(opts) {
     const eye = EYE.clone().sub(PIVOT).applyAxisAngle(new Vector3(1, 0, 0), pitch).add(PIVOT);
     eye.y += bump * 0.55 + vib * 0.4;
     camera.position.copy(eye);
-    tmpE.set(-0.34 + pitch * 0.42 + bump * 0.6, Math.sin(t * 0.21) * 0.01, roll * 0.5, "YXZ");
+    tmpE.set(-0.31 + pitch * 0.42 + bump * 0.6, Math.sin(t * 0.21) * 0.01, roll * 0.5, "YXZ");
     camera.quaternion.setFromEuler(tmpE);
 
     // arms: from each glove's wrist back to the shoulder
@@ -502,6 +511,31 @@ function placeOnGrip(h, s) {
   root.position.y += 0.005;
 }
 
+/* ---------- the far valley ---------- */
+const BACKDROP_R = 2600;
+// the photo strip (three mirrored copies of the valley) on the inside of a
+// ring: 210 degrees round, centred dead ahead, its foot just under the
+// horizon so the modelled ground's haze runs into the photo's own
+function backdropRing(tex, renderer) {
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  tex.minFilter = LinearMipmapLinearFilter;
+  const arc = MathUtils.degToRad(210);
+  const img = tex.image, aspect = img.width / img.height;
+  // the strip's height from its width along the arc, squashed a little so
+  // the peaks sit in the band the rider's eye takes in
+  const h = (BACKDROP_R * arc) / aspect * 0.5;
+  const geo = new CylinderGeometry(BACKDROP_R, BACKDROP_R, h, 160, 1, true, Math.PI - arc / 2, arc);
+  // seen from inside: flip it so the photo reads the right way round
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i));
+  const mat = new MeshBasicMaterial({ map: tex, side: BackSide, transparent: true, fog: false, toneMapped: false, depthWrite: false });
+  const m = new Mesh(geo, mat);
+  m.position.y = h / 2 - BACKDROP_R * Math.tan(MathUtils.degToRad(2.6));
+  m.renderOrder = -1;
+  return m;
+}
+
 /* ---------- geometry helpers ---------- */
 function shell(fn, a, b) {
   const g = new ParametricGeometry((u, v, target) => fn(u, v, target), a, b);
@@ -537,11 +571,11 @@ function pineGeometry() {
   const trunk = new CylinderGeometry(0.1, 0.22, 3, 6); trunk.translate(0, 1.5, 0); paintGeo(trunk, 0x4a3526);
   const tr = trunk.toNonIndexed(); tr.deleteAttribute("normal"); tr.deleteAttribute("uv"); parts.push(tr);
   const rnd = seeded(5);
-  const tiers = 9;
+  const tiers = 14;
   for (let k = 0; k < tiers; k++) {
     const f = k / (tiers - 1);
-    const r = MathUtils.lerp(2.5, 0.45, Math.pow(f, 0.9)), h = MathUtils.lerp(2.6, 1.6, f), y = 1.4 + f * 9.2;
-    parts.push(branchTier(r, h, y, 18, rnd));
+    const r = MathUtils.lerp(2.4, 0.35, Math.pow(f, 0.85)) * (0.85 + rnd() * 0.3), h = MathUtils.lerp(2.2, 1.2, f), y = 1.2 + f * 10.2;
+    parts.push(branchTier(r, h, y, 26, rnd));
   }
   const g = mergeGeometries(parts);
   g.computeVertexNormals();
@@ -550,7 +584,7 @@ function pineGeometry() {
 // one whorl of branches: a cone whose rim is a ragged star, tips drooping
 function branchTier(r, h, y, n, rnd) {
   const pos = [], col = [];
-  const tip = new Color(0xb5c9a8), inner = new Color(0x4d5d48);
+  const tip = new Color(0x56685a), inner = new Color(0x1c2620);
   const rim = [];
   for (let i = 0; i < n; i++) {
     const a = (i / n) * Math.PI * 2 + rnd() * 0.15, long = i % 2 === 0;
@@ -577,12 +611,11 @@ function paintGeo(g, hex) {
   for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; }
   g.setAttribute("color", new Float32BufferAttribute(a, 3));
 }
-// far mountains: snow above the tree line, haze does the rest
+// the near ridges, forested and hazy; the snow peaks beyond are the photograph's
 function mountains() {
   const g = new Group();
   const ranges = [
-    { z: -1500, w: 5200, h: 520, base: 0x55606e, seed: 3, snow: 330, rows: 70 },
-    { z: -720, w: 3200, h: 200, base: 0x2d3a2c, seed: 9, snow: 999, rows: 50 }
+    { z: -900, w: 3600, h: 110, base: 0x26332d, seed: 9, snow: 999, rows: 50 }
   ];
   for (const R of ranges) {
     const geo = new PlaneGeometry(R.w, 900, 240, R.rows);
@@ -643,11 +676,11 @@ function trailTexture() {
       const onTrail = clamp((edge - Math.abs(m)) / 0.6);
       const rut = Math.exp(-Math.pow((Math.abs(m) - 0.55) / 0.22, 2));
       const g = n2(x, y) * 0.6 + n3(x, y) * 0.4, speck = rnd();
-      // gravel: warm grey-brown; ruts darker and smoother
-      let r = 132 + g * 46 - rut * 28, gg = 112 + g * 40 - rut * 24, b = 88 + g * 32 - rut * 18;
+      // packed dust and gravel, as on a Himachal mountain road; ruts darker and smoother
+      let r = 150 + g * 44 - rut * 30, gg = 128 + g * 38 - rut * 26, b = 98 + g * 30 - rut * 20;
       if (speck > 0.985) { r += 50; gg += 46; b += 40; } else if (speck < 0.02) { r -= 40; gg -= 36; b -= 30; }
       // verge: dry grass and scrub
-      const gr = 70 + g * 52, gG = 86 + g * 50, gB = 42 + g * 24;
+      const gr = 96 + g * 50, gG = 92 + g * 44, gB = 56 + g * 26;
       const mix = onTrail;
       d[(y * W + x) * 4] = r * mix + gr * (1 - mix);
       d[(y * W + x) * 4 + 1] = gg * mix + gG * (1 - mix);
@@ -664,7 +697,7 @@ function meadowTexture() {
   const n1 = vnoise(W, W, 32, rnd), n2 = vnoise(W, W, 6, rnd);
   for (let i = 0; i < W * W; i++) {
     const x = i % W, y = (i / W) | 0, g = n1(x, y) * 0.6 + n2(x, y) * 0.4;
-    d[i * 4] = 62 + g * 48; d[i * 4 + 1] = 80 + g * 46; d[i * 4 + 2] = 40 + g * 22; d[i * 4 + 3] = 255;
+    d[i * 4] = 70 + g * 62; d[i * 4 + 1] = 70 + g * 52; d[i * 4 + 2] = 42 + g * 30; d[i * 4 + 3] = 255;
   }
   ctx.putImageData(img, 0, 0);
   const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.anisotropy = 8;

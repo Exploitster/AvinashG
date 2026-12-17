@@ -1497,6 +1497,11 @@
   .ride-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; pointer-events: none; }
   .ride-stage.is-3d .ride-canvas { opacity: 1; }
   .ride-stage.is-3d .ride-world, .ride-stage.is-3d .ride-cockpit, .ride-stage.is-3d .ride-bike { visibility: hidden; }
+  /* while the 3D ride loads, the valley's photograph and a quiet note stand
+     in, never the drawn bike (it would flash up, then swap) */
+  .ride-stage.is-loading .ride-world, .ride-stage.is-loading .ride-cockpit, .ride-stage.is-loading .ride-bike { visibility: hidden; }
+  .ride-stage.is-loading { background: #0b0d10 url("images/places/himalaya-trek-640.webp") center 30% / cover no-repeat; }
+  .ride-stage.is-loading::after { content: "Starting the engine\2026"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 999px; background: rgba(7, 8, 10, .72); border: 1px solid rgba(255, 255, 255, .16); color: #f3f5f6; font: 600 .95rem var(--f-mono, monospace); letter-spacing: .02em; }
   .rc-seg { fill: #1c2226; stroke: #2c353b; stroke-width: 1.5; transition: fill .12s; }
   .rc-seg.on { fill: #79B397; }
   .rc-seg.red.on { fill: #ff4d3d; }
@@ -5674,7 +5679,7 @@ function bootPortfolio() {
       head: "Masters' Union", sub: "Post Graduate Program, Technology and Business Management",
       stats: [{ v: "PGP", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
-        { t: "Which brings me to now. Gurugram, twenty twenty-six, and an MBA in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
+        { t: "Which brings me to now. Gurugram, twenty twenty-six, and the Post Graduate Program in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
         "Technology on one side, business on the other. The two halves of every product call I've made.",
         { t: "And on the side, I've already shipped Tragenie. Travel discovery that pulls honest signal out of Instagram, Reddit and Google Reviews. A traveller, building for travellers.", m: "warm", s: [1] }
       ]
@@ -5694,7 +5699,7 @@ function bootPortfolio() {
   /* The rendered film: its length in seconds, and the second each chapter
      starts, in STORY order. Written by scripts/render-story-film.cjs from
      the render itself; do not edit by hand. */
-  var STORY_FILM = {"dur":318.36,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.21],"v":"8716e153cf"};
+  var STORY_FILM = {"dur":318.79,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.64],"v":"c071410933"};
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
 
@@ -7279,7 +7284,7 @@ function bootPortfolio() {
   function kbSmoothOn() {
     if (kbLenis || kbFlatMode || kbReduced() || !window.V2Scene || !window.V2Scene.Lenis) return;
     try {
-      kbLenis = new window.V2Scene.Lenis({ autoRaf: true, lerp: 0.085, wheelMultiplier: 0.85, touchMultiplier: 1, smoothWheel: true });
+      kbLenis = new window.V2Scene.Lenis({ autoRaf: true, lerp: 0.085, wheelMultiplier: 0.85, touchMultiplier: 1, smoothWheel: true, virtualScroll: kbGesture });
       kbSnap = new window.V2Scene.Snap(kbLenis, { type: "mandatory", debounce: 150, duration: 1.05, easing: kbEase });
     } catch (e) { kbLenis = kbSnap = null; return; }
     document.documentElement.classList.remove("kb-snap");
@@ -7298,15 +7303,73 @@ function bootPortfolio() {
   }
   /* a glide to one place on the runway */
   function kbGlide(y) {
+    kbStepTo = -1;
     if (kbLenis) kbLenis.scrollTo(y, { duration: 1.15, easing: kbEase });
     else window.scrollTo({ top: y, behavior: kbReduced() ? "auto" : "smooth" });
   }
-  /* the stop nearest the scroll, and the next one either way */
+  /* the stop nearest the scroll, and the next one either way. While a step
+     is still gliding, the next step counts from where that one is going */
+  var kbStepTo = -1, kbStepEnd = 0;
   function kbStepStop(dir) {
-    var s = kbPathAt(window.scrollY), n = KB_ORDER.length + 1;
-    var at = Math.round(s);
-    var to = Math.abs(s - at) < 0.2 ? at + dir : (dir > 0 ? Math.ceil(s) : Math.floor(s));
-    kbGlide(kbStopY(Math.max(0, Math.min(n, to))));
+    var n = KB_ORDER.length + 1, to;
+    if (kbStepTo >= 0 && Date.now() < kbStepEnd) to = kbStepTo + dir;
+    else {
+      var s = kbPathAt(window.scrollY), at = Math.round(s);
+      to = Math.abs(s - at) < 0.2 ? at + dir : (dir > 0 ? Math.ceil(s) : Math.floor(s));
+    }
+    to = Math.max(0, Math.min(n, to));
+    kbGlide(kbStopY(to));
+    kbStepTo = to;
+    kbStepEnd = Date.now() + 1150;
+    return to;
+  }
+  /* One wheel or swipe gesture is one stop. A trackpad flick keeps sending
+     wheel events for a second or more as it coasts, and a fast mouse wheel
+     sends several notches, so after a step the rest of that gesture is
+     swallowed: wheel input stays spent until the glide has landed and the
+     wheel has been quiet for a moment. A coasting flick only ever slows, so
+     a delta that jumps up again after the landing is a new gesture.
+     Lenis hands every wheel and touch event here first (its virtualScroll
+     hook); returning false keeps it from scrolling on its own */
+  var kbWheelSum = 0, kbWheelAt = 0, kbWheelLast = 0, kbWheelSpent = false, kbTouchY = null;
+  function kbGesture(data) {
+    var e = data.event, t = e.type, now = Date.now();
+    if (!kbHome() || e.ctrlKey) return true;
+    // a page element that scrolls on its own (the key card) keeps the wheel
+    var path = e.composedPath ? e.composedPath() : [];
+    for (var i = 0; i < path.length; i++) if (path[i].hasAttribute && path[i].hasAttribute("data-lenis-prevent")) return true;
+    if (t === "wheel") {
+      if (e.cancelable) e.preventDefault();
+      var d = data.deltaY, a = Math.abs(d);
+      var quiet = now - kbWheelAt > 220;
+      var landed = now > kbStepEnd;
+      if (kbWheelSpent && landed && (quiet || (a > 24 && a > kbWheelLast * 1.8))) kbWheelSpent = false;
+      if (quiet) kbWheelSum = 0;
+      kbWheelAt = now; kbWheelLast = a;
+      if (kbWheelSpent || !d) return false;
+      kbWheelSum += d;
+      if (Math.abs(kbWheelSum) >= 30) {
+        kbStepStop(kbWheelSum > 0 ? 1 : -1);
+        kbWheelSum = 0; kbWheelSpent = true;
+      }
+      return false;
+    }
+    if (t === "touchstart") { kbTouchY = e.touches && e.touches.length === 1 ? e.touches[0].clientY : null; return false; }
+    if (t === "touchmove") {
+      // the page itself does not move under the finger; the swipe is a step
+      if (kbTouchY !== null && e.cancelable) e.preventDefault();
+      return false;
+    }
+    if (t === "touchend" || t === "touchcancel") {
+      var p = e.changedTouches && e.changedTouches[0];
+      if (kbTouchY !== null && p && t === "touchend") {
+        var dy = kbTouchY - p.clientY;
+        if (Math.abs(dy) > 28) kbStepStop(dy > 0 ? 1 : -1);
+      }
+      kbTouchY = null;
+      return false;
+    }
+    return false;
   }
   function kbClose() {
     if (kbPrevRoute === "#/" && history.length > 1) history.back();
@@ -8485,7 +8548,7 @@ function bootPortfolio() {
     return '<svg class="ride-cockpit" id="rideCockpit" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
       '<defs>' +
         '<linearGradient id="rcScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6c8" stop-opacity=".08"/><stop offset="1" stop-color="#0b1015" stop-opacity=".72"/></linearGradient>' +
-        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b4a"/><stop offset=".5" stop-color="#c3102a"/><stop offset="1" stop-color="#5e0614"/></linearGradient>' +
+        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".5" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
         '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e01d34"/><stop offset=".55" stop-color="#9c0c22"/><stop offset="1" stop-color="#3a040c"/></linearGradient>' +
         '<linearGradient id="rcMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c737a"/><stop offset=".5" stop-color="#2a2f34"/><stop offset="1" stop-color="#121518"/></linearGradient>' +
         '<linearGradient id="rcGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11161b"/><stop offset="1" stop-color="#05070a"/></linearGradient>' +
@@ -8545,7 +8608,7 @@ function bootPortfolio() {
       '<circle' + c + ' r="90" fill="#08090b"/>' +
       '<circle' + c + ' r="84" fill="none" stroke="#1c1f23" stroke-width="5"/>' +
       '<circle' + c + ' r="88" fill="none" stroke="#2e3338" stroke-width="1.5"/>' +
-      '<circle' + c + ' r="68" fill="#0f1114" stroke="#c3102a" stroke-width="4"/>' +
+      '<circle' + c + ' r="68" fill="#0f1114" stroke="#e05a00" stroke-width="4"/>' +
       '<g class="rb-spin">' +
         (front
           ? '<circle' + c + ' r="50" fill="none" stroke="url(#rbDisc)" stroke-width="12"/><circle' + c + ' r="50" fill="none" stroke="#0f1114" stroke-width="3" stroke-dasharray="3 7"/>'
@@ -8561,7 +8624,7 @@ function bootPortfolio() {
   function rideBikeSvg() {
     return '<svg class="ride-bike" id="rideBike" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
       '<defs>' +
-        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4458"/><stop offset=".45" stop-color="#d0142e"/><stop offset="1" stop-color="#6a0716"/></linearGradient>' +
+        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".45" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
         '<linearGradient id="rbBodyHi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
         '<linearGradient id="rbAlloy" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#262b30"/><stop offset=".5" stop-color="#9aa3ab"/><stop offset="1" stop-color="#262b30"/></linearGradient>' +
         '<linearGradient id="rbDisc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="1" stop-color="#6d767e"/></linearGradient>' +
@@ -8608,7 +8671,7 @@ function bootPortfolio() {
         '<path d="M392 244 L556 250 C548 262 530 266 510 266 L404 262 Z" fill="#121316"/>' +
         '<path d="M196 226 L214 228 L212 240 L198 236 Z" fill="#ff3b30"/>' +
         '<path d="M640 330 L710 300 L724 316 L656 350 Z" fill="#111215" opacity=".85"/>' +
-        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#c3102a" stroke-width="3"/>' +
+        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#e05a00" stroke-width="3"/>' +
         // livery: a white stripe running nose to tail, and the race number
         '<path d="M232 240 C320 262 420 280 540 294 C620 300 720 290 860 296" fill="none" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/>' +
         '<path d="M520 470 L650 462 C668 460 680 452 690 440 L540 448 Z" fill="#111215"/>' +
@@ -8627,7 +8690,7 @@ function bootPortfolio() {
           '<path d="M600 300 L618 302 L560 356 L540 350 Z" fill="url(#rbLeather)"/>' +
           '<path d="M532 346 L566 352 L570 366 L524 364 Z" fill="#0c0d10"/>' +
           '<ellipse cx="702" cy="160" rx="44" ry="38" fill="#f4efe6"/>' +
-          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#c3102a"/>' +
+          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#e05a00"/>' +
           '<path d="M704 152 C722 144 742 148 746 164 L742 180 C726 176 712 174 700 176 Z" fill="url(#rbVisor)"/>' +
           '<path d="M664 172 C680 186 704 194 730 194" fill="none" stroke="#0c0d10" stroke-width="4" opacity=".4"/>' +
         '</g>' +
@@ -8646,7 +8709,7 @@ function bootPortfolio() {
           '<li><b>2</b><span>Watch the dash climb, then <strong>let go</strong> at your rating</span></li>' +
           '<li class="hot"><b>3</b><span>Loved it? Hold into the <strong>red, past 5</strong>, for a wheelie</span></li>' +
         '</ol></div>' +
-      '<div class="ride-stage" id="rideStage">' +
+      '<div class="ride-stage' + (ride3dWanted() ? ' is-loading' : '') + '" id="rideStage">' +
         rideWorldSvg() + rideBikeSvg() + rideCockpitSvg() +
         '<canvas class="ride-canvas" id="rideCanvas" aria-hidden="true"></canvas>' +
         '<div class="ride-gauge" aria-live="polite"><span class="ride-gauge-k">Your rating</span><span id="rideLevel">Not yet</span></div>' +
@@ -8795,8 +8858,9 @@ function bootPortfolio() {
   /* v2: the ride in real-time 3D, from the rider's seat. It loads when the
      ride first comes near the screen; without WebGL, or with reduced motion,
      the drawn ride stays. */
+  function ride3dWanted() { return !reduceMotion && kbCanWebGL() && "IntersectionObserver" in window; }
   function ride3dWatch() {
-    if (R.api || R.loading || reduceMotion || !kbCanWebGL() || !("IntersectionObserver" in window)) return;
+    if (R.api || R.loading || !ride3dWanted()) return;
     var stage = el("rideStage");
     var io = new IntersectionObserver(function (en) {
       if (!en[0].isIntersecting) return;
@@ -8810,11 +8874,12 @@ function bootPortfolio() {
       return window.V2Scene.mountRide({ canvas: el("rideCanvas"), base: "images/", maxDpr: window.innerWidth <= 760 ? 1.25 : 1.5 });
     }).then(function (api) {
       if (!el("rideStage") || el("rideStage") !== stage) { api.destroy(); return; }
-      R.api = api; stage.classList.add("is-3d"); window.__ride = api;
+      R.api = api; stage.classList.add("is-3d"); stage.classList.remove("is-loading"); window.__ride = api;
       window.addEventListener("resize", function () { if (R.api) R.api.resize(); });
       rideWake();
     }).catch(function (err) {
       R.loading = false;
+      stage.classList.remove("is-loading");
       if (window.console) console.warn("3D ride unavailable, keeping the drawn one", err);
     });
   }

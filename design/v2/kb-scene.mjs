@@ -12,6 +12,11 @@
  * scroll and the input; this module only draws, and reports which key is
  * under the pointer or was picked.
  *
+ * For realism: sculpted keycaps (tapered, with a PBT grain), a varnished
+ * walnut desk, an aluminium monitor stand behind real screen glass, a desk
+ * lamp's pool of warm light, and on larger screens a bloom pass, so the RGB
+ * and the screen glow the way a camera sees them.
+ *
  * Units are metres, so the hand model (WebXR generic hand, MIT, Amazon 2019)
  * and the keyboard share a scale: a key pitch is 19 mm, as on a real board.
  */
@@ -20,8 +25,13 @@ import {
   MeshPhysicalMaterial, MeshBasicMaterial, PlaneGeometry, CylinderGeometry, BoxGeometry, SphereGeometry, CanvasTexture,
   SRGBColorSpace, NeutralToneMapping, PCFShadowMap, DirectionalLight, PointLight,
   HemisphereLight, PMREMGenerator, Vector3, Vector2, Raycaster, MathUtils, RepeatWrapping,
-  Fog, AdditiveBlending, LinearMipmapLinearFilter, Float32BufferAttribute
+  Fog, AdditiveBlending, LinearMipmapLinearFilter, Float32BufferAttribute, SpotLight, CatmullRomCurve3, TubeGeometry,
+  HalfFloatType, WebGLRenderTarget
 } from "three";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -35,6 +45,9 @@ const BODY_Y = 0.0115;    // top of the keyboard deck
 const ROW_GAP_FN = 0.4;   // extra gap under the function row, in units
 const GREEN = 0x79b397;   // the main site's signal green
 const PX_PER_U = 512;     // texture pixels per key unit, for the content keys
+const TOP_TAPER = 0.9;    // a keycap's top is narrower than its base
+const DESK_DARK = 0x3b2a20, DESK_LIGHT = 0xe6d8c4;   // walnut, and a pale oak for the light theme
+const BLOOM = 0.24;
 
 /* ---------- keyboard layout ---------- */
 /* main block, row by row: [code, legend, width]; a null code is a gap */
@@ -132,6 +145,20 @@ export async function mount(opts) {
   scene.environmentIntensity = 0.14;
 
   const camera = new PerspectiveCamera(32, 1, 0.01, 12);
+  /* bloom, on screens wide enough to show it: the RGB, the screen and the LED
+     glow into the air around them. A phone draws the scene directly */
+  let composer = null, bloom = null;
+  if ((opts.bloom !== false) && window.innerWidth > 760) {
+    try {
+      const rt = new WebGLRenderTarget(1, 1, { type: HalfFloatType, samples: 4 });
+      composer = new EffectComposer(renderer, rt);
+      composer.addPass(new RenderPass(scene, camera));
+      bloom = new UnrealBloomPass(new Vector2(1, 1), BLOOM, 0.45, 0.93);
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
+    } catch (e) { composer = null; bloom = null; }
+  }
+  function draw() { if (composer) composer.render(); else renderer.render(scene, camera); }
 
   /* lights: a soft key light from the front left, a green rim from behind,
      and the monitor's own glow */
@@ -141,13 +168,20 @@ export async function mount(opts) {
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.00025; key.shadow.normalBias = 0.0015; key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -0.32, right: 0.32, top: 0.24, bottom: -0.24, near: 0.3, far: 1.6 });
   scene.add(key, key.target);
+  // a desk lamp off to the left: a warm pool on the desk that falls off into the dark
+  const lamp = new SpotLight(0xffd9b0, 1.15, 2.4, 0.62, 0.85, 1.4);
+  lamp.position.set(-0.55, 0.75, 0.2); lamp.target.position.set(0.02, 0, -0.02);
+  scene.add(lamp, lamp.target);
   const rim = new DirectionalLight(GREEN, 0.6); rim.position.set(0.2, 0.35, -0.9); scene.add(rim);
   const screenGlow = new PointLight(0xbfe3d2, 0.6, 0.9, 1.6); screenGlow.position.set(0, 0.3, -0.25); scene.add(screenGlow);
   // a small green light that hangs over the key the page is on
   const spot = new PointLight(GREEN, 0, 0.09, 2); scene.add(spot);
 
-  /* desk: near-black, so the green underglow is the only colour on it */
-  const desk = new Mesh(new PlaneGeometry(14, 10), new MeshStandardMaterial({ color: 0x020202, roughness: 0.9, metalness: 0 }));
+  /* desk: dark varnished walnut, lit only where the lamp and the screen reach.
+     No bump map on it: seen straight down from the top view, bump mapping on
+     a flat plane can give NaN pixels, which the bloom spreads over the frame */
+  const woodMaps = woodTextures(maxAniso);
+  const desk = new Mesh(new PlaneGeometry(14, 10), new MeshPhysicalMaterial({ color: DESK_DARK, map: woodMaps.map, roughnessMap: woodMaps.rough, roughness: 1, clearcoat: 0.16, clearcoatRoughness: 0.45, metalness: 0 }));
   desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
   const mat = new Mesh(new RoundedBoxGeometry(0.9, 0.003, 0.34, 2, 0.012), new MeshStandardMaterial({ color: 0x020202, roughness: 0.97, map: feltTexture() }));
   mat.position.set(0.04, 0.0015, 0.045); mat.receiveShadow = true; scene.add(mat);
@@ -186,7 +220,8 @@ export async function mount(opts) {
   // the RGB: a soft green spill around every key, and the underglow on the desk
   const glowTex = glowTexture();
   const plainGlows = [];
-  const capMat = new MeshPhysicalMaterial({ color: 0x050606, roughness: 0.58, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.55 });
+  const grain = grainTexture(maxAniso);
+  const capMat = new MeshPhysicalMaterial({ color: 0x070808, roughness: 0.95, roughnessMap: grain, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6 });
   const ATLAS = 4096, CELL = 168;
   const atlas = canvas(ATLAS, ATLAS / 2); const actx = atlas.getContext("2d");
   actx.fillStyle = "#060707"; actx.fillRect(0, 0, ATLAS, ATLAS / 2);
@@ -200,7 +235,7 @@ export async function mount(opts) {
   for (const k of keys) {
     const w = CAP + (k.w - 1) * U, d = CAP + (k.h - 1) * U;
     const spec = specialByCode[k.code];
-    const capGeo = new RoundedBoxGeometry(w, CAP_H, d, 3, 0.0026);
+    const capGeo = sculptCap(new RoundedBoxGeometry(w, CAP_H, d, 3, 0.0026));
     const glow = new PlaneGeometry(w + 0.006, d + 0.006); glow.rotateX(-Math.PI / 2);
     if (!spec) {
       capGeo.translate(k.px, BODY_Y + CAP_H / 2, k.pz);
@@ -217,7 +252,7 @@ export async function mount(opts) {
         actx.textBaseline = "top"; actx.textAlign = "left";
         actx.fillText(k.legend, ax + CELL * 0.17, ay + CELL * 0.15);
       }
-      const top = new PlaneGeometry(w - 0.004, d - 0.004);
+      const top = new PlaneGeometry((w - 0.004) * TOP_TAPER, (d - 0.004) * TOP_TAPER);
       top.rotateX(-Math.PI / 2);
       top.translate(k.px, BODY_Y + CAP_H + 0.00006, k.pz);
       const uv = top.attributes.uv;
@@ -227,13 +262,13 @@ export async function mount(opts) {
     } else {
       // a key that holds part of the site gets its own mesh and face, and moves
       const g = new Group(); g.position.set(k.px, BODY_Y, k.pz);
-      const cm = new MeshPhysicalMaterial({ color: 0x050606, roughness: 0.55, clearcoat: 0.15, clearcoatRoughness: 0.5,
+      const cm = new MeshPhysicalMaterial({ color: 0x070808, roughness: 0.92, roughnessMap: grain, clearcoat: 0.1, clearcoatRoughness: 0.55,
         emissive: new Color(GREEN), emissiveIntensity: 0 });
       const cap = new Mesh(capGeo, cm); cap.position.y = CAP_H / 2; cap.castShadow = true; cap.receiveShadow = true;
       g.add(cap);
       const tc = canvas(Math.round(PX_PER_U * (w - 0.004) / (CAP - 0.004)), Math.round(PX_PER_U * (d - 0.004) / (CAP - 0.004)));
       const tex = new CanvasTexture(tc); tex.colorSpace = SRGBColorSpace; tex.anisotropy = maxAniso; tex.minFilter = LinearMipmapLinearFilter;
-      const top = new Mesh(new PlaneGeometry(w - 0.004, d - 0.004), new MeshStandardMaterial({ map: tex, roughness: 0.5, emissiveMap: tex, emissive: new Color(0xffffff), emissiveIntensity: 0.3 }));
+      const top = new Mesh(new PlaneGeometry((w - 0.004) * TOP_TAPER, (d - 0.004) * TOP_TAPER), new MeshStandardMaterial({ map: tex, roughness: 0.5, emissiveMap: tex, emissive: new Color(0xffffff), emissiveIntensity: 0.3 }));
       top.rotation.x = -Math.PI / 2; top.position.y = CAP_H + 0.00006; top.receiveShadow = true; g.add(top);
       const ring = new Mesh(glow, new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
       ring.position.y = 0.0004; g.add(ring);
@@ -290,23 +325,35 @@ export async function mount(opts) {
   /* ---------- monitor, mouse ---------- */
   const monitor = new Group(); monitor.position.set(0, 0, -0.33); scene.add(monitor);
   const darkMetal = new MeshPhysicalMaterial({ color: 0x0c0d0d, metalness: 0.7, roughness: 0.38, clearcoat: 0.3 });
-  const foot = new Mesh(new RoundedBoxGeometry(0.24, 0.01, 0.17, 3, 0.005), darkMetal); foot.position.set(0, 0.005, 0.02); foot.castShadow = true; foot.receiveShadow = true; monitor.add(foot);
-  const neck = new Mesh(new RoundedBoxGeometry(0.05, 0.26, 0.018, 3, 0.006), darkMetal); neck.position.set(0, 0.14, -0.03); neck.castShadow = true; monitor.add(neck);
-  const panel = new Mesh(new RoundedBoxGeometry(0.64, 0.375, 0.022, 4, 0.006), darkMetal); panel.position.set(0, 0.33, -0.012); panel.castShadow = true; monitor.add(panel);
+  // the stand is bead-blasted aluminium, the panel's back dark plastic
+  const alu = new MeshPhysicalMaterial({ color: 0x8d9296, metalness: 1, roughness: 0.34, clearcoat: 0.15 });
+  const foot = new Mesh(new RoundedBoxGeometry(0.23, 0.007, 0.16, 4, 0.0034), alu); foot.position.set(0, 0.0035, 0.02); foot.castShadow = true; foot.receiveShadow = true; monitor.add(foot);
+  const neck = new Mesh(new RoundedBoxGeometry(0.056, 0.27, 0.012, 4, 0.005), alu); neck.position.set(0, 0.14, -0.034); neck.rotation.x = -0.08; neck.castShadow = true; monitor.add(neck);
+  const panel = new Mesh(new RoundedBoxGeometry(0.64, 0.375, 0.012, 4, 0.005), darkMetal); panel.position.set(0, 0.33, -0.007); panel.castShadow = true; monitor.add(panel);
+  const back = new Mesh(new RoundedBoxGeometry(0.5, 0.25, 0.028, 4, 0.012), new MeshStandardMaterial({ color: 0x0b0c0c, roughness: 0.7 }));
+  back.position.set(0, 0.315, -0.022); monitor.add(back);
+  const chinLed = new Mesh(new PlaneGeometry(0.004, 0.0012), new MeshBasicMaterial({ color: GREEN }));
+  chinLed.position.set(0.29, 0.1465, 0.0002); monitor.add(chinLed);
   const sc = canvas(1600, 900); const scx = sc.getContext("2d");
   const screenTex = new CanvasTexture(sc); screenTex.colorSpace = SRGBColorSpace; screenTex.anisotropy = maxAniso;
   const screen = new Mesh(new PlaneGeometry(0.624, 0.351), new MeshBasicMaterial({ map: screenTex, toneMapped: false }));
   screen.position.set(0, 0.334, 0.0004); monitor.add(screen);
+  // the keyboard's cable, off the back of the board and away behind the monitor
+  const cable = new Mesh(new TubeGeometry(new CatmullRomCurve3([
+    new Vector3(-0.1, BODY_Y * 0.6, deckZ - deckD / 2 - 0.004), new Vector3(-0.1, 0.003, deckZ - deckD / 2 - 0.06),
+    new Vector3(-0.04, 0.0025, -0.24), new Vector3(0.02, 0.0025, -0.36), new Vector3(0.03, 0.0025, -0.6)
+  ]), 64, 0.0019, 8), new MeshStandardMaterial({ color: 0x0b0c0c, roughness: 0.55 }));
+  cable.castShadow = true; scene.add(cable);
   const halo = new Mesh(new PlaneGeometry(0.9, 0.6), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }));
   halo.position.set(0, 0.33, -0.03); monitor.add(halo);
 
   const mouse = new Group(); mouse.position.set(0.35, 0, 0.07); scene.add(mouse);
-  const mouseBody = new Mesh(new SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), new MeshPhysicalMaterial({ color: 0x080909, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.3 }));
-  mouseBody.scale.set(0.031, 0.036, 0.06); mouseBody.castShadow = true; mouse.add(mouseBody);
+  const mouseBody = new Mesh(mouseGeometry(), new MeshPhysicalMaterial({ color: 0x0a0b0b, roughness: 0.5, roughnessMap: grain, clearcoat: 0.35, clearcoatRoughness: 0.35 }));
+  mouseBody.castShadow = true; mouseBody.receiveShadow = true; mouse.add(mouseBody);
   const mouseGlow = new Mesh(new PlaneGeometry(0.11, 0.17).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: poolTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
   mouseGlow.position.y = 0.0032; mouse.add(mouseGlow);
   const wheelM = new Mesh(new CylinderGeometry(0.0045, 0.0045, 0.006, 24), new MeshBasicMaterial({ color: GREEN }));
-  wheelM.rotation.z = Math.PI / 2; wheelM.position.set(0, 0.0335, -0.026); mouse.add(wheelM);
+  wheelM.rotation.z = Math.PI / 2; wheelM.position.set(0, 0.0272, -0.03); mouse.add(wheelM);
 
   /* ---------- the hand: only there to press ---------- */
   const skin = new MeshPhysicalMaterial({ color: 0x93644e, roughness: 0.58, metalness: 0, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new Color(0xd8a68c), clearcoat: 0.06, clearcoatRoughness: 0.55 });
@@ -372,6 +419,7 @@ export async function mount(opts) {
     if (w === width && h === height) return;
     width = w; height = h;
     renderer.setSize(width, height, false);
+    if (composer) { composer.setPixelRatio(dpr); composer.setSize(width, height); }
     camera.aspect = width / height;
     // a phone is narrow: a wider lens keeps the whole desk in the first shot
     camera.fov = narrow() ? 46 : 32;
@@ -479,12 +527,14 @@ export async function mount(opts) {
     light = !!isLight;
     const bg = light ? 0xe7ebe9 : 0x000000;
     scene.background.set(bg); scene.fog.color.set(bg);
-    desk.material.color.set(light ? 0xd5dad7 : 0x020202);
+    desk.material.color.set(light ? DESK_LIGHT : DESK_DARK);
     // the felt texture is a dark weave: a pale mat goes without it
     mat.material.color.set(light ? 0xc3cac6 : 0x020202);
     if (!feltMap) feltMap = mat.material.map;
     mat.material.map = light ? null : feltMap; mat.material.needsUpdate = true;
     hemi.intensity = light ? 0.55 : 0.12; hemi.groundColor.set(light ? 0x9aa29e : 0x000000);
+    lamp.intensity = light ? 0.5 : 1.15;
+    if (bloom) bloom.strength = light ? 0.18 : BLOOM;
     scene.environmentIntensity = light ? 0.32 : 0.14;
     if (!party) pool.material.opacity = light ? 0.16 : 0.34;
   }
@@ -552,7 +602,8 @@ export async function mount(opts) {
       e.ring.scale.setScalar(1 + 0.45 * e.up);
       if (e.top) {
         e.cap.material.emissiveIntensity = 0.04 * e.lit + 0.22 * e.up;
-        e.top.material.emissiveIntensity = 0.24 + 0.36 * e.lit + 0.3 * e.up;
+        // a white logo tile glows less, or the bloom would wash its logo out
+        e.top.material.emissiveIntensity = (0.24 + 0.36 * e.lit + 0.3 * e.up) * (e.spec.tile ? 0.25 : 1);
       }
     }
     const ae = active && specialMeshes[active];
@@ -567,22 +618,26 @@ export async function mount(opts) {
       meter = meter || near;
     }
     if (shadowDirty || press || shadowTail > 0) { renderer.shadowMap.needsUpdate = true; shadowTail = shadowDirty || press ? 2 : shadowTail - 1; }
-    renderer.render(scene, camera);
+    draw();
     frames++;
     // a slow machine: if frames in a row take over 30 ms, draw fewer pixels
     if (moving && dt > 0) {
       slowAvg = slowAvg * 0.94 + dt * 0.06;
       if (++slowN > 45 && slowAvg > 0.03 && dpr > 1) {
-        dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(width, height, false); slowN = 0; slowAvg = 0.016;
+        dpr = Math.max(1, dpr - 0.25); setDpr(); slowN = 0; slowAvg = 0.016;
       }
     } else if (!moving && dpr < fullDpr && now - lastMove > 350) {
       // at rest the frame is still, so it is drawn sharp again at full resolution
-      dpr = fullDpr; renderer.setPixelRatio(dpr); renderer.setSize(width, height, false); slowN = 0; slowAvg = 0.016;
+      dpr = fullDpr; setDpr(); slowN = 0; slowAvg = 0.016;
       needsFrame = true; lastMove = now - IDLE_MS + 400;
     }
     needsFrame = false;
     if (moving) lastMove = now;
     if (visible && !frozen && (moving || meter || now - lastMove < IDLE_MS)) schedule(moving, meter ? 33 : 90);
+  }
+  function setDpr() {
+    renderer.setPixelRatio(dpr); renderer.setSize(width, height, false);
+    if (composer) { composer.setPixelRatio(dpr); composer.setSize(width, height); }
   }
   let idleTimer = 0;
   function schedule(fast, delay = 90) {
@@ -649,7 +704,7 @@ export async function mount(opts) {
     freeze(on) {
       on = !!on;
       if (on === frozen) return;
-      if (on) { cancelPress(); hovered = null; el.style.cursor = ""; renderer.render(scene, camera); frames++; }
+      if (on) { cancelPress(); hovered = null; el.style.cursor = ""; draw(); frames++; }
       frozen = on;
       if (!on) wake();
     },
@@ -682,6 +737,7 @@ export async function mount(opts) {
       el.removeEventListener("webglcontextlost", onContextLost);
       el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointerup", onUp);
+      if (composer) { composer.renderTarget1.dispose(); composer.renderTarget2.dispose(); composer.passes.forEach((p) => p.dispose && p.dispose()); }
       teardown(renderer, scene, [pmrem]);
     }
   };
@@ -691,7 +747,82 @@ function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) 
 function outCubic(t) { return 1 - Math.pow(1 - t, 3); }
 function inCubic(t) { return t * t * t; }
 
+/* a keycap's profile: the sides draft in towards the top, as a moulded cap does */
+function sculptCap(g) {
+  const p = g.attributes.position;
+  g.computeBoundingBox();
+  const y0 = g.boundingBox.min.y, y1 = g.boundingBox.max.y;
+  for (let i = 0; i < p.count; i++) {
+    const t = (p.getY(i) - y0) / (y1 - y0);
+    const k = 1 - (1 - TOP_TAPER) * Math.pow(t, 1.3);
+    p.setX(i, p.getX(i) * k); p.setZ(i, p.getZ(i) * k);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+/* a mouse: a low, egg-shaped shell, wider and higher at the back where the palm rests */
+function mouseGeometry() {
+  const g = new SphereGeometry(1, 64, 40, 0, Math.PI * 2, 0, Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const back = (z + 1) / 2;                       // 0 front, 1 back
+    const w = 0.026 + 0.008 * Math.sin(back * Math.PI * 0.9);
+    const h = 0.024 + 0.014 * Math.pow(Math.sin(Math.min(1, back * 1.15) * Math.PI * 0.62), 1.4);
+    p.setXYZ(i, x * w, y * h, z * 0.061);
+  }
+  g.computeVertexNormals();
+  return g;
+}
 /* ---------- textures ---------- */
+/* PBT's fine grain: in the roughness and a touch of bump, so the caps read as
+   moulded plastic rather than paint */
+function grainTexture(aniso) {
+  const W = 256, c = canvas(W, W), ctx = c.getContext("2d"), img = ctx.createImageData(W, W), d = img.data;
+  let seed = 19;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < d.length; i += 4) { const n = 150 + rand() * 70; d[i] = d[i + 1] = d[i + 2] = n; d[i + 3] = 255; }
+  ctx.putImageData(img, 0, 0);
+  const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(3, 3); t.anisotropy = aniso;
+  return t;
+}
+/* walnut: long wavy grain, darker late wood, a few pores; the colour map is
+   a neutral wood tone the material's colour tints (dark walnut, or pale oak) */
+function woodTextures(aniso) {
+  const W = 768, H = 768;
+  const c = canvas(W, H), ctx = c.getContext("2d"), img = ctx.createImageData(W, H), d = img.data;
+  const r = canvas(W, H), rctx = r.getContext("2d"), rimg = rctx.createImageData(W, H), rd = rimg.data;
+  let seed = 3;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const g = 64, grid = new Float32Array(g * g); for (let i = 0; i < grid.length; i++) grid[i] = rand();
+  const vn = (x, y) => {
+    const ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy, ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    const a = grid[((iy % g + g) % g) * g + ((ix % g + g) % g)], b = grid[((iy % g + g) % g) * g + (((ix + 1) % g + g) % g)];
+    const cc = grid[(((iy + 1) % g + g) % g) * g + ((ix % g + g) % g)], dd = grid[(((iy + 1) % g + g) % g) * g + (((ix + 1) % g + g) % g)];
+    return (a * (1 - ux) + b * ux) * (1 - uy) + (cc * (1 - ux) + dd * ux) * uy;
+  };
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      // the grain runs along x; its rings wander with low-frequency noise
+      const warp = vn(x / 180, y / 50) * 9 + vn(x / 40, y / 12) * 1.2;
+      const ring = 0.5 + 0.5 * Math.sin((y / 11 + warp) * 1.0);
+      const late = Math.pow(ring, 5);
+      const fibre = vn(x / 260, y / 1.8);
+      const fleck = vn(x / 2.2, y / 1.4);
+      let v = 0.6 + 0.1 * vn(x / 220, y / 60) - 0.07 * late - 0.1 * fibre - (fleck > 0.88 ? 0.05 : 0);
+      v = Math.max(0, Math.min(1, v));
+      const i = (y * W + x) * 4;
+      d[i] = 255 * v; d[i + 1] = 214 * v; d[i + 2] = 176 * v; d[i + 3] = 255;
+      const ro = 160 + late * 40 + fibre * 30 + (fleck > 0.88 ? 20 : 0);
+      rd[i] = rd[i + 1] = rd[i + 2] = ro; rd[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0); rctx.putImageData(rimg, 0, 0);
+  const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace;
+  const rough = new CanvasTexture(r);
+  for (const t of [map, rough]) { t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(9, 7); t.anisotropy = aniso; t.minFilter = LinearMipmapLinearFilter; }
+  return { map, rough };
+}
 function feltTexture() {
   const c = canvas(256, 256); const ctx = c.getContext("2d");
   const img = ctx.createImageData(256, 256); const d = img.data;
