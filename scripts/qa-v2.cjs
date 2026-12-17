@@ -264,12 +264,14 @@ async function idleDraws(page) {
       assert.notEqual(await normal.getAttribute("target"), "_blank", "Normal replaces this page, not a new tab");
       const party = page.locator("#kbTools #kbParty");
       await party.click();
-      assert.equal(await party.getAttribute("aria-pressed"), "true");
+      assert.equal(await party.getAttribute("role"), "switch");
+      assert.equal(await party.getAttribute("aria-checked"), "true");
       assert.ok(await page.evaluate(() => document.body.classList.contains("kb-party")), "party mode is on");
       await party.click();
-      assert.equal(await party.getAttribute("aria-pressed"), "false");
+      assert.equal(await party.getAttribute("aria-checked"), "false");
       await page.locator("#kbTools #kbTheme").click();
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light");
+      assert.equal(await page.locator("#kbTools #kbTheme").getAttribute("aria-checked"), "true", "the theme switch reads on");
       assert.equal(await page.evaluate(() => localStorage.getItem("v2-theme")), "light", "the theme is remembered");
       assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(244, 246, 245)");
       await page.locator("#kbTools #kbTheme").click();

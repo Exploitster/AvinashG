@@ -86,10 +86,13 @@ Top right on the keyboard (`#kbTools`) are the view options:
 - **Interactive / Normal**: Normal links to `./?view=normal#/`. The main
   source reads that parameter in its loader script and in `bootPortfolio`:
   no loader, and no desk intro on any visit to the homepage (the stage and its
-  scroll spacer stay off), so it opens on the hero. `body.normal-view` shows an
-  "Interactive mode" button in the header that goes back to `v2.html`. The
-  header has no spare room for it, so it is icon-only up to 1480px and the nav
-  folds into the menu button up to 1120px in that view. Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
+  scroll spacer stay off), so it opens on the hero. In `body.normal-view` the
+  header's "Hear my story" button gives way to a Normal / Interactive switch
+  (`.mode-switch`, Interactive goes back to `v2.html`), and "Hear my story"
+  moves into the menu drawer (`#drawerStory`). The nav folds into the menu
+  button up to 1120px in that view. Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
+- **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
+  with its own icon: a party popper, and a moon or sun in the thumb.
 - **Party mode**: `kbApi.party(on)` runs a rainbow across the key glows,
   legends and underglow. It is still under reduced motion.
 - **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
@@ -100,11 +103,21 @@ Top right on the keyboard (`#kbTools`) are the view options:
 Run any colour change through a contrast check in both themes.
 
 The desk scene aims to look photographed, not drawn: tapered keycaps with a
-grain in their roughness, a walnut desk, an aluminium monitor stand, a desk
+grain in their roughness, a walnut desk top on steel legs (with a floor and a
+wall behind, so it reads as a desk, not the floor), an aluminium monitor stand, a desk
 lamp's pool of light, a keyboard cable, and on screens wider than 760px a
 bloom pass (`EffectComposer`, `UnrealBloomPass`). Keep bump maps off large flat
 surfaces: seen straight down from the top view they can give NaN pixels, and
 the bloom spreads a NaN over the whole frame, which renders black.
+
+The monitor shows the homepage hero: the headshot
+(`avinash-portrait-768.webp`), the headline typed letter by letter, a caret
+and two short glitch bursts (`setScreen` and `drawHero` in `kb-scene.mjs`,
+text from `KB_HERO` in the page). A checkpoint's screen replaces it while the
+camera is on that key.
+
+The header HUD no longer says "Open to work" in either source; it shows only
+above 1480px.
 
 The rating ride's far valley is a CC0 photograph
 (`assets/images/places/himalaya-trek-backdrop.webp`, see its CREDITS) on a
@@ -145,7 +158,11 @@ Whenever creating or updating a PR:
 ## Footer ride (ratings)
 
 The homepage footer has a rev-to-rate motorbike (`rideMarkup` and `rideFrame`
-in the source). Ratings are POSTed as `text/plain` JSON to the assistant
+in the source). Both sources draw it in 3D with `design/v2/ride-scene.mjs`:
+the main site loads it alone from `docs/vendor/ride-scene.js` (global
+`RideScene`, stamped with `RIDE_SCENE_HASH` by the build) only when the ride
+nears the screen, so three.js stays off the homepage's first load. The drawn
+SVG ride is the fallback for reduced motion or no WebGL. Ratings are POSTed as `text/plain` JSON to the assistant
 Worker's `/api/feedback` route (`rag/worker/src/worker.js`). That route keeps
 them in the `portfolio-feedback` KV namespace, which the deploy workflow
 creates and binds (`rag/scripts/ensure-feedback-store.mjs`).

@@ -87,22 +87,30 @@ function vendorize(body) {
   return body;
 }
 
-/* v2 only: the 3D laptop scene is an ES module bundled with three.js, and
-   the hand is the MIT-licensed WebXR generic hand (Amazon, 2019). The
-   bundle's URL carries its content hash because /vendor/ is cached for a
-   year: a hand-written version would serve a stale scene after a change. */
-async function buildV2Assets() {
+/* The 3D scenes are ES modules bundled with three.js, and the hands are the
+   MIT-licensed WebXR generic hand (Amazon, 2019). Each bundle's URL carries
+   its content hash because /vendor/ is cached for a year: a hand-written
+   version would serve a stale scene after a change. v2 gets the keyboard and
+   the ride in one bundle; the main site gets the ride alone, loaded only when
+   the footer ride nears the screen. */
+async function bundleScene(entry, file, globalName) {
   const { build: esbuild } = await import("esbuild");
   await esbuild({
-    entryPoints: [resolve(root, "design/v2/scene.mjs")],
-    bundle: true, minify: true, format: "iife", globalName: "V2Scene",
-    target: "es2019", outfile: resolve(vendorDir, "v2-scene.js"), logLevel: "warning",
+    entryPoints: [resolve(root, entry)],
+    bundle: true, minify: true, format: "iife", globalName,
+    target: "es2019", outfile: resolve(vendorDir, file), logLevel: "warning",
   });
   const hands = resolve(root, "node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
   mkdirSync(resolve(root, "docs/images/v2"), { recursive: true });
   for (const side of ["left", "right"]) copyFileSync(resolve(hands, side + ".glb"), resolve(root, "docs/images/v2/hand-" + side + ".glb"));
   copyFileSync(resolve(hands, "../../../LICENSE.md"), resolve(root, "docs/images/v2/HAND-LICENSE.md"));
-  return createHash("sha256").update(readFileSync(resolve(vendorDir, "v2-scene.js"))).digest("hex").slice(0, 10);
+  return createHash("sha256").update(readFileSync(resolve(vendorDir, file))).digest("hex").slice(0, 10);
+}
+function stampHash(name, placeholder, hash) {
+  return (body) => {
+    if (!body.includes(placeholder)) throw new Error(name + " no longer loads its scene bundle with ?v=" + placeholder);
+    return body.split(placeholder).join(hash);
+  };
 }
 
 /* v2 is a copy of the main source, so facts written once in the main source
@@ -196,13 +204,11 @@ writeFileSync(out, page);
 console.log(`built ${out} (${(page.length / 1024).toFixed(1)} KB)`);
 }
 
-await build(SRC, OUT);
+const rideHash = await bundleScene("design/v2/ride-scene.mjs", "ride-scene.js", "RideScene");
+await build(SRC, OUT, "", stampHash("design/avinash-console.html", "RIDE_SCENE_HASH", rideHash));
 if (existsSync(V2_SRC)) {
   checkV2Facts(readFileSync(V2_SRC, "utf8"));
-  const sceneHash = await buildV2Assets();
+  const sceneHash = await bundleScene("design/v2/scene.mjs", "v2-scene.js", "V2Scene");
   // an experiment: kept out of search results, pointed at the live site
-  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`, (body) => {
-    if (!body.includes("V2_SCENE_HASH")) throw new Error("design/v2/avinash-laptop.html no longer loads the scene bundle with ?v=V2_SCENE_HASH");
-    return body.split("V2_SCENE_HASH").join(sceneHash);
-  });
+  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`, stampHash("design/v2/avinash-laptop.html", "V2_SCENE_HASH", sceneHash));
 }

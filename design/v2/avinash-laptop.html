@@ -439,28 +439,10 @@
      nav items, a CTA and the menu button before any of this. Rather than
      hiding the whole block on anything but a wide desktop - which left the
      phone with none of the reference's character - the cells drop one at a
-     time as room runs out, and the status light survives everywhere. */
-  @media (max-width: 1480px) { .hud-geo { display: none; } }
-  @media (max-width: 1480px) { .hud-place { display: none; } }
-  /* Below this the label goes and the lamp stands alone. */
-  @media (max-width: 560px) {
-    .hud-status { font-size: 0; gap: 0; }
-    .hud { margin-left: 10px; }
-  }
+     time as room runs out. */
+  /* both readouts go below this, and the empty block would still take room */
+  @media (max-width: 1480px) { .hud { display: none; } }
   .hud-sub { color: var(--signal-deep); }
-  .hud-status { display: flex; align-items: center; gap: 7px; }
-  .hud-led {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--signal);
-    box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .16);
-  }
-  .hud-led { position:relative; }
-  .hud-led::after { content:""; position:absolute; inset:-6px; border-radius:50%; background:rgba(var(--signal-rgb),.12); opacity:.35; transform:scale(.6); }
-  body.anim .hud-led::after { animation:hudPulse 2.4s var(--md-ease) infinite; }
-  @keyframes hudPulse {
-    0%, 100% { opacity:.35; transform:scale(.6); }
-    50% { opacity:.08; transform:scale(1); }
-  }
 
   .edge-rail {
     position: fixed;
@@ -3564,11 +3546,23 @@
   .kbt-btn svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; stroke-linejoin: round; }
   .kbt-btn:hover, .kbt-btn:focus-visible { border-color: var(--signal); color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .25); }
   .kbt-btn:active { transform: scale(.97); }
-  .kbt-btn .kbt-moon, .kbt-btn .kbt-d { display: none; }
-  html[data-theme="light"] .kbt-btn .kbt-moon, html[data-theme="light"] .kbt-btn .kbt-d { display: inline; }
-  html[data-theme="light"] .kbt-btn .kbt-sun, html[data-theme="light"] .kbt-btn .kbt-l { display: none; }
-  /* party mode on: the button runs the same rainbow as the keyboard */
-  .kbt-party[aria-pressed="true"] { color: #fff; border-color: transparent; background: linear-gradient(90deg, #ff3d6e, #ffb13d, #3dff8b, #3dc5ff, #9b5cff, #ff3d6e) 0 0 / 300% 100%; animation: kbt-rgb 4s linear infinite; }
+  /* a switch: a track whose thumb slides right when it is on */
+  .kbt-switch { gap: 9px; padding: 0 10px 0 13px; }
+  .kbt-track { position: relative; flex: none; width: 40px; height: 22px; border-radius: 999px; background: rgba(255, 255, 255, .14); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); transition: background .25s; }
+  .kbt-thumb { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #e9eeec; box-shadow: 0 1px 3px rgba(0, 0, 0, .45); display: grid; place-items: center; transition: transform .25s cubic-bezier(.3, .7, .3, 1), background .25s; }
+  .kbt-switch[aria-checked="true"] .kbt-thumb { transform: translateX(18px); }
+  .kbt-thumb svg { width: 12px; height: 12px; stroke-width: 2.2; }
+  /* party: an off-grey track; on, the track runs the keyboard's rainbow */
+  .kbt-party[aria-checked="true"] .kbt-track { background: linear-gradient(90deg, #ff3d6e, #ffb13d, #3dff8b, #3dc5ff, #9b5cff, #ff3d6e) 0 0 / 300% 100%; animation: kbt-rgb 4s linear infinite; }
+  .kbt-party[aria-checked="true"] .kbt-ico { color: #ffb13d; }
+  /* theme: a night track with the moon on the thumb, a day track with the sun */
+  .kbt-theme .kbt-track { background: #1d2a44; }
+  .kbt-theme .kbt-thumb { color: #1d2a44; }
+  .kbt-theme .kbt-sun { display: none; }
+  html[data-theme="light"] .kbt-theme .kbt-track { background: #8fc8ec; }
+  html[data-theme="light"] .kbt-theme .kbt-thumb { background: #ffd36b; color: #8a5a00; }
+  html[data-theme="light"] .kbt-theme .kbt-sun { display: block; }
+  html[data-theme="light"] .kbt-theme .kbt-moon { display: none; }
   @keyframes kbt-rgb { to { background-position: 300% 0; } }
   body.kb-party .kbs-dock .ask-field { border-color: transparent; box-shadow: 0 0 0 2px #ff3d6e, 0 0 18px rgba(155, 92, 255, .45); animation: kbt-ring 4s linear infinite; }
   @keyframes kbt-ring { 0% { box-shadow: 0 0 0 2px #ff3d6e, 0 0 18px rgba(255, 61, 110, .4); } 25% { box-shadow: 0 0 0 2px #ffb13d, 0 0 18px rgba(255, 177, 61, .4); } 50% { box-shadow: 0 0 0 2px #3dff8b, 0 0 18px rgba(61, 255, 139, .4); } 75% { box-shadow: 0 0 0 2px #3dc5ff, 0 0 18px rgba(61, 197, 255, .4); } 100% { box-shadow: 0 0 0 2px #ff3d6e, 0 0 18px rgba(255, 61, 110, .4); } }
@@ -3579,12 +3573,19 @@
     .kbs-tools { top: 12px; left: 12px; right: 12px; justify-content: flex-end; }
     .kbt-mode { margin-right: auto; }
     .kbt-seg { padding: 0 12px; }
-    .kbt-btn { width: 48px; padding: 0; justify-content: center; }
-    .kbt-btn span { display: none !important; }
+    .kbt-switch { padding: 0 8px; gap: 6px; }
+    .kbt-txt { display: none; }
+  }
+  @media (max-width: 380px) {
+    .kbs-tools { gap: 5px; left: 10px; right: 10px; }
+    .kbt-seg { padding: 0 9px; }
+    .kbt-switch { padding: 0 6px; gap: 5px; }
+    .kbt-track { width: 36px; }
+    .kbt-switch[aria-checked="true"] .kbt-thumb { transform: translateX(14px); }
     .kbs-progress { top: 70px; }
     .kbh-intro { top: 76px; }
   }
-  @media (prefers-reduced-motion: reduce) { .kbt-party[aria-pressed="true"], body.kb-party .kbs-dock .ask-field { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { .kbt-thumb { transition: none; } .kbt-party[aria-checked="true"] .kbt-track, body.kb-party .kbs-dock .ask-field { animation: none; } }
 
   /* ---------- light theme ----------
      The tokens flip, so every page follows; the mint bands keep their own
@@ -3631,6 +3632,9 @@
   html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .dock-btn,
   html[data-theme="light"] .kbs-dock .ask-field, html[data-theme="light"] .kbt-mode, html[data-theme="light"] .kbt-btn {
     background: rgba(255, 255, 255, .92); border-color: rgba(var(--signal-rgb), .38); }
+  html[data-theme="light"] .kbt-party .kbt-track { background: rgba(16, 24, 20, .16); box-shadow: inset 0 0 0 1px rgba(16, 24, 20, .12); }
+  html[data-theme="light"] .kbt-party .kbt-thumb { background: #fff; }
+  html[data-theme="light"] .kbt-party[aria-checked="true"] .kbt-ico { color: #b35f00; }
   html[data-theme="light"] .kb-card { box-shadow: 0 18px 50px rgba(16, 24, 20, .16), 0 0 0 1px rgba(255, 255, 255, .6) inset; }
   html[data-theme="light"] .kb-card-hook { color: #1d3a2c; }
   html[data-theme="light"] .kb-card > ul { color: #2b3631; }
@@ -4077,7 +4081,6 @@
        The values are real: Mumbai's coordinates and the visitor's own clock,
        not invented telemetry dressed up as data. -->
   <div class="hud" aria-hidden="true">
-    <span class="hud-cell hud-status"><i class="hud-led"></i>OPEN&nbsp;·&nbsp;TO&nbsp;WORK</span>
     <span class="hud-cell hud-place">MUMBAI,&nbsp;IN<br><span class="hud-sub" id="hudClock">--:--</span></span>
     <span class="hud-cell hud-geo">19°04'34.0"N<br><span class="hud-sub">72°52'39.0"E</span></span>
   </div>
@@ -4133,8 +4136,9 @@
     <span class="kbt-seg is-on" aria-current="page">Interactive</span>
     <a class="kbt-seg" id="kbNormal" href="./?view=normal#/" data-same-tab>Normal</a>
   </div>
-  <button class="kbt-btn kbt-party" id="kbParty" type="button" aria-pressed="false" aria-label="Party mode"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/><circle cx="12" cy="12" r="2.6"/></svg><span>Party mode</span></button>
-  <button class="kbt-btn" id="kbTheme" type="button" aria-label="Light mode"><svg class="kbt-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg><svg class="kbt-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><span class="kbt-l">Light mode</span><span class="kbt-d">Dark mode</span></button>
+  <!-- two switches, each with its own picture: a party popper, and a sun or moon riding the theme's thumb -->
+  <button class="kbt-btn kbt-switch kbt-party" id="kbParty" type="button" role="switch" aria-checked="false" aria-label="Party mode"><svg class="kbt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.8 11.3 2 22l10.7-3.8"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.2.8a2.9 2.9 0 0 0-2 3.1c.1.9-.6 1.6-1.4 1.6H16c-.9 0-1.6.6-1.8 1.4L14 10"/><path d="m22 13-.8-.3c-.9-.4-1.8.2-2 1.1-.1.7-.7 1.2-1.4 1.2H17"/><path d="m11 2 .3.8c.4.9-.2 1.8-1.1 2C9.5 4.9 9 5.5 9 6.2V7"/><path d="M11 13c1.9 1.9 2.8 4.2 2 5-.8.8-3.1-.1-5-2s-2.8-4.2-2-5c.8-.8 3.1.1 5 2Z"/></svg><span class="kbt-txt">Party</span><span class="kbt-track" aria-hidden="true"><span class="kbt-thumb"></span></span></button>
+  <button class="kbt-btn kbt-switch kbt-theme" id="kbTheme" type="button" role="switch" aria-checked="false" aria-label="Light mode"><span class="kbt-txt">Light</span><span class="kbt-track" aria-hidden="true"><span class="kbt-thumb"><svg class="kbt-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg><svg class="kbt-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></span></button>
 </div>
 
 <main class="wrap" id="view" tabindex="-1"></main>
@@ -7093,8 +7097,17 @@ function bootPortfolio() {
   }
   /* the monitor: the main site's terminal ("> whoami", the name, the line),
      then the key the keyboard is on */
+  /* the monitor's first screen is the main site's hero, in its words */
+  var KB_HERO = {
+    home: true,
+    kicker: "// AI Product Manager · Open to product roles",
+    headline: "I take AI products from zero to one.",
+    lede: "Associate Product Manager behind Chat360’s enterprise Voice AI launch, and the founder who owns every line of Nosh House Cafe’s P&L.",
+    acts: ["View selected work", "Download résumé"],
+    nav: ["Work", "Experience", "About", "Contact"], cta: "Let’s connect", name: "Avinash Garudapalli"
+  };
   function kbScreenFor(cp) {
-    if (cp < 0) return {};
+    if (cp < 0) return KB_HERO;
     var k = KB_BY_ID[KB_ORDER[cp]];
     return { cmd: "open " + k.id, title: kbKeyName(k), sub: k.kind === "role" ? kbRoleInfo(k).role : (k.kind === "project" ? EXPERIMENTS[k.project].status : k.sub || ""), of: KB_ORDER.length, at: cp };
   }
@@ -7401,7 +7414,7 @@ function bootPortfolio() {
   var kbPartyOn = false;
   function kbSetParty(on) {
     kbPartyOn = !!on;
-    el("kbParty").setAttribute("aria-pressed", kbPartyOn ? "true" : "false");
+    el("kbParty").setAttribute("aria-checked", kbPartyOn ? "true" : "false");
     document.body.classList.toggle("kb-party", kbPartyOn);
     if (kbApi) kbApi.party(kbPartyOn);
   }
@@ -7410,8 +7423,7 @@ function bootPortfolio() {
     if (light) document.documentElement.setAttribute("data-theme", "light");
     else document.documentElement.removeAttribute("data-theme");
     if (!quiet) { try { localStorage.setItem("v2-theme", light ? "light" : "dark"); } catch (e) { /* storage blocked: this visit only */ } }
-    var b = el("kbTheme");
-    b.setAttribute("aria-label", light ? "Dark mode" : "Light mode");
+    el("kbTheme").setAttribute("aria-checked", light ? "true" : "false");
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", light ? "#f4f6f5" : "#000000");
     if (kbApi) kbApi.theme(light);
@@ -8549,7 +8561,7 @@ function bootPortfolio() {
       '<defs>' +
         '<linearGradient id="rcScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6c8" stop-opacity=".08"/><stop offset="1" stop-color="#0b1015" stop-opacity=".72"/></linearGradient>' +
         '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".5" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
-        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e01d34"/><stop offset=".55" stop-color="#9c0c22"/><stop offset="1" stop-color="#3a040c"/></linearGradient>' +
+        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".55" stop-color="#c85400"/><stop offset="1" stop-color="#4a1c00"/></linearGradient>' +
         '<linearGradient id="rcMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c737a"/><stop offset=".5" stop-color="#2a2f34"/><stop offset="1" stop-color="#121518"/></linearGradient>' +
         '<linearGradient id="rcGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11161b"/><stop offset="1" stop-color="#05070a"/></linearGradient>' +
         '<linearGradient id="rcGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset=".5" stop-color="#16181b"/><stop offset="1" stop-color="#050607"/></linearGradient>' +

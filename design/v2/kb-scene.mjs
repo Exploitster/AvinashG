@@ -181,8 +181,27 @@ export async function mount(opts) {
      No bump map on it: seen straight down from the top view, bump mapping on
      a flat plane can give NaN pixels, which the bloom spreads over the frame */
   const woodMaps = woodTextures(maxAniso);
-  const desk = new Mesh(new PlaneGeometry(14, 10), new MeshPhysicalMaterial({ color: DESK_DARK, map: woodMaps.map, roughnessMap: woodMaps.rough, roughness: 1, clearcoat: 0.16, clearcoatRoughness: 0.45, metalness: 0 }));
-  desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
+  /* a real desk, not an endless surface: a walnut top 1.2 m wide with its
+     front edge in the first shot, black steel legs down to the floor, and a
+     wall behind, all falling off into the dark past the lamp's reach */
+  const DESK_W = 1.22, DESK_D = 1.04, DESK_T = 0.032, DESK_Z = -0.12, DESK_X = 0.04, FLOOR_Y = -0.74;
+  for (const t of [woodMaps.map, woodMaps.rough]) t.repeat.set(9 * DESK_W / 14, 7 * DESK_D / 10);
+  const desk = new Mesh(new RoundedBoxGeometry(DESK_W, DESK_T, DESK_D, 4, 0.006), new MeshPhysicalMaterial({ color: DESK_DARK, map: woodMaps.map, roughnessMap: woodMaps.rough, roughness: 1, clearcoat: 0.16, clearcoatRoughness: 0.45, metalness: 0 }));
+  desk.position.set(DESK_X, -DESK_T / 2, DESK_Z); desk.receiveShadow = true; scene.add(desk);
+  const steel = new MeshStandardMaterial({ color: 0x15171a, roughness: 0.5, metalness: 0.65 });
+  const legH = -FLOOR_Y - DESK_T;
+  for (const sx of [-1, 1]) {
+    const x = DESK_X + sx * (DESK_W / 2 - 0.07);
+    for (const z of [DESK_Z + DESK_D / 2 - 0.08, DESK_Z - DESK_D / 2 + 0.08]) {
+      const post = new Mesh(new BoxGeometry(0.036, legH, 0.036), steel); post.position.set(x, FLOOR_Y + legH / 2, z); scene.add(post);
+    }
+    const rail = new Mesh(new BoxGeometry(0.036, 0.036, DESK_D - 0.12), steel); rail.position.set(x, -DESK_T - 0.018, DESK_Z); scene.add(rail);
+    const foot = new Mesh(new BoxGeometry(0.036, 0.022, DESK_D - 0.08), steel); foot.position.set(x, FLOOR_Y + 0.011, DESK_Z); scene.add(foot);
+  }
+  const floor = new Mesh(new PlaneGeometry(8, 6), new MeshStandardMaterial({ color: 0x0d0e0e, roughness: 0.92 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = FLOOR_Y; scene.add(floor);
+  const wall = new Mesh(new PlaneGeometry(8, 3), new MeshStandardMaterial({ color: 0x131615, roughness: 0.96 }));
+  wall.position.set(0, FLOOR_Y + 1.5, DESK_Z - DESK_D / 2 - 0.16); scene.add(wall);
   const mat = new Mesh(new RoundedBoxGeometry(0.9, 0.003, 0.34, 2, 0.012), new MeshStandardMaterial({ color: 0x020202, roughness: 0.97, map: feltTexture() }));
   mat.position.set(0.04, 0.0015, 0.045); mat.receiveShadow = true; scene.add(mat);
 
@@ -335,8 +354,11 @@ export async function mount(opts) {
   const chinLed = new Mesh(new PlaneGeometry(0.004, 0.0012), new MeshBasicMaterial({ color: GREEN }));
   chinLed.position.set(0.29, 0.1465, 0.0002); monitor.add(chinLed);
   const sc = canvas(1600, 900); const scx = sc.getContext("2d");
+  // the hero's headshot, the same cut-out the main site shows beside its heading
+  let face = null;
+  loads.push(loadImage(base + "avinash-portrait-768.webp").then((img) => { face = img && portraitLayers(img); }));
   const screenTex = new CanvasTexture(sc); screenTex.colorSpace = SRGBColorSpace; screenTex.anisotropy = maxAniso;
-  const screen = new Mesh(new PlaneGeometry(0.624, 0.351), new MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  const screen = new Mesh(new PlaneGeometry(0.624, 0.351), new MeshBasicMaterial({ map: screenTex, color: 0xe2e2e2, toneMapped: false }));
   screen.position.set(0, 0.334, 0.0004); monitor.add(screen);
   // the keyboard's cable, off the back of the board and away behind the monitor
   const cable = new Mesh(new TubeGeometry(new CatmullRomCurve3([
@@ -391,26 +413,33 @@ export async function mount(opts) {
   let lastMove = 0;
   const raycaster = new Raycaster(); const pointer = new Vector2();
 
-  // the name types itself in the first time the desk is shown, as on the main site
+  /* the first time the desk is shown, the monitor plays the main site's
+     hero: the heading types itself in, the paragraph and buttons follow, and
+     the headshot glitches twice, as it does there, then everything rests */
   let typing = null, typed = false, typedDraw = "";
   function setScreen(s) {
     s = s || {};
-    if (!s.title && !typed) { typed = true; typing = { s, t0: 0 }; drawScreen(scx, sc, s, 0, true); }
-    else { typing = null; drawScreen(scx, sc, s); }
+    const home = !s.title;
+    if (home && !typed) { typed = true; typing = { s, t0: 0 }; drawScreen(scx, sc, s, { face, n: 0, faceA: 0, ledeA: 0 }); }
+    else { typing = null; drawScreen(scx, sc, s, { face }); }
     screenTex.needsUpdate = true; wake();
   }
   setScreen(opts.screen);
+  const TYPE_AT = 700, PER_CHAR = 48, GLITCH_MS = 450;
   function typeFrame(now) {
     if (!typing.t0) typing.t0 = now;
-    const e = now - typing.t0 - 500;
-    const NAME = 7, TAG = 44;
-    const n = e < 0 ? 0 : e < NAME * 110 ? Math.floor(e / 110) + 1 : e < NAME * 110 + 300 ? NAME : Math.min(NAME + TAG, NAME + Math.floor((e - NAME * 110 - 300) / 32) + 1);
-    const doneAt = NAME * 110 + 300 + TAG * 32;
-    const caret = e < doneAt || Math.floor((e - doneAt) / 480) % 2 === 0;
-    const sig = n + ":" + caret;
-    if (sig !== typedDraw) { typedDraw = sig; drawScreen(scx, sc, typing.s, n, caret); screenTex.needsUpdate = true; }
-    // the caret blinks a few times, then stays
-    if (e > doneAt + 2900) { drawScreen(scx, sc, typing.s); screenTex.needsUpdate = true; typing = null; }
+    const e = now - typing.t0;
+    const len = (typing.s.headline || "").length;
+    const typedEnd = TYPE_AT + len * PER_CHAR;
+    const n = e < TYPE_AT ? 0 : Math.min(len, Math.floor((e - TYPE_AT) / PER_CHAR) + 1);
+    const faceA = Math.min(1, e / 600), ledeA = Math.max(0, Math.min(1, (e - typedEnd - 100) / 400));
+    // the caret types, then blinks three times and goes
+    const caret = e < typedEnd || (e < typedEnd + 2880 && Math.floor((e - typedEnd) / 480) % 2 === 1);
+    let glitch = -1;
+    for (const g of [typedEnd + 700, typedEnd + 3400]) if (e >= g && e < g + GLITCH_MS) glitch = Math.floor((e - g) / 150) + (g > typedEnd + 1000 ? 3 : 0);
+    const sig = [n, Math.round(faceA * 8), Math.round(ledeA * 8), caret, glitch].join(":");
+    if (sig !== typedDraw) { typedDraw = sig; drawScreen(scx, sc, typing.s, { face, n, faceA, ledeA, caret, glitch }); screenTex.needsUpdate = true; }
+    if (e > typedEnd + 4200) { drawScreen(scx, sc, typing.s, { face }); screenTex.needsUpdate = true; typing = null; }
   }
 
   function resize() {
@@ -444,8 +473,9 @@ export async function mount(opts) {
   function narrow() { return camera.aspect < 0.95; }
   function deskPose(out) {
     const n = narrow();
-    out.pos.set(0.02, n ? 0.95 : 0.5, n ? 1.95 : 1.12);
-    out.look.set(0.02, n ? 0.17 : 0.15, -0.2);
+    // far enough back that the desk's front edge is in the shot
+    out.pos.set(0.02, n ? 1.02 : 0.7, n ? 2.1 : 1.66);
+    out.look.set(0.02, n ? 0.12 : 0.08, -0.25);
     out.up.set(0, 1, 0);
     return out;
   }
@@ -528,6 +558,7 @@ export async function mount(opts) {
     const bg = light ? 0xe7ebe9 : 0x000000;
     scene.background.set(bg); scene.fog.color.set(bg);
     desk.material.color.set(light ? DESK_LIGHT : DESK_DARK);
+    floor.material.color.set(light ? 0xb9bfbc : 0x0d0e0e); wall.material.color.set(light ? 0xdfe3e1 : 0x131615);
     // the felt texture is a dark weave: a pale mat goes without it
     mat.material.color.set(light ? 0xc3cac6 : 0x020202);
     if (!feltMap) feltMap = mat.material.map;
@@ -928,50 +959,131 @@ async function paintSpecial(e, base) {
   e.tex.needsUpdate = true;
 }
 
-/* the monitor: the main site's terminal window, drawn to its proportions
-   (its 512 x 272 screen, scaled up) - "> whoami", the name and the line under
-   it, typed in. Once the keyboard is on a key, the window shows that key.
-   n is how many characters are typed so far; caret shows the cursor */
-const SCREEN_NAME = "Avinash", SCREEN_TAG = "AI Product Manager · Metacognist & Philomath";
-function drawScreen(ctx, c, s, n = Infinity, caret = true) {
-  const W = c.width, H = c.height, k = W / 512, top = (H - 272 * k) / 2;
-  const X = (x) => x * k, Y = (y) => top + y * k;
+/* the monitor. At a checkpoint it is the main site's terminal window, drawn
+   to its proportions (its 512 x 272 screen, scaled up), showing that key.
+   On the desk it is the main site's hero: its top bar, the heading, the
+   paragraph and buttons, and the headshot on the right.
+   st: face (the headshot's layers), n (heading characters typed so far),
+   faceA and ledeA (fade-ins), caret, glitch (which glitch frame, or -1) */
+function drawScreen(ctx, c, s, st = {}) {
+  const W = c.width, H = c.height;
   ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  if (!s.title) { drawHero(ctx, W, H, s, st); return; }
+  const k = W / 512, top = (H - 272 * k) / 2;
+  const X = (x) => x * k, Y = (y) => top + y * k;
   // window chrome
   ctx.fillStyle = "#131512"; ctx.fillRect(0, Y(0), W, X(28));
   [["#FF6B4A", 18], ["#79B397", 34], ["#79B397", 50]].forEach(([col, x]) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(x), Y(14), X(4), 0, Math.PI * 2); ctx.fill(); });
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   ctx.fillStyle = "#3C3E41"; ctx.font = "400 " + X(10.5) + "px " + MONO;
   ctx.fillText(s.bar || "avinash - session 01", X(72), Y(18));
-  // the prompt, then the name and the line, typed
   ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(13) + "px " + MONO;
   ctx.fillText("> " + (s.cmd || "whoami"), X(34), Y(74));
-  if (s.title) {
-    ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + X(40) + "px " + FONT;
-    wrap(ctx, s.title, X(32), Y(132), X(450), X(44), 2);
-    ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(16) + "px " + FONT;
-    wrap(ctx, s.sub || "", X(35), Y(208), X(440), X(22), 2);
-    if (s.of) {
-      for (let i = 0; i < s.of; i++) {
-        ctx.fillStyle = i <= s.at ? "#79B397" : "rgba(220,230,224,0.14)";
-        ctx.fillRect(X(35) + i * (X(440) / s.of), Y(248), X(440) / s.of - X(3), X(2.5));
-      }
+  ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + X(40) + "px " + FONT;
+  wrap(ctx, s.title, X(32), Y(132), X(450), X(44), 2);
+  ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(16) + "px " + FONT;
+  wrap(ctx, s.sub || "", X(35), Y(208), X(440), X(22), 2);
+  if (s.of) {
+    for (let i = 0; i < s.of; i++) {
+      ctx.fillStyle = i <= s.at ? "#79B397" : "rgba(220,230,224,0.14)";
+      ctx.fillRect(X(35) + i * (X(440) / s.of), Y(248), X(440) / s.of - X(3), X(2.5));
     }
-    return;
   }
-  const name = SCREEN_NAME.slice(0, n), tag = SCREEN_TAG.slice(0, Math.max(0, n - SCREEN_NAME.length));
-  ctx.fillStyle = "#FFFFFF"; ctx.font = "700 " + X(62) + "px " + FONT;
-  if ("letterSpacing" in ctx) ctx.letterSpacing = X(-1) + "px";
-  ctx.fillText(name, X(32), Y(140));
+}
+const SIGNAL = "#79B397";
+function drawHero(ctx, W, H, s, st) {
+  const n = st.n == null ? Infinity : st.n, faceA = st.faceA == null ? 1 : st.faceA, ledeA = st.ledeA == null ? 1 : st.ledeA;
+  ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
+  // a faint green light behind the headshot, as the hero's backdrop
+  const g = ctx.createRadialGradient(W * 0.73, H * 0.5, 0, W * 0.73, H * 0.5, W * 0.36);
+  g.addColorStop(0, "rgba(121,179,151,0.16)"); g.addColorStop(1, "rgba(121,179,151,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // the top bar: the name, the sections and the green button
+  ctx.fillStyle = "rgba(255,255,255,0.07)"; ctx.fillRect(0, 72, W, 2);
+  ctx.fillStyle = SIGNAL; ctx.beginPath(); ctx.arc(52, 37, 6, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.font = "600 24px " + FONT; ctx.fillText(s.name || "", 70, 45);
+  ctx.font = "500 21px " + FONT; ctx.fillStyle = "#a7afac";
+  let x = 900; (s.nav || []).forEach((t) => { ctx.fillText(t, x, 45); x += ctx.measureText(t).width + 38; });
+  if (s.cta) pill(ctx, s.cta, W - 60, 37, true, "600 20px " + FONT, 46, "right");
+  // the copy
+  const L = 112;
+  ctx.fillStyle = SIGNAL; ctx.font = "500 24px " + FONT; ctx.fillText(s.kicker || "", L, 232);
+  ctx.fillStyle = "#fff"; ctx.font = "800 88px " + FONT;
+  if ("letterSpacing" in ctx) ctx.letterSpacing = "-3px";
+  const lines = wrapLines(ctx, s.headline || "", 760);
+  let left = n, y = 330, cx = L, cy = y;
+  lines.forEach((ln, i) => {
+    const part = ln.slice(0, Math.max(0, left)); left -= ln.length + 1;
+    const ly = y + i * 94; ctx.fillText(part, L, ly);
+    if (part.length) { cx = L + ctx.measureText(part).width + 6; cy = ly; }
+    else if (i === 0) { cx = L; cy = ly; }
+  });
   if ("letterSpacing" in ctx) ctx.letterSpacing = "0px";
-  ctx.fillStyle = "#79B397"; ctx.font = "400 " + X(18) + "px " + FONT;
-  ctx.fillText(tag, X(35), Y(182));
-  if (caret) {
-    // the cursor sits after whatever is being typed
-    let cx, cy, ch;
-    if (n <= SCREEN_NAME.length) { ctx.font = "700 " + X(62) + "px " + FONT; cx = X(36) + ctx.measureText(name).width; cy = Y(96); ch = X(48); }
-    else { ctx.font = "400 " + X(18) + "px " + FONT; cx = X(39) + ctx.measureText(tag).width; cy = Y(164); ch = X(22); }
-    ctx.fillStyle = "#79B397"; ctx.fillRect(cx, cy, X(10) * 0.8, ch);
+  if (st.caret) { ctx.fillStyle = SIGNAL; ctx.fillRect(cx, cy - 68, 8, 76); }
+  const after = y + lines.length * 94 + 4;
+  if (ledeA > 0) {
+    ctx.globalAlpha = ledeA;
+    ctx.fillStyle = "#c2cac6"; ctx.font = "400 27px " + FONT;
+    const ll = wrapLines(ctx, s.lede || "", 720).slice(0, 4);
+    ll.forEach((t, i) => ctx.fillText(t, L, after + i * 40));
+    let bx = L; const by = after + ll.length * 40 + 52;
+    (s.acts || []).forEach((t, i) => { bx = pill(ctx, t, bx, by, i === 0, "600 23px " + FONT, 62, "left") + 16; });
+    ctx.globalAlpha = 1;
+  }
+  // the headshot, its foot fading into the dark as on the site
+  const f = st.face;
+  if (f && faceA > 0) {
+    const fh = 790, fw = fh * f.w / f.h, fx = W * 0.73 - fw / 2, fy = H - fh;
+    ctx.globalAlpha = faceA;
+    if (st.glitch >= 0) drawGlitch(ctx, f, fx, fy, fw, fh, st.glitch);
+    else ctx.drawImage(f.base, fx, fy, fw, fh);
+    ctx.globalAlpha = 1;
+  }
+}
+/* a rounded button; returns its far edge */
+function pill(ctx, text, x, cy, filled, font, h, align) {
+  ctx.font = font; const w = ctx.measureText(text).width + h * 0.9;
+  const x0 = align === "right" ? x - w : x;
+  roundRect(ctx, x0, cy - h / 2, w, h, h / 2);
+  if (filled) { ctx.fillStyle = SIGNAL; ctx.fill(); ctx.fillStyle = "#04150E"; }
+  else { ctx.fillStyle = "#141716"; ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.14)"; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = "#fff"; }
+  ctx.textAlign = "center"; ctx.fillText(text, x0 + w / 2, cy + h * 0.17); ctx.textAlign = "left";
+  return x0 + w;
+}
+function wrapLines(ctx, text, w) {
+  const words = String(text).split(" "), out = []; let line = "";
+  for (const wd of words) { const t = line ? line + " " + wd : wd; if (ctx.measureText(t).width > w && line) { out.push(line); line = wd; } else line = t; }
+  if (line) out.push(line);
+  return out;
+}
+/* the headshot, cut out and faded at the foot, plus a red and a cyan copy
+   for the glitch's colour split */
+function portraitLayers(img) {
+  const w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+  const base = canvas(w, h), b = base.getContext("2d");
+  b.drawImage(img, 0, 0);
+  b.globalCompositeOperation = "destination-in";
+  const fade = b.createLinearGradient(0, 0, 0, h); fade.addColorStop(0, "#000"); fade.addColorStop(0.8, "#000"); fade.addColorStop(1, "rgba(0,0,0,0)");
+  b.fillStyle = fade; b.fillRect(0, 0, w, h);
+  const tint = (col) => { const t = canvas(w, h), x = t.getContext("2d"); x.drawImage(base, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = col; x.fillRect(0, 0, w, h); return t; };
+  return { base, red: tint("#ff2a4a"), cyan: tint("#2affe8"), w, h };
+}
+/* one frame of the glitch: the picture split into colours and a few bands
+   slid sideways. The same frame number always draws the same frame */
+function drawGlitch(ctx, f, x, y, w, h, frame) {
+  let seed = 7919 * (frame + 3);
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const split = 10 + rnd() * 16;
+  ctx.save();
+  ctx.drawImage(f.base, x, y, w, h);
+  ctx.globalCompositeOperation = "lighter"; ctx.globalAlpha *= 0.42;
+  ctx.drawImage(f.red, x - split, y, w, h);
+  ctx.drawImage(f.cyan, x + split, y, w, h);
+  ctx.restore();
+  const sy = f.h / h;
+  for (let i = 0; i < 7; i++) {
+    const by = rnd() * h * 0.85, bh = 8 + rnd() * 46, dx = (rnd() - 0.5) * 90;
+    ctx.drawImage(f.base, 0, by * sy, f.w, bh * sy, x + dx, y + by, w, bh);
   }
 }
 function wrap(ctx, text, x, y, w, lh, max) {

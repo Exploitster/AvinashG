@@ -438,28 +438,10 @@
      nav items, a CTA and the menu button before any of this. Rather than
      hiding the whole block on anything but a wide desktop - which left the
      phone with none of the reference's character - the cells drop one at a
-     time as room runs out, and the status light survives everywhere. */
-  @media (max-width: 1480px) { .hud-geo { display: none; } }
-  @media (max-width: 1480px) { .hud-place { display: none; } }
-  /* Below this the label goes and the lamp stands alone. */
-  @media (max-width: 560px) {
-    .hud-status { font-size: 0; gap: 0; }
-    .hud { margin-left: 10px; }
-  }
+     time as room runs out. */
+  /* both readouts go below this, and the empty block would still take room */
+  @media (max-width: 1480px) { .hud { display: none; } }
   .hud-sub { color: var(--signal-deep); }
-  .hud-status { display: flex; align-items: center; gap: 7px; }
-  .hud-led {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--signal);
-    box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .16);
-  }
-  .hud-led { position:relative; }
-  .hud-led::after { content:""; position:absolute; inset:-6px; border-radius:50%; background:rgba(var(--signal-rgb),.12); opacity:.35; transform:scale(.6); }
-  body.anim .hud-led::after { animation:hudPulse 2.4s var(--md-ease) infinite; }
-  @keyframes hudPulse {
-    0%, 100% { opacity:.35; transform:scale(.6); }
-    50% { opacity:.08; transform:scale(1); }
-  }
 
   .edge-rail {
     position: fixed;
@@ -663,6 +645,9 @@
     background: rgba(var(--signal-rgb), .09);
   }
   .drawer-cta:hover { background: rgba(var(--signal-rgb), .16); }
+  /* in the normal view the header has the version switch, so the story lives here */
+  .drawer-story { display: none; width: calc(100% - 36px); cursor: pointer; }
+  body.normal-view .drawer-story { display: block; }
 
   /* ---------- layout ---------- */
   .wrap {
@@ -1493,6 +1478,14 @@
   .ride-world { transition: opacity .2s linear; }
   .ride-bike { opacity: 0; pointer-events: none; }
   .ride-cockpit { pointer-events: none; }
+  .ride-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .ride-stage.is-3d .ride-canvas { opacity: 1; }
+  .ride-stage.is-3d .ride-world, .ride-stage.is-3d .ride-cockpit, .ride-stage.is-3d .ride-bike { visibility: hidden; }
+  /* while the 3D ride loads, the valley's photograph and a quiet note stand
+     in, never the drawn bike (it would flash up, then swap) */
+  .ride-stage.is-loading .ride-world, .ride-stage.is-loading .ride-cockpit, .ride-stage.is-loading .ride-bike { visibility: hidden; }
+  .ride-stage.is-loading { background: #0b0d10 url("images/places/himalaya-trek-640.webp") center 30% / cover no-repeat; }
+  .ride-stage.is-loading::after { content: "Starting the engine\2026"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 999px; background: rgba(7, 8, 10, .72); border: 1px solid rgba(255, 255, 255, .16); color: #f3f5f6; font: 600 .95rem var(--f-mono, monospace); letter-spacing: .02em; }
   .rc-seg { fill: #1c2226; stroke: #2c353b; stroke-width: 1.5; transition: fill .12s; }
   .rc-seg.on { fill: #79B397; }
   .rc-seg.red.on { fill: #ff4d3d; }
@@ -1574,6 +1567,7 @@
   .reach:hover .rlabel { color: var(--signal); }
 
   .foot-bottom {
+  .foot-credit { margin: 14px 0 0; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
     display: flex;
     justify-content: space-between;
     gap: 18px;
@@ -3059,15 +3053,17 @@
 
 
   /* ---------- story mode: header launcher ---------- */
-  /* back to the keyboard version; only shown in the normal view */
-  .to-interactive { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45);
-    color: var(--paper); font: 600 .86rem var(--f-body); text-decoration: none; white-space: nowrap; transition: border-color .2s, color .2s, box-shadow .2s; }
-  .to-interactive svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .to-interactive:hover, .to-interactive:focus-visible { color: var(--signal); border-color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .25); }
-  body.normal-view .to-interactive { display: inline-flex; }
-  /* icon only wherever the header is tight: it never shrinks below a 44px target */
+  /* the version switch: only in the normal view, where it takes the story
+     button's place (the story moves into the menu) */
+  .mode-switch { display: none; flex: none; padding: 2px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .35); background: rgba(6, 8, 7, .6); }
+  .ms-seg { display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px; font: 600 .82rem var(--f-body); color: var(--dim); text-decoration: none; white-space: nowrap; transition: color .2s, box-shadow .2s; }
+  .ms-seg.is-on { background: var(--signal); color: #04150E; }
+  a.ms-seg:hover, a.ms-seg:focus-visible { color: var(--paper); outline: none; box-shadow: inset 0 0 0 2px rgba(var(--signal-rgb), .55); }
+  body.normal-view .mode-switch { display: flex; }
+  body.normal-view .story-launch { display: none; }
   @media (max-width: 1120px) { body.normal-view .nav { display: none; } }
-  @media (max-width: 1480px) { body.normal-view .to-interactive { width: 44px; min-width: 44px; flex: none; padding: 0; justify-content: center; } .to-interactive span { display: none; } }
+  @media (max-width: 420px) { .ms-seg { padding: 0 9px; font-size: .76rem; } }
+  @media (max-width: 360px) { .ms-seg { padding: 0 7px; font-size: .72rem; } }
   .story-launch {
     position: relative;
     isolation: isolate;
@@ -3763,13 +3759,16 @@
        The values are real: Mumbai's coordinates and the visitor's own clock,
        not invented telemetry dressed up as data. -->
   <div class="hud" aria-hidden="true">
-    <span class="hud-cell hud-status"><i class="hud-led"></i>OPEN&nbsp;·&nbsp;TO&nbsp;WORK</span>
     <span class="hud-cell hud-place">MUMBAI,&nbsp;IN<br><span class="hud-sub" id="hudClock">--:--</span></span>
     <span class="hud-cell hud-geo">19°04'34.0"N<br><span class="hud-sub">72°52'39.0"E</span></span>
   </div>
 
   <nav class="nav" id="nav" aria-label="Sections"></nav>
-  <a class="to-interactive" href="v2.html" aria-label="Interactive mode: the 3D keyboard version"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h1M9 10h1M12 10h1M15 10h1M18 10h0M7 14h10"/></svg><span>Interactive mode</span></a>
+  <!-- the normal view's way back to the 3D keyboard version, in the story button's place -->
+  <div class="mode-switch" role="group" aria-label="Version of the site">
+    <span class="ms-seg is-on" aria-current="page">Normal</span>
+    <a class="ms-seg" id="toInteractive" href="v2.html">Interactive</a>
+  </div>
   <button class="story-launch" id="storyLaunch" type="button" aria-haspopup="dialog">
     <span class="sl-orb" aria-hidden="true"><span class="sl-eq"><i></i><i></i><i></i><i></i></span></span>
     <span class="sl-text"><span class="sl-kicker">No scrolling</span><span class="sl-label">Hear my story</span></span>
@@ -3791,6 +3790,7 @@
     <button class="drawer-close" id="navClose" aria-label="Close menu">✕</button>
   </div>
   <div class="drawer-body" id="navBody"></div>
+  <button class="drawer-cta drawer-story" id="drawerStory" type="button" aria-haspopup="dialog">Hear my story</button>
   <a class="drawer-cta" href="#/contact">Let's connect</a>
 </nav>
 
@@ -5787,6 +5787,7 @@ function bootPortfolio() {
     svScrubBind();
 
     el("storyLaunch").addEventListener("click", storyOpen);
+    el("drawerStory").addEventListener("click", function () { closeMenu(); storyOpen(); });
     el("storyClose").addEventListener("click", storyClose);
     el("storyScript").addEventListener("click", function (e) {
       var b = e.target.closest("[data-jump]");
@@ -7512,7 +7513,8 @@ function bootPortfolio() {
     '</svg>';
   }
 
-  /* The cockpit of a sport bike, from the rider's seat: smoked screen, a
+  /* Fallback for reduced motion or no WebGL (the ride is drawn in 3D).
+     The cockpit of a sport bike, from the rider's seat: smoked screen, a
      colour dash with the rev scale that doubles as the rating scale, clip-on
      bars and the tank. */
   function rideCockpitSvg() {
@@ -7525,8 +7527,8 @@ function bootPortfolio() {
     return '<svg class="ride-cockpit" id="rideCockpit" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
       '<defs>' +
         '<linearGradient id="rcScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6c8" stop-opacity=".08"/><stop offset="1" stop-color="#0b1015" stop-opacity=".72"/></linearGradient>' +
-        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b4a"/><stop offset=".5" stop-color="#c3102a"/><stop offset="1" stop-color="#5e0614"/></linearGradient>' +
-        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e01d34"/><stop offset=".55" stop-color="#9c0c22"/><stop offset="1" stop-color="#3a040c"/></linearGradient>' +
+        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".5" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
+        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".55" stop-color="#c85400"/><stop offset="1" stop-color="#4a1c00"/></linearGradient>' +
         '<linearGradient id="rcMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c737a"/><stop offset=".5" stop-color="#2a2f34"/><stop offset="1" stop-color="#121518"/></linearGradient>' +
         '<linearGradient id="rcGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11161b"/><stop offset="1" stop-color="#05070a"/></linearGradient>' +
         '<linearGradient id="rcGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset=".5" stop-color="#16181b"/><stop offset="1" stop-color="#050607"/></linearGradient>' +
@@ -7585,7 +7587,7 @@ function bootPortfolio() {
       '<circle' + c + ' r="90" fill="#08090b"/>' +
       '<circle' + c + ' r="84" fill="none" stroke="#1c1f23" stroke-width="5"/>' +
       '<circle' + c + ' r="88" fill="none" stroke="#2e3338" stroke-width="1.5"/>' +
-      '<circle' + c + ' r="68" fill="#0f1114" stroke="#c3102a" stroke-width="4"/>' +
+      '<circle' + c + ' r="68" fill="#0f1114" stroke="#e05a00" stroke-width="4"/>' +
       '<g class="rb-spin">' +
         (front
           ? '<circle' + c + ' r="50" fill="none" stroke="url(#rbDisc)" stroke-width="12"/><circle' + c + ' r="50" fill="none" stroke="#0f1114" stroke-width="3" stroke-dasharray="3 7"/>'
@@ -7601,7 +7603,7 @@ function bootPortfolio() {
   function rideBikeSvg() {
     return '<svg class="ride-bike" id="rideBike" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
       '<defs>' +
-        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4458"/><stop offset=".45" stop-color="#d0142e"/><stop offset="1" stop-color="#6a0716"/></linearGradient>' +
+        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".45" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
         '<linearGradient id="rbBodyHi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
         '<linearGradient id="rbAlloy" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#262b30"/><stop offset=".5" stop-color="#9aa3ab"/><stop offset="1" stop-color="#262b30"/></linearGradient>' +
         '<linearGradient id="rbDisc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="1" stop-color="#6d767e"/></linearGradient>' +
@@ -7648,7 +7650,7 @@ function bootPortfolio() {
         '<path d="M392 244 L556 250 C548 262 530 266 510 266 L404 262 Z" fill="#121316"/>' +
         '<path d="M196 226 L214 228 L212 240 L198 236 Z" fill="#ff3b30"/>' +
         '<path d="M640 330 L710 300 L724 316 L656 350 Z" fill="#111215" opacity=".85"/>' +
-        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#c3102a" stroke-width="3"/>' +
+        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#e05a00" stroke-width="3"/>' +
         // livery: a white stripe running nose to tail, and the race number
         '<path d="M232 240 C320 262 420 280 540 294 C620 300 720 290 860 296" fill="none" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/>' +
         '<path d="M520 470 L650 462 C668 460 680 452 690 440 L540 448 Z" fill="#111215"/>' +
@@ -7667,7 +7669,7 @@ function bootPortfolio() {
           '<path d="M600 300 L618 302 L560 356 L540 350 Z" fill="url(#rbLeather)"/>' +
           '<path d="M532 346 L566 352 L570 366 L524 364 Z" fill="#0c0d10"/>' +
           '<ellipse cx="702" cy="160" rx="44" ry="38" fill="#f4efe6"/>' +
-          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#c3102a"/>' +
+          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#e05a00"/>' +
           '<path d="M704 152 C722 144 742 148 746 164 L742 180 C726 176 712 174 700 176 Z" fill="url(#rbVisor)"/>' +
           '<path d="M664 172 C680 186 704 194 730 194" fill="none" stroke="#0c0d10" stroke-width="4" opacity=".4"/>' +
         '</g>' +
@@ -7680,13 +7682,14 @@ function bootPortfolio() {
       return '<button type="button" class="ride-pick" data-rate="' + n + '">' + (n > 5 ? "Loved it" : n) + '</button>';
     }).join("");
     return '<section class="ride" id="ride" hidden aria-labelledby="rideTitle">' +
-      '<div class="ride-head"><h2 id="rideTitle">Rate this portfolio by revving a superbike</h2>' +
+      '<div class="ride-head"><h2 id="rideTitle">Rate this portfolio by revving an adventure bike</h2>' +
         '<ol class="ride-steps" id="rideHow">' +
           '<li><b>1</b><span><strong>Press and hold</strong> the throttle (or Space)</span></li>' +
           '<li><b>2</b><span>Watch the dash climb, then <strong>let go</strong> at your rating</span></li>' +
           '<li class="hot"><b>3</b><span>Loved it? Hold into the <strong>red, past 5</strong>, for a wheelie</span></li>' +
         '</ol></div>' +
-      '<div class="ride-stage" id="rideStage">' +
+      '<div class="ride-stage' + (ride3dWanted() ? ' is-loading' : '') + '" id="rideStage">' +
+        '<canvas class="ride-canvas" id="rideCanvas" aria-hidden="true"></canvas>' +
         rideWorldSvg() + rideBikeSvg() + rideCockpitSvg() +
         '<div class="ride-gauge" aria-live="polite"><span class="ride-gauge-k">Your rating</span><span id="rideLevel">Not yet</span></div>' +
         '<div class="ride-hint" id="rideHint" aria-hidden="true">Hold me</div>' +
@@ -7828,7 +7831,60 @@ function bootPortfolio() {
     var ride = el("ride");
     if (!ride) return;
     ride.hidden = !on;
-    if (on) { rideBind(); rideWake(); }
+    if (on) { rideBind(); rideWake(); ride3dWatch(); }
+  }
+
+  /* The ride in real-time 3D, from the rider's seat. three.js and the scene
+     (vendor/ride-scene.js, built from design/v2/ride-scene.mjs) load only when
+     the ride first comes near the screen; without WebGL, or with reduced
+     motion, the drawn ride stays. */
+  var rideGL = null, rideLoad = null;
+  function rideCanWebGL() {
+    if (rideGL === null) {
+      try {
+        var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+        rideGL = !!gl;
+        var lose = gl && gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      } catch (e) { rideGL = false; }
+    }
+    return rideGL;
+  }
+  function rideSceneLoad() {
+    if (!rideLoad) {
+      rideLoad = new Promise(function (res, rej) {
+        if (window.RideScene) return res();
+        var s = document.createElement("script");
+        s.src = "vendor/ride-scene.js?v=RIDE_SCENE_HASH"; s.async = true;
+        s.onload = function () { res(); }; s.onerror = function (e) { rideLoad = null; rej(e); };
+        document.head.appendChild(s);
+      });
+    }
+    return rideLoad;
+  }
+  function ride3dWanted() { return !reduceMotion && "IntersectionObserver" in window && rideCanWebGL(); }
+  function ride3dWatch() {
+    if (R.api || R.loading || !ride3dWanted()) return;
+    var stage = el("rideStage");
+    var io = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      io.disconnect(); ride3dMount(stage);
+    }, { rootMargin: "600px 0px" });
+    io.observe(stage);
+  }
+  function ride3dMount(stage) {
+    R.loading = true;
+    rideSceneLoad().then(function () {
+      return window.RideScene.mountRide({ canvas: el("rideCanvas"), base: "images/", maxDpr: window.innerWidth <= 760 ? 1.25 : 1.5 });
+    }).then(function (api) {
+      if (!el("rideStage") || el("rideStage") !== stage) { api.destroy(); return; }
+      R.api = api; stage.classList.add("is-3d"); stage.classList.remove("is-loading"); window.__ride = api;
+      window.addEventListener("resize", function () { if (R.api) R.api.resize(); });
+      rideWake();
+    }).catch(function (err) {
+      R.loading = false;
+      stage.classList.remove("is-loading");
+      if (window.console) console.warn("3D ride unavailable, keeping the drawn one", err);
+    });
   }
 
   function rideWake() { if (R.raf == null && R.visible) { R.last = 0; R.raf = requestAnimationFrame(rideFrame); } }
@@ -7852,7 +7908,13 @@ function bootPortfolio() {
     var shown = R.locked ? R.peak : R.rev;
     var speed = reduceMotion ? 0 : 0.25 + shown * 0.55 + (wheelie ? Math.min(R.wt, 2.5) * 0.8 : 0);
     R.z += dt * speed;
-    rideDraw(shown, wheelie);
+    if (R.api) {
+      var lv = rideLevel(shown);
+      R.api.render({ dt: dt, rev: shown, holding: R.holding, wheelie: wheelie, wt: R.wt, level: lv,
+        big: lv === 0 ? "–" : lv > 5 ? "MAX" : String(lv), word: RIDE_WORDS[lv] });
+      el("rideLevel").textContent = lv ? RIDE_LABELS[lv] : "Not yet";
+      if (wheelie && !R.thanked && R.wt > 3.9) { R.thanked = true; el("rideThanks").hidden = false; }
+    } else rideDraw(shown, wheelie);
     var moving = !reduceMotion || R.holding || R.rev > 0;
     if (moving) R.raf = requestAnimationFrame(rideFrame);
   }
@@ -7954,6 +8016,7 @@ function bootPortfolio() {
         '<nav class="foot-nav" aria-label="Footer">' + nav + '</nav>' +
         '<span>© ' + new Date().getFullYear() + ' Avinashdev Garudapalli</span>' +
       '</div>' +
+      '<p class="foot-credit">3D hands on the ride: the WebXR generic hand model, © 2019 Amazon, used under the MIT licence.</p>' +
     '</div>';
     rideShow((window.location.hash || "#/") === "#/");
   }
