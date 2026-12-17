@@ -169,6 +169,24 @@ async function idleDraws(page) {
       await routeIs(page, "#/contact"); await pressDone(page); await page.keyboard.press("Escape"); await atHome(page); await page.waitForTimeout(650);
       console.log("PASS V, Numpad 7, the digit 7, F1, Numpad 0 and Shift alone open their pages");
 
+      // every physical key, against literal pages (not the key table itself)
+      const codes = map.keys.map(k => k.code);
+      assert.equal(new Set(codes).size, codes.length, "each key has its own code");
+      const literal = {
+        KeyF: "#/experience", KeyA: "#/experience", KeyY: "#/work/yapita-health", KeyC: "#/work/cordelia-cruises",
+        KeyN: "#/work/nosh-house", KeyE: "#/work/events-fusion", KeyM: "#/experience",
+        Numpad1: "#/trip", Numpad2: "#/youtube", Numpad3: "#/story", Numpad4: "#/lab", Numpad5: "#/thinking",
+        Numpad6: "#/beyond", Numpad8: "#/experience", NumpadDecimal: "#/contact", NumpadEnter: "#/contact",
+        F2: "#/lab/1", F3: "#/lab/2", F4: "#/lab/3"
+      };
+      for (const [code, route] of Object.entries(literal)) await press([code], route);
+      console.log("PASS every letter, numpad and F key opens its own page");
+
+      // a key that is not a checkpoint keeps the camera when its page closes
+      await press(["Numpad9"], "#/work");
+      await page.waitForFunction(() => document.getElementById("kbCard").getAttribute("data-id") === "work", null, { timeout: 10000 });
+      console.log("PASS closing a page opened from Numpad 9 lands back on Numpad 9");
+
       // AE3: a modifier used for something else is not a shortcut
       await page.keyboard.down("Shift"); await page.keyboard.press("KeyA"); await page.keyboard.up("Shift");
       await page.waitForTimeout(800);

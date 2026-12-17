@@ -6783,7 +6783,8 @@ function bootPortfolio() {
     return kbGL;
   }
   function kbHome() { return (window.location.hash || "#/") === "#/"; }
-  function kbVh() { return window.innerHeight; }
+  var kbUnit = 0, kbUnitW = 0;
+  function kbVh() { return kbUnit || window.innerHeight; }
   // scroll position of a stop: 0 the desk, 1 the top view, 2 + i checkpoint i
   function kbStopY(s) { return Math.round((s <= 1 ? s * KB_ZOOM : KB_ZOOM + (s - 1) * KB_SEG) * kbVh()); }
   function kbPathAt(y) { var v = y / kbVh(); return v <= KB_ZOOM ? v / KB_ZOOM : 1 + (v - KB_ZOOM) / KB_SEG; }
@@ -6793,6 +6794,7 @@ function bootPortfolio() {
     var run = el("kbRunway");
     if (!run) return;
     if (kbFlatMode) { run.style.height = ""; run.innerHTML = ""; return; }
+    kbUnit = window.innerHeight; kbUnitW = window.innerWidth;
     var n = KB_ORDER.length, html = "";
     for (var s = 0; s <= n + 1; s++) html += '<i class="kbh-stop" style="top:' + kbStopY(s) + 'px"></i>';
     run.innerHTML = html;
@@ -7026,7 +7028,17 @@ function bootPortfolio() {
       window.__kb = api; // for the QA scripts
       document.body.classList.add("kb-ready");
       kbRoute(window.location.hash || "#/");
-      window.addEventListener("resize", function () { if (kbApi) kbApi.resize(); if (kbHome()) { kbLayout(); kbOnScroll(); } });
+      var resizeRaf = 0;
+      window.addEventListener("resize", function () {
+        if (resizeRaf) return;
+        resizeRaf = requestAnimationFrame(function () {
+          resizeRaf = 0;
+          if (kbApi) kbApi.resize();
+          // a phone's URL bar showing or hiding changes the height a little: the stops stay put
+          if (window.innerWidth === kbUnitW && Math.abs(window.innerHeight - kbUnit) < 120) return;
+          if (kbHome()) { kbLayout(); kbOnScroll(); }
+        });
+      });
     }).catch(function (err) {
       if (window.console) console.warn("3D keyboard unavailable, showing the flat one", err);
       kbFlat();
@@ -7973,13 +7985,13 @@ function bootPortfolio() {
     kbRoute(route);
     countUp();
     requestAnimationFrame(function () {
-      if (isHome && returning) kbRefocus();
-      else if (pageHeading && !isHome) pageHeading.focus({ preventScroll: true });
       if (returning) {
         window.scrollTo({ top: restoreY, behavior: "instant" });
         M.sy = restoreY;
         wake();
       }
+      if (isHome && returning) kbRefocus();
+      else if (pageHeading && !isHome) pageHeading.focus({ preventScroll: true });
     });
 
     // Enter transition for content routes. The overview is excluded on
@@ -8998,7 +9010,7 @@ function bootPortfolio() {
 
   function setupDust() {
     var cv = el("dust");
-    if (!cv || staticIntro || !hasGsap()) return;
+    if (!cv || staticIntro || !hasGsap() || getComputedStyle(cv).display === "none") return;
     if (dust) return; // survives route changes; there is nothing per-route about it
 
     var ctx = cv.getContext("2d", { alpha: true });

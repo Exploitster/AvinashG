@@ -272,7 +272,7 @@ export async function mount(opts) {
     }
     wheel.userData.id = storySpec.id; housing.userData.id = storySpec.id;
     pickables.push(wheel, housing);
-    roller = { group: g, wheel, ring, bars, spin: 0 };
+    roller = { group: g, wheel, ring, bars, spin: 0, near: false, until: 0 };
     specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: wheel, top: null, ring, press: 0, lit: 0 };
   }
 
@@ -338,7 +338,9 @@ export async function mount(opts) {
 
   function resize() {
     const r = el.getBoundingClientRect();
-    width = Math.max(1, Math.round(r.width)); height = Math.max(1, Math.round(r.height));
+    const w = Math.max(1, Math.round(r.width)), h = Math.max(1, Math.round(r.height));
+    if (w === width && h === height) return;
+    width = w; height = h;
     renderer.setSize(width, height, false);
     camera.aspect = width / height;
     // a phone is narrow: a wider lens keeps the whole desk in the first shot
@@ -463,7 +465,11 @@ export async function mount(opts) {
       }
     }
     if (roller) {
-      const lively = active === storySpec.id || hovered === storySpec.id;
+      // the meter plays for a few seconds when the roller is reached or hovered, then rests, so the scene can sleep
+      const near = active === storySpec.id || hovered === storySpec.id;
+      if (near && !roller.near) roller.until = now + 2600;
+      roller.near = near;
+      const lively = near && now < roller.until;
       roller.spin += dt * (lively ? 2.2 : 0);
       roller.wheel.rotation.x = roller.spin;
       roller.bars.forEach((b, i) => {
