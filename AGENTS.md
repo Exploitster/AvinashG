@@ -78,6 +78,19 @@ because the copied source already uses `panel-*` inside pages. The résumé is
 not a key: the bottom dock holds View résumé (left), the Ask bar (middle) and
 Top view (right) on every page.
 
+Top right on the keyboard (`#kbTools`) are the view options:
+- **Interactive / Normal**: Normal links to `./?view=normal#/`. The main
+  source reads that parameter in its loader script and opens on the hero, with
+  no loader and no desk zoom.
+- **Party mode**: `kbApi.party(on)` runs a rainbow across the key glows,
+  legends and underglow. It is still under reduced motion.
+- **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
+  so every page follows. The mint bands keep their own tokens, and the story
+  player stays dark. The choice is kept in `localStorage` (`v2-theme`), and
+  `kbApi.theme(light)` lights the desk.
+
+Run any colour change through a contrast check in both themes.
+
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.
 

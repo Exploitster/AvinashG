@@ -3420,6 +3420,9 @@
       window.addEventListener("keydown", hold, active);
     }
 
+    // ?view=normal, from the keyboard version's "Normal" switch: no loader and
+    // no intro, the page opens on the hero
+    if (/[?&]view=normal(&|$)/.test(location.search)) { gate.skipRequested = true; finish(); return; }
     if (!node) { finish(); return; }
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Personal learning and principles already described in About, ten words each.
@@ -3889,15 +3892,15 @@ function bootPortfolio() {
     linkedin: "https://www.linkedin.com/in/avinashdevg/",
     // Defined once, in the loader script above; the on-site page is the fallback.
     resume: (window.__vload && window.__vload.resume) || "#/resume",
-    summary: "Associate Product Manager with 2+ years building 0-to-1 AI and SaaS products, including Voice AI and Generative AI solutions. Track record of measurable outcomes through product strategy, automation and data-driven execution, plus end-to-end business ownership as a founder."
+    summary: "Product strategist with 2+ years building 0-to-1 AI products and enterprise digital transformations across travel, Voice AI SaaS and F&B. Led platform revamps that cut churn and grew revenue, launched an omnichannel Voice AI product from scratch, and founded a cafe that broke even within its first year."
   };
 
   var IMPACT = [
-    { v: "50%", k: "Voice latency cut", d: "AI workflow optimization and noise suppression on the Chat360 Voice AI platform" },
+    { v: "50%", k: "Voice latency cut", d: "Workflow and TTS/STT pipeline optimization on the Chat360 Voice AI platform" },
     { v: "50%", k: "MRR growth", d: "Scaled monthly recurring revenue at Nosh House Cafe as founder" },
     { v: "9 mo", k: "To operational break-even", d: "Nosh House Cafe, from taking over the business" },
-    { v: "20%", k: "Support queries removed", d: "Voice AI across support and sales at Cordelia Cruises" },
-    { v: "15%", k: "Operational cost cut", d: "Automating customer interactions with Voice AI at Cordelia Cruises" },
+    { v: "50%", k: "Lower churn", d: "Redesigning the end-to-end UI/UX across the Cordelia Cruises app and web, with 10-12% top-line growth" },
+    { v: "20%", k: "Fewer support tickets", d: "Voice AI integrated across customer touchpoints at Cordelia Cruises" },
     { v: "5", k: "Channels shipped", d: "Voice, WhatsApp, SMS, Email and RCS on one omnichannel platform" }
   ];
 
@@ -3907,7 +3910,7 @@ function bootPortfolio() {
     { stage: "UX and design", role: "UI/UX Designer, Yapita Health", when: "Jun 2023 - Aug 2023" },
     { stage: "Product management", role: "Product Analyst, Cordelia Cruises", when: "Nov 2023 - Jan 2025" },
     { stage: "AI product management", role: "Associate Product Manager, Chat360", when: "Jan 2025 - Jun 2025" },
-    { stage: "Business ownership", role: "Founder, Nosh House Cafe", when: "May 2025 - present" }
+    { stage: "Business ownership", role: "Founder, Nosh House Cafe", when: "May 2025 - Jul 2026" }
   ];
 
   var CAPS = {
@@ -3930,15 +3933,15 @@ function bootPortfolio() {
       title: "Enterprise Voice AI, from zero to one - then twice as fast",
       line: "Owned the 0-to-1 Voice AI launch, from architecture through to the analytics customers run their contact centres on.",
       overview: "Chat360 builds conversational AI infrastructure for enterprise customer engagement. I owned the Voice AI platform end to end: the real-time pipeline, the flow builder enterprises use to design their own conversations, how AI usage gets billed, and the analytics that tell a customer whether any of it is working.",
-      myRole: "Owned Voice AI, Bot Builder, GenAI billing, omnichannel expansion, enterprise RBAC and product analytics.",
-      team: "8–10 member cross-functional team across engineering, design and QA.",
+      myRole: "Owned Voice AI, Bot Builder, GenAI billing, omnichannel expansion, enterprise RBAC, product analytics and the go-to-market strategy.",
+      team: "10-member cross-functional team across engineering, design and QA.",
       problem: "Enterprises running high-volume calling needed a Voice AI layer that sits on top of their existing telephony and dialer stack without breaking latency, tone or turn-taking, the things that make a phone call feel human instead of robotic.",
       why: "Voice is the highest-trust, highest-friction channel in enterprise support and sales. Laggy responses, talking over the customer or robotic speech cost conversions directly, so the platform's credibility rested on this launch.",
       users: "Enterprise contact-centre teams, their agents, and the customers on the other end of the call.",
       metrics: [
         { v: "50%", k: "Voice latency reduction" },
         { v: "5", k: "Channels live" },
-        { v: "8–10", k: "People coordinated" }
+        { v: "30%", k: "Faster design-to-build" }
       ],
       caps: ["ai-product", "technical-product", "ux", "analytics", "product-strategy"],
       inits: [
@@ -3961,7 +3964,7 @@ function bootPortfolio() {
           detail: [
             "The symptom: callers noticed the pause before the AI replied. End-to-end response was too slow for the rhythm of a real phone conversation.",
             "Root cause analysis traced delay across the whole STT → LLM → TTS chain rather than assuming a single vendor was at fault.",
-            "The fix combined AI workflow tuning with noise suppression, which stopped wasted processing on noisy audio before it ever reached the model.",
+            "The fix combined workflow tuning and TTS/STT pipeline optimization with noise suppression, which stopped wasted processing on noisy audio before it ever reached the model.",
             "Result: a 50% reduction in end-to-end voice latency, which is what made conversations feel natural."
           ]
         },
@@ -4019,17 +4022,17 @@ function bootPortfolio() {
           name: "UX strategy",
           sum: "Directed research, wireframes and prototypes across the platform.",
           tags: ["UX", "Research"],
-          detail: ["Delivered wireframes and prototypes through Figma, Lovable and Claude AI, iterating quickly alongside engineering."]
+          detail: ["Shipped high-fidelity wireframes and prototypes with Figma, Lovable and Claude AI, iterating alongside engineering, which made the design-to-build cycle 30% faster."]
         },
         {
           name: "Roadmap and strategy",
-          sum: "Defined the one-year product roadmap.",
-          tags: ["Strategy"],
-          detail: ["Balanced prioritization, MVP scoping, API integrations and cross-functional execution against business impact."]
+          sum: "A 12-month product roadmap, agreed with leadership.",
+          tags: ["Strategy", "Analytics"],
+          detail: ["Balanced prioritization, MVP scoping, API integrations and cross-functional execution against business impact.", "Backed the roadmap with BI dashboards tracking 40–50 KPIs for executive decisions."]
         }
       ],
       challenges: [
-        "Coordinating 8–10 people across a platform with many moving technical parts (dialers, models, billing, access control) all landing at once.",
+        "Coordinating a 10-member team across a platform with many moving technical parts (dialers, models, billing, access control) all landing at once.",
         "Diagnosing latency that could have originated in any one of five pipeline stages, where the obvious suspect was usually wrong."
       ],
       learnings: [
@@ -4054,9 +4057,11 @@ function bootPortfolio() {
       why: "A cruise booking spans months and many touchpoints. Customers need something reliable before and during the trip, and the business needed to serve that without scaling support headcount linearly.",
       users: "Cruise customers booking, managing and travelling, plus the internal content, support and sales teams behind them.",
       metrics: [
-        { v: "20%", k: "Fewer support queries" },
-        { v: "15%", k: "Lower operational cost" },
-        { v: "20%", k: "Faster QA turnaround" }
+        { v: "50%", k: "Lower churn" },
+        { v: "10–12%", k: "Top-line growth" },
+        { v: "20%", k: "Fewer support tickets" },
+        { v: "15%", k: "Lower OPEX" },
+        { v: "20%", k: "Support TAT efficiency" }
       ],
       caps: ["technical-product", "ux", "ai-product", "business-growth"],
       inits: [
@@ -4067,7 +4072,8 @@ function bootPortfolio() {
           detail: [
             "Discovery mapped the end-to-end journey from booking through the onboard experience.",
             "Translated those insights into new features, user flows and product requirements alongside engineering and design.",
-            "Connected the app to more of the systems behind a booking, so guests could do more in one place."
+            "Connected the app to more of the systems behind a booking, so guests could do more in one place.",
+            "Redesigning the end-to-end UI/UX across the app and web platforms cut churn 50% and drove 10–12% top-line growth."
           ]
         },
         {
@@ -4076,7 +4082,7 @@ function bootPortfolio() {
           tags: ["Platform", "Operations"],
           detail: [
             "Content for the app, web and marketing channels was previously managed separately, producing inconsistency and duplicated work.",
-            "Designed a workflow letting the content team publish once and distribute everywhere.",
+            "Designed a workflow letting the content team publish once and distribute everywhere, aligning 5–6 stakeholder teams on content operations.",
             "Cut the operational overhead of maintaining multi-channel content."
           ]
         },
@@ -4087,7 +4093,7 @@ function bootPortfolio() {
           detail: [
             "In support, Voice AI handled the common interactions that previously required a human agent.",
             "In sales, it filtered incoming leads, so the team spent its time on the people most likely to book.",
-            "Cut operational costs by 15% by shifting routine contact to Voice AI."
+            "Cut OPEX 15% by automating high-frequency customer queries through Conversational AI across all support channels."
           ]
         },
         {
@@ -4096,7 +4102,7 @@ function bootPortfolio() {
           tags: ["AI", "Process"],
           detail: [
             "The existing QA process relied on manual review of calls, which became the constraint as volume grew.",
-            "Brought in Convin's Auto QA to score calls automatically, cutting turnaround 20% without giving up quality."
+            "Brought in Convin's Auto QA to audit every support call automatically, a 20% gain in support TAT efficiency without giving up quality."
           ]
         }
       ],
@@ -4114,8 +4120,8 @@ function bootPortfolio() {
       slug: "nosh-house",
       org: "Nosh House Cafe",
       role: "Founder",
-      context: "Family business",
-      when: "May 2025 - present",
+      context: "Startup",
+      when: "May 2025 - Jul 2026",
       where: "Mumbai",
       title: "Owning the whole P&L, not just the product layer",
       line: "Took a family cafe to 50% MRR growth and operational break-even in nine months.",
@@ -4127,7 +4133,9 @@ function bootPortfolio() {
       users: "Walk-in and delivery customers, and repeat customers reached through loyalty and WhatsApp campaigns.",
       metrics: [
         { v: "50%", k: "MRR growth" },
-        { v: "9 mo", k: "To break-even" }
+        { v: "9 mo", k: "To break-even" },
+        { v: "30%", k: "Weekly customer acquisition" },
+        { v: "1,200+", k: "High-LTV customers retained" }
       ],
       caps: ["business-growth", "product-strategy", "technical-product"],
       inits: [
@@ -4135,7 +4143,7 @@ function bootPortfolio() {
           name: "Getting to break-even",
           sum: "Operational break-even within nine months of taking over.",
           tags: ["Business impact"],
-          detail: ["Customer acquisition cost, average order value, margin, service speed and capital efficiency all had to move together; improving one at the expense of another would not have got there."]
+          detail: ["Customer acquisition cost, average order value, margin, service speed and capital efficiency all had to move together; improving one at the expense of another would not have got there.", "The levers were unit economics, menu pricing and the monthly burn rate."]
         },
         {
           name: "Digital ordering",
@@ -4151,7 +4159,8 @@ function bootPortfolio() {
           sum: "Reelo automating WhatsApp campaigns, paired with loyalty.",
           tags: ["Growth", "Automation"],
           detail: [
-            "Combined WhatsApp automation with loyalty programmes to lift retention.",
+            "Deployed Reelo CRM with data-driven WhatsApp loyalty campaigns, retaining 1,200+ high-LTV customers.",
+            "Restructuring the end-to-end customer funnel lifted weekly customer acquisition 30%.",
             "Treated acquisition, campaigns, loyalty and retention as one connected loop rather than a series of one-off promotions."
           ]
         },
@@ -4191,27 +4200,29 @@ function bootPortfolio() {
       why: "Healthcare interfaces carry higher trust and clarity requirements than most products. Getting onboarding or comprehension wrong has real consequences.",
       users: "Patients meeting an AI healthcare chatbot for the first time.",
       metrics: [
-        { v: "↑", k: "Engagement and inbound leads" }
+        { v: "10%", k: "Patient queries resolved by AI" },
+        { v: "20%", k: "Onboarding conversion lift" },
+        { v: "7–8%", k: "Inbound lead growth" }
       ],
       caps: ["ux", "ai-product"],
       inits: [
         {
           name: "Chatbot experience",
-          sum: "Designed the product from concept through to something working.",
+          sum: "Took an AI healthcare conversational agent from concept to MVP; it resolved 10% of all inbound patient queries.",
           tags: ["UX design"],
-          detail: ["Built user journeys, wireframes and prototypes aimed at onboarding and overall experience."]
+          detail: ["Built user journeys, wireframes and prototypes aimed at onboarding and overall experience, which lifted onboarding conversion 20%."]
         },
         {
           name: "Research and usability",
           sum: "Ran research and usability analysis to find where the experience broke.",
           tags: ["Research"],
-          detail: ["Findings fed directly into iteration on onboarding and the chatbot's interaction patterns."]
+          detail: ["Primary research and usability testing prioritized the fixes that improved task success across core flows."]
         },
         {
           name: "Landing page",
           sum: "Optimized landing pages from customer feedback and interaction analytics.",
           tags: ["Growth"],
-          detail: ["Increased engagement and inbound leads as a direct result."]
+          detail: ["Data-backed optimizations lifted engagement and enquiry rates, growing inbound leads 7–8%."]
         }
       ],
       challenges: ["Designing trust and clarity into an AI healthcare product for users with no existing mental model for it."],
@@ -4222,7 +4233,7 @@ function bootPortfolio() {
       slug: "events-fusion",
       org: "Events Fusion",
       role: "UI/UX Designer",
-      context: "Project",
+      context: "Freelance project",
       when: "Sep 2025 - Mar 2026",
       where: "Remote",
       title: "Pitch decks that survive an executive room",
@@ -4234,14 +4245,14 @@ function bootPortfolio() {
       why: "In enterprise sales the deck is often the first artifact a stakeholder judges you by. Its clarity and structure affect deal velocity directly.",
       users: "Enterprise stakeholders evaluating a pitch, and the sales team presenting it.",
       metrics: [
-        { v: "↑", k: "Client engagement" },
-        { v: "↓", k: "Time to close" }
+        { v: "50%", k: "Faster pitch conversion" },
+        { v: "7–8", k: "Industry verticals" }
       ],
       caps: ["ux", "business-growth"],
       inits: [
         {
           name: "B2B pitch decks",
-          sum: "Executive-ready decks tailored per industry.",
+          sum: "Executive-ready decks for clients across 7–8 industry verticals, converting 50% faster.",
           tags: ["Storytelling"],
           detail: ["Applied information architecture to structure decks around how executives actually skim and decide."]
         },
@@ -4249,7 +4260,7 @@ function bootPortfolio() {
           name: "Sales operations",
           sum: "Streamlined how a delivered deck turns into a follow-up.",
           tags: ["Operations"],
-          detail: ["Tightened stakeholder communication to accelerate enterprise deal closures."]
+          detail: ["Streamlined GTM sales operations and cross-stakeholder communication, shortening deal cycles for the sales team."]
         }
       ],
       challenges: ["Carrying one core narrative credibly across industries with very different buying criteria."],
@@ -4264,12 +4275,12 @@ function bootPortfolio() {
       when: "2018 - 2020",
       entries: [
         { org: "College Fest", role: "Sponsorship Head", meta: "Jan 2018 - Mar 2018 / Pune", points: [
-          "Secured 7–8 sponsors and onboarded 20 stalls for the university's first engineering fest",
-          "Stakeholder management and end-to-end event execution"
+          "Secured 8 key corporate sponsorships and onboarded 20 commercial vendors for a flagship fest with 4,000+ footfall",
+          "Directed end-to-end stakeholder management and the cross-functional teams behind the event"
         ]},
         { org: "AIESEC", role: "Business Development Manager", meta: "Mar 2020 - Aug 2020 / Pune", points: [
-          "Ranked #2 in Pune driving digital customer acquisition through data-driven outreach during COVID-19",
-          "Built corporate partnerships, gathering requirements and running cross-functional execution"
+          "Ranked #2 in Pune through digital acquisition campaigns and remote lead generation drives during COVID-19",
+          "Negotiated corporate partnerships and managed key B2B relationships while keeping cross-functional teams aligned"
         ]}
       ]
     },
@@ -4279,8 +4290,9 @@ function bootPortfolio() {
       link: "#/work/yapita-health",
       entries: [
         { org: "Yapita Health", role: "UI/UX Designer", meta: "Jun 2023 - Aug 2023 / Gurugram", points: [
-          "Designed an AI healthcare chatbot from concept to working product",
-          "Built user journeys, wireframes and prototypes to improve onboarding"
+          "Took an AI healthcare conversational agent from concept to MVP; it resolved 10% of all inbound patient queries",
+          "Lifted onboarding conversion 20% by mapping user journeys and building prototypes that cut friction",
+          "Grew inbound leads 7–8% through data-backed landing page optimizations"
         ]}
       ]
     },
@@ -4290,8 +4302,9 @@ function bootPortfolio() {
       link: "#/work/cordelia-cruises",
       entries: [
         { org: "Cordelia Cruises", role: "Product Analyst", meta: "Nov 2023 - Jan 2025 / Mumbai", points: [
-          "Led a zero-to-one revamp of the customer mobile app",
-          "Built a centralized CMS, Voice AI across support and sales, and Convin Auto QA"
+          "Cut churn 50% and drove 10–12% top-line growth by redesigning the end-to-end UI/UX across app and web",
+          "Built a CMS that aligned 5–6 stakeholder teams on content, and Voice AI that cut support tickets 20%",
+          "Lowered OPEX 15% with Conversational AI, and lifted support TAT efficiency 20% with Convin Auto QA"
         ]}
       ]
     },
@@ -4301,19 +4314,21 @@ function bootPortfolio() {
       link: "#/work/chat360",
       entries: [
         { org: "Chat360", role: "Associate Product Manager", meta: "Jan 2025 - Jun 2025 / Pune", points: [
-          "Led the 0-to-1 launch of an enterprise Voice AI platform with an 8–10 member team",
-          "Cut voice latency 50% and scaled omnichannel support to five channels"
+          "Led the 0-to-1 launch of an enterprise Voice AI product, owning go-to-market with a 10-member team",
+          "Cut voice latency 50% through workflow and TTS/STT pipeline optimization; unified five channels",
+          "30% faster design-to-build cycle; a 12-month roadmap backed by dashboards tracking 40–50 KPIs"
         ]}
       ]
     },
     {
       title: "Business ownership",
-      when: "2025 - present",
+      when: "2025 - 2026",
       link: "#/work/nosh-house",
       entries: [
-        { org: "Nosh House Cafe", role: "Founder", meta: "May 2025 - present / Mumbai", points: [
-          "Operational break-even in nine months, MRR up 50%",
-          "Automated WhatsApp marketing through Reelo and rebuilt delivery operations"
+        { org: "Nosh House Cafe", role: "Founder", meta: "May 2025 - Jul 2026 / Mumbai", points: [
+          "Operational break-even in nine months by optimizing unit economics, menu pricing and burn rate",
+          "MRR up 50% and weekly customer acquisition up 30% after restructuring the customer funnel",
+          "Retained 1,200+ high-LTV customers with Reelo CRM and data-driven WhatsApp loyalty campaigns"
         ]}
       ]
     },
@@ -4321,8 +4336,9 @@ function bootPortfolio() {
       title: "Where this is going",
       when: "2026 - present",
       entries: [
-        { org: "Masters' Union", role: "MBA, Technology and Business Management", meta: "2026 - present / Gurugram", points: [
-          "Studying technology and business management, side by side"
+        { org: "Masters' Union", role: "Post Graduate Program in Technology and Business Management", meta: "2026 - present / Gurugram", points: [
+          "Studying technology and business management, side by side",
+          "Core member of the AI & Analytics Club"
         ]}
       ]
     }
@@ -4372,9 +4388,9 @@ function bootPortfolio() {
   ];
 
   var EDUCATION = [
-    { t: "Masters' Union", s: "MBA, Technology and Business Management", m: "2026 - present / Gurugram" },
+    { t: "Masters' Union", s: "Post Graduate Program in Technology and Business Management · Core member, AI & Analytics Club", m: "2026 - present / Gurugram" },
     { t: "MIT Art, Design and Technology University", s: "B.Tech, Computer Science", m: "2017 - 2022 / Pune" },
-    { t: "Sri Chaitanya", s: "Telangana State Board, Class 12", m: "2015 - 2017 / Hyderabad" }
+    { t: "Sri Chaitanya", s: "Telangana State Board · Class 12: 77.7% · Class 10: 70%", m: "2015 - 2017 / Hyderabad" }
   ];
 
   var CERTS = [
@@ -4453,7 +4469,7 @@ function bootPortfolio() {
         { v: "5", k: "Channels shipped" }
       ],
       snapshot: [
-        "Led the 0-to-1 launch coordinating an 8-10 person cross-functional team.",
+        "Led the 0-to-1 launch and its go-to-market with a 10-member cross-functional team.",
         "Found the real latency bottleneck across STT, the model and TTS instead of blaming a vendor.",
         "Bot Builder: a visual flow builder enterprises use without writing code.",
         "GenAI billing, enterprise RBAC and the analytics customers run their contact centres on."
@@ -4464,14 +4480,14 @@ function bootPortfolio() {
       label: "Product Analyst \u00b7 Cordelia Cruises",
       head: "A cruise line\u2019s app, rebuilt, and AI across support and sales",
       figures: [
-        { v: "-20%", k: "Support queries" },
-        { v: "-15%", k: "Operational cost" }
+        { v: "-50%", k: "Churn" },
+        { v: "-20%", k: "Support tickets" }
       ],
       snapshot: [
-        "Led a zero-to-one revamp of the customer app, with new features and integrations.",
+        "Redesigned the app and web UI/UX end to end: churn down 50%, top line up 10–12%.",
         "Built a centralized CMS so content is published once and distributed everywhere.",
         "Voice AI in support removed a fifth of inbound queries, and in sales it filtered leads before they reached the team.",
-        "Convin Auto QA cut call-review turnaround by 20% without giving up quality."
+        "Conversational AI cut OPEX 15%; Convin Auto QA lifted support TAT efficiency 20%."
       ]
     },
     {
@@ -5264,7 +5280,7 @@ function bootPortfolio() {
     {
       id: "chat360", title: "Make the machine sound human", when: "Jan - Jun 2025 · Pune", frame: "logo", org: "Chat360",
       head: "Chat360", sub: "Associate Product Manager",
-      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People, one team" }],
+      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "10", k: "People, one team" }],
       lines: [
         "So I went to Chat360, to build exactly that. Enterprises placing calls at huge volume, and every one of them wanted a voice that didn't sound like a robot.",
         { t: "Our brief: launch a Voice AI platform from zero. Eight to ten of us, across engineering, design and QA, all moving at once.", s: [2] },
@@ -5277,7 +5293,7 @@ function bootPortfolio() {
       ]
     },
     {
-      id: "nosh", title: "Every metric is personal", when: "May 2025 - present · Mumbai", frame: "logo", org: "Nosh House Cafe",
+      id: "nosh", title: "Every metric is personal", when: "May 2025 - Jul 2026 · Mumbai", frame: "logo", org: "Nosh House Cafe",
       head: "Nosh House Cafe", sub: "Founder",
       stats: [{ v: "50%", k: "MRR growth" }, { v: "9 mo", k: "To break-even" }],
       lines: [
@@ -5312,8 +5328,8 @@ function bootPortfolio() {
     },
     {
       id: "now", title: "The next chapter", when: "2026 - present · Gurugram", frame: "logo", org: "Masters' Union",
-      head: "Masters' Union", sub: "MBA, Technology and Business Management",
-      stats: [{ v: "MBA", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
+      head: "Masters' Union", sub: "Post Graduate Program, Technology and Business Management",
+      stats: [{ v: "PGP", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
         { t: "Which brings me to now. Gurugram, twenty twenty-six, and an MBA in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
         "Technology on one side, business on the other. The two halves of every product call I've made.",
@@ -6448,7 +6464,7 @@ function bootPortfolio() {
         '<h1 class="rv">I take AI products from zero to one.</h1>' +
         '<p class="lede rv" style="--i:1">Associate Product Manager behind Chat360’s enterprise Voice AI launch, ' +
           'and the founder who owns every line of Nosh House Cafe’s P&amp;L. ' +
-          'Currently studying for an MBA in Technology and Business Management at Masters’ Union.</p>' +
+          'Currently in the Post Graduate Program in Technology and Business Management at Masters’ Union.</p>' +
         '<div class="hero-acts rv" style="--i:2">' +
           '<a class="hero-act primary" href="#/work">View selected work</a>' +
           '<a class="hero-act" href="' + esc(PROFILE.resume) + '">Download résumé</a>' +
@@ -6512,7 +6528,7 @@ function bootPortfolio() {
       "Enterprise Voice AI, digital customer experiences and end-to-end business ownership.") +
       '<div class="results work-index">' + WORK.map(function (w) {
         return '<a class="rcard rv" href="#/work/' + w.slug + '"><span class="rcard-label">' + esc(w.org + " · " + w.role) +
-          '</span><h3>' + esc(w.title) + '</h3><p>' + esc(w.line) + '</p><div class="rcard-figs">' + w.metrics.map(function (m) {
+          '</span><h3>' + esc(w.title) + '</h3><p>' + esc(w.line) + '</p><div class="rcard-figs">' + w.metrics.slice(0, 3).map(function (m) {
             return '<div class="rcard-fig"><div class="v">' + esc(m.v) + '</div><div class="k">' + esc(m.k) + '</div></div>';
           }).join("") + '</div><span class="rcard-go">Read case study →</span></a>';
       }).join("") + '</div></section><section>' + secHead("Next", "Talk about the work") + contactGrid() + '</section>';
@@ -6546,13 +6562,13 @@ function bootPortfolio() {
         ["The symptom", "Callers noticed the pause before the AI replied. End-to-end response was too slow for the rhythm of a real phone conversation."],
         ["The tempting fix", "Swap the speech or model vendor and hope the pause goes with it."],
         ["What I did instead", "Traced the delay across the whole pipeline, telephony through STT, the model and TTS, rather than assuming one vendor was at fault."],
-        ["The fix", "AI workflow tuning plus noise suppression, which stopped wasted processing on noisy audio before it ever reached the model. Model choice stayed per use case: GPT-4o or Azure GPT-4.1 Mini, trading quality against cost and latency."],
+        ["The fix", "Workflow tuning and TTS/STT pipeline optimization plus noise suppression, which stopped wasted processing on noisy audio before it ever reached the model. Model choice stayed per use case: GPT-4o or Azure GPT-4.1 Mini, trading quality against cost and latency."],
         ["Why it was the right call", "In voice, perceived quality is a systems problem. No single vendor swap fixes latency; the pipeline has to be instrumented before you can fix anything."]
       ],
       outcomes: [
-        { v: "50%", k: "Voice latency reduction", how: "Workflow tuning and noise suppression across the STT → model → TTS chain.", so: "Conversations felt natural instead of robotic." },
+        { v: "50%", k: "Voice latency reduction", how: "Workflow tuning, TTS/STT pipeline optimization and noise suppression across the STT → model → TTS chain.", so: "Conversations felt natural instead of robotic." },
         { v: "5", k: "Channels live", how: "Voice, WhatsApp, SMS, email and RCS on the same underlying flows and analytics, each with its own delivery and fallback logic.", so: "Customers could meet their users wherever conversion happened, which unlocked broader enterprise adoption." },
-        { v: "8–10", k: "People coordinated", how: "One cross-functional team across engineering, design and QA, with dialers, models, billing and access control landing at once.", so: "A 0-to-1 launch shipped as one platform rather than separate parts." },
+        { v: "10", k: "People coordinated", how: "One cross-functional team across engineering, design and QA, with dialers, models, billing and access control landing at once.", so: "A 0-to-1 launch shipped as one platform rather than separate parts." },
         { v: "Never", k: "Charged for a failed AI call", how: "Wallet billing, query-based or per call, with deduction, refund and retry handling.", so: "Customers could trust AI usage enough to scale it." },
         { v: "Self-serve", k: "Analytics", how: "Call, funnel, flow and keyword analytics, sentiment, lead journey, handling time, call score and cost per call.", so: "The person running a campaign can diagnose it without asking their account manager." }
       ],
@@ -6567,7 +6583,7 @@ function bootPortfolio() {
         "In my own workflow: wireframes and prototypes came out of Figma, Lovable and Claude AI, so I could put a working idea in front of engineering and iterate on it quickly instead of handing over static screens.",
         "In the product: AI was a cost line as much as a feature, so model choice was made per use case and every AI-consuming feature was metered through billing."
       ],
-      aiNote: "I did not measure the time this saved, so I do not put a number on it."
+      aiNote: "The design-to-build cycle got 30% faster as a result."
     }
   };
 
@@ -6865,7 +6881,7 @@ function bootPortfolio() {
       { phase: "Cordelia Cruises and Chat360", title: "Seeing the customer and the team together", text: "Building a customer-facing app, internal systems and Voice AI widened the set of questions I ask. A customer experiences the result, while engineering, design, support and operations each see a different part of making it work. Having worked across these roles helps me understand those perspectives together. I want a decision to make sense for the person using the product and the people responsible for delivering it." , from: "the customer on their own", to: "the customer and the team that delivers" },
       { phase: "Nosh House Cafe", title: "Taking responsibility for the whole experience", text: "Running Nosh House brought acquisition, ordering, service, retention and costs into the same picture. It made the connection between a good customer experience and a sustainable business much more immediate. I think about the consequences after a decision is made: can the team deliver it consistently, will customers come back, and does the business have the resources to keep doing it?" , from: "making the decision", to: "living with its consequences" },
       { phase: "Events Fusion", title: "Making an idea understandable to different people", text: "Working on enterprise decks and stakeholder communication added another perspective. The same idea needs to be understandable to people with different buying criteria. I see a connection here with UX: the order of information and the clarity of the message affect whether someone can make a decision. It keeps me asking whose question I am actually answering." , from: "one message for everyone", to: "whose question I am actually answering" },
-      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and my MBA in Technology and Business Management at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
+      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and my Post Graduate Program in Technology and Business Management at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
     ];
     var chaptersHtml = journeyMarkup(chapters);
 
@@ -7151,8 +7167,8 @@ function bootPortfolio() {
       '<section data-scene>' +
         secHead("Now", "Current direction") +
         '<div class="story-block">' +
-          '<div class="rv"><h3>An MBA in technology and business management</h3>' +
-          '<p>MBA in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
+          '<div class="rv"><h3>A Post Graduate Program in technology and business management</h3>' +
+          '<p>Post Graduate Program in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
           '<a class="xp-link" href="#/lab">See what I am building on my own</a></div>' +
           '<div class="recent-depiction logo-panel">' + orgLogo("Masters' Union", "hs-logo") + '</div>' +
         '</div>' +
@@ -7914,7 +7930,7 @@ function bootPortfolio() {
         '</div>' +
         '<dl class="foot-facts">' +
           '<div class="foot-fact"><dt>based in</dt><dd>Mumbai, India</dd></div>' +
-          '<div class="foot-fact"><dt>currently</dt><dd>Studying at Masters\' Union, MBA in Technology &amp; Business Management</dd></div>' +
+          '<div class="foot-fact"><dt>currently</dt><dd>Studying at Masters\' Union, Post Graduate Program in Technology &amp; Business Management</dd></div>' +
           '<div class="foot-fact"><dt>also</dt><dd>Founder, Nosh House Cafe</dd></div>' +
         '</dl>' +
       '</div>' +
@@ -9199,6 +9215,13 @@ function bootPortfolio() {
   if (window.__vload) window.__vload.ready = true;
   if (window.__vload && window.__vload.skipRequested && (window.location.hash || "#/") === "#/") {
     requestAnimationFrame(function () { measure(); skipIntroToContent(); });
+  }
+  // ?view=normal: ScrollTrigger's refresh as the page finishes loading can put
+  // a phone back at the top, so the page lands on the hero again once settled
+  if (/[?&]view=normal(&|$)/.test(window.location.search)) {
+    var reland = function () { if ((window.location.hash || "#/") === "#/" && window.scrollY < 4) { measure(); skipIntroToContent(); } };
+    var settle = function () { setTimeout(reland, 200); setTimeout(reland, 800); };
+    if (document.readyState === "complete") settle(); else window.addEventListener("load", settle, { once: true });
   }
   // The monitor types the name as the intro opens; wait for the loader so
   // that moment is not spent behind it.

@@ -229,6 +229,26 @@ async function idleDraws(page) {
       await page.waitForFunction(t => Math.abs(scrollY - t) < 4, topY, { timeout: 30000 });
       console.log("PASS the dock opens the résumé in a new tab, and Top view goes from a panel to the keyboard's top view");
 
+      // view options: Normal goes to the main site in this tab, party mode and the theme toggle and stick
+      const normal = page.locator("#kbTools #kbNormal");
+      assert.match(await normal.getAttribute("href"), /\?view=normal/);
+      // the click runs the page's link handling, then is stopped before it navigates
+      await page.evaluate(() => { window.addEventListener("click", (e) => e.preventDefault(), { once: true }); document.getElementById("kbNormal").click(); });
+      assert.notEqual(await normal.getAttribute("target"), "_blank", "Normal replaces this page, not a new tab");
+      const party = page.locator("#kbTools #kbParty");
+      await party.click();
+      assert.equal(await party.getAttribute("aria-pressed"), "true");
+      assert.ok(await page.evaluate(() => document.body.classList.contains("kb-party")), "party mode is on");
+      await party.click();
+      assert.equal(await party.getAttribute("aria-pressed"), "false");
+      await page.locator("#kbTools #kbTheme").click();
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light");
+      assert.equal(await page.evaluate(() => localStorage.getItem("v2-theme")), "light", "the theme is remembered");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(244, 246, 245)");
+      await page.locator("#kbTools #kbTheme").click();
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), null);
+      console.log("PASS Normal links to the main site in this tab; party mode and the light theme switch on and off");
+
       await page.keyboard.press("Slash");
       await page.waitForFunction(() => document.activeElement && document.activeElement.id === "askInput", null, { timeout: 15000 });
       await page.keyboard.type("xm");

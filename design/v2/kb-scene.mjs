@@ -20,7 +20,7 @@ import {
   MeshPhysicalMaterial, MeshBasicMaterial, PlaneGeometry, CylinderGeometry, BoxGeometry, SphereGeometry, CanvasTexture,
   SRGBColorSpace, NeutralToneMapping, PCFShadowMap, DirectionalLight, PointLight,
   HemisphereLight, PMREMGenerator, Vector3, Vector2, Raycaster, MathUtils, RepeatWrapping,
-  Fog, AdditiveBlending, LinearMipmapLinearFilter
+  Fog, AdditiveBlending, LinearMipmapLinearFilter, Float32BufferAttribute
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
@@ -109,7 +109,8 @@ export async function mount(opts) {
   const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {} } = opts;
   const renderer = new WebGLRenderer({ canvas: el, antialias: true, alpha: false, powerPreference: "high-performance" });
   // the pixel ratio steps down on a machine that cannot keep up (see the frame loop)
-  let dpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.75);
+  const fullDpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.75);
+  let dpr = fullDpr;
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
@@ -134,7 +135,7 @@ export async function mount(opts) {
 
   /* lights: a soft key light from the front left, a green rim from behind,
      and the monitor's own glow */
-  scene.add(new HemisphereLight(0xd8e6df, 0x000000, 0.12));
+  const hemi = new HemisphereLight(0xd8e6df, 0x000000, 0.12); scene.add(hemi);
   const key = new DirectionalLight(0xfff4ea, 1.5);
   key.position.set(-0.28, 0.9, 0.42); key.target.position.set(0, 0, 0);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.00025; key.shadow.normalBias = 0.0015; key.shadow.radius = 5;
@@ -210,9 +211,9 @@ export async function mount(opts) {
       if (ax + cw > ATLAS) { ax = 0; ay += CELL * 2 + 8; }
       drawFace(actx, ax, ay, cw, ch, 0.16);
       if (k.legend) {
-        actx.fillStyle = "rgba(196,214,205,0.62)";
+        actx.fillStyle = "rgba(214,232,223,0.88)";
         const single = k.legend.length <= 2;
-        actx.font = "500 " + Math.round(single ? CELL * 0.3 : CELL * 0.17) + "px " + FONT;
+        actx.font = "500 " + Math.round(single ? CELL * 0.34 : CELL * 0.2) + "px " + FONT;
         actx.textBaseline = "top"; actx.textAlign = "left";
         actx.fillText(k.legend, ax + CELL * 0.17, ay + CELL * 0.15);
       }
@@ -251,6 +252,10 @@ export async function mount(opts) {
   tops.receiveShadow = true; board.add(tops);
   const plainGlow = new Mesh(mergeGeometries(plainGlows), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false }));
   board.add(plainGlow);
+  // per-key colour for party mode: white leaves the material's green alone
+  const pgPos = plainGlow.geometry.attributes.position;
+  const pgCol = new Float32BufferAttribute(new Float32Array(pgPos.count * 3).fill(1), 3);
+  plainGlow.geometry.setAttribute("color", pgCol); plainGlow.material.vertexColors = true;
 
   // underglow: a green pool on the desk, and a lit strip along the front edge
   const poolTex = poolTexture();
@@ -406,7 +411,7 @@ export async function mount(opts) {
     return out;
   }
   function overviewPose(out) {
-    const span = narrow() ? deckW * 0.62 : deckW * (camera.aspect > 1.25 ? 1.3 : 1.12);
+    const span = narrow() ? deckW * 0.62 : deckW * (camera.aspect > 1.25 ? 1.08 : 1.02);
     return topPose(out, 0, deckZ + (narrow() ? 0.012 : 0), span, 0, 0.08);
   }
   // over one key: on a wide screen the key sits right of centre, clear of the
@@ -435,12 +440,64 @@ export async function mount(opts) {
   /* ---------- the frame loop ---------- */
   const PRESS_IN = 0.34, PRESS_DIP = 0.22, PRESS_OUT = 0.36;
   const _start = new Vector3(), _hover = new Vector3(), _tip = new Vector3();
+  /* party mode: the RGB runs a rainbow across the board, left to right */
+  let party = false, partyT = 0;
+  const stillMotion = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const _hue = new Color(), WHITE = new Color(0xffffff);
+  function hueAt(x, t) { return _hue.setHSL((((t * 0.14 + x * 1.7) % 1) + 1) % 1, 1, 0.56); }
+  function partyFrame(dt) {
+    if (!stillMotion) partyT += dt;
+    for (let i = 0; i < pgPos.count; i++) { hueAt(pgPos.getX(i), partyT); pgCol.setXYZ(i, _hue.r, _hue.g, _hue.b); }
+    pgCol.needsUpdate = true;
+    for (const id in specialMeshes) {
+      const e = specialMeshes[id]; hueAt(e.group.position.x, partyT);
+      e.ring.material.color.copy(_hue);
+      if (e.top) e.cap.material.emissive.copy(_hue);
+    }
+    pool.material.color.copy(hueAt(0, partyT)); strip.material.color.copy(hueAt(0.15, partyT));
+    halo.material.color.copy(hueAt(-0.1, partyT)); rim.color.copy(hueAt(0.1, partyT)); spot.color.copy(rim.color);
+    // the legends light up too, all in one colour that drifts through the wheel
+    tops.material.emissive.copy(hueAt(0.3, partyT)).lerp(WHITE, 0.12);
+  }
+  function partyReset() {
+    pgCol.array.fill(1); pgCol.needsUpdate = true;
+    for (const id in specialMeshes) { const e = specialMeshes[id]; e.ring.material.color.set(GREEN); if (e.top) e.cap.material.emissive.set(GREEN); }
+    pool.material.color.set(GREEN); strip.material.color.set(0xa9dcc3); halo.material.color.set(GREEN); rim.color.set(GREEN); spot.color.set(GREEN);
+    tops.material.emissive.set(0xffffff);
+  }
+  function setParty(on) {
+    party = !!on;
+    plainGlow.material.color.set(party ? 0xffffff : GREEN);
+    plainGlow.material.opacity = party ? 0.75 : 0.22;
+    tops.material.emissiveIntensity = party ? 0.55 : 0.3;
+    pool.material.opacity = party ? 0.6 : (light ? 0.16 : 0.34);
+    if (party) partyFrame(0); else partyReset();
+  }
+  /* light theme: a pale desk and room; the keyboard itself stays black */
+  let light = false, feltMap = null;
+  function setTheme(isLight) {
+    light = !!isLight;
+    const bg = light ? 0xe7ebe9 : 0x000000;
+    scene.background.set(bg); scene.fog.color.set(bg);
+    desk.material.color.set(light ? 0xd5dad7 : 0x020202);
+    // the felt texture is a dark weave: a pale mat goes without it
+    mat.material.color.set(light ? 0xc3cac6 : 0x020202);
+    if (!feltMap) feltMap = mat.material.map;
+    mat.material.map = light ? null : feltMap; mat.material.needsUpdate = true;
+    hemi.intensity = light ? 0.55 : 0.12; hemi.groundColor.set(light ? 0x9aa29e : 0x000000);
+    scene.environmentIntensity = light ? 0.32 : 0.14;
+    if (!party) pool.material.opacity = light ? 0.16 : 0.34;
+  }
+  if (opts.light) setTheme(true);
+  if (opts.party) setParty(true);
+
   function frame(now) {
     if (disposed) return;
     running = false;
     const dt = Math.min(0.05, (now - (frame.last || now)) / 1000); frame.last = now;
     let moving = false, meter = false, shadowDirty = false;
     if (typing) { typeFrame(now); moving = true; }
+    if (party) { partyFrame(dt); meter = !stillMotion; }
 
     goalPose(goal);
     if (!camInit) { cam.pos.copy(goal.pos); cam.look.copy(goal.look); cam.up.copy(goal.up); camInit = true; }
@@ -491,7 +548,7 @@ export async function mount(opts) {
       if (Math.abs(wantUp - e.up) > 0.002) { moving = true; shadowDirty = true; }
       if (e.press) shadowDirty = true;
       e.group.position.y = BODY_Y - e.press * 0.0034 + e.up * 0.0022;
-      e.ring.material.opacity = 0.18 + 0.82 * e.lit;
+      e.ring.material.opacity = Math.min(1, (party ? 0.6 : 0.18) + 0.82 * e.lit);
       e.ring.scale.setScalar(1 + 0.45 * e.up);
       if (e.top) {
         e.cap.material.emissiveIntensity = 0.04 * e.lit + 0.22 * e.up;
@@ -503,11 +560,11 @@ export async function mount(opts) {
     else spot.intensity = 0;
     if (led) {
       // the waveform moves while the visitor is on the story, at about 24 frames a second
-      const near = active === storySpec.id || hovered === storySpec.id || focusId === storySpec.id;
+      const near = party || active === storySpec.id || hovered === storySpec.id || focusId === storySpec.id;
       if (near && now - led.drawn > 40) { drawLed(led.ctx, led.c, now, true); led.tex.needsUpdate = true; led.drawn = now; }
       else if (!near && led.near) { drawLed(led.ctx, led.c, 0, false); led.tex.needsUpdate = true; }
       led.near = near;
-      meter = near;
+      meter = meter || near;
     }
     if (shadowDirty || press || shadowTail > 0) { renderer.shadowMap.needsUpdate = true; shadowTail = shadowDirty || press ? 2 : shadowTail - 1; }
     renderer.render(scene, camera);
@@ -518,6 +575,10 @@ export async function mount(opts) {
       if (++slowN > 45 && slowAvg > 0.03 && dpr > 1) {
         dpr = Math.max(1, dpr - 0.25); renderer.setPixelRatio(dpr); renderer.setSize(width, height, false); slowN = 0; slowAvg = 0.016;
       }
+    } else if (!moving && dpr < fullDpr && now - lastMove > 350) {
+      // at rest the frame is still, so it is drawn sharp again at full resolution
+      dpr = fullDpr; renderer.setPixelRatio(dpr); renderer.setSize(width, height, false); slowN = 0; slowAvg = 0.016;
+      needsFrame = true; lastMove = now - IDLE_MS + 400;
     }
     needsFrame = false;
     if (moving) lastMove = now;
@@ -593,6 +654,9 @@ export async function mount(opts) {
       if (!on) wake();
     },
     setScreen,
+    /* party mode on or off; the theme, light or dark */
+    party(on) { setParty(on); wake(); },
+    theme(isLight) { setTheme(isLight); renderer.shadowMap.needsUpdate = true; wake(); },
     handVisible() { return hand.root.visible; },
     frames() { return frames; },
     /* every content key's face, as drawn: for the QA */
@@ -714,8 +778,8 @@ async function paintSpecial(e, base) {
     ctx.drawImage(img, crop[0], crop[1], crop[2], crop[3], (W - dw) / 2, midY - dh / 2, dw, dh);
   } else if (spec.icon) {
     ctx.save(); ctx.translate(W / 2, midY);
-    const s = Math.min(W, H) * (hasLabel ? 0.0175 : 0.022); ctx.scale(s, s); ctx.translate(-12, -12);
-    ctx.strokeStyle = "#9fd2b8"; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const s = Math.min(W, H) * (hasLabel ? 0.021 : 0.027); ctx.scale(s, s); ctx.translate(-12, -12);
+    ctx.strokeStyle = "#b8ecd2"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.stroke(new Path2D(spec.icon)); ctx.restore();
   } else if (spec.mark) {
     ctx.fillStyle = "#e8f0ec";
@@ -723,8 +787,8 @@ async function paintSpecial(e, base) {
     ctx.fillText(spec.mark, W / 2, midY);
   }
   if (hasLabel) {
-    ctx.fillStyle = "rgba(159,210,184,0.95)";
-    let size = Math.round(H * 0.13);
+    ctx.fillStyle = "#c4f0da";
+    let size = Math.round(H * 0.15);
     ctx.font = "600 " + size + "px " + FONT;
     while (ctx.measureText(spec.label).width > W * 0.86 && size > 10) { size -= 2; ctx.font = "600 " + size + "px " + FONT; }
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
