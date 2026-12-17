@@ -1,162 +1,188 @@
 /*
- * The v2 homepage scene: a laptop on a desk, a full-size low-profile
- * keyboard in front of it, and the owner's hands. Scrolling moves the camera
- * from the desk down onto the keyboard; each step of the career lights a key
- * and the right hand presses it.
+ * The v2 page's one scene: a desktop setup on pure black - a monitor, a
+ * full-size keyboard with a green underglow, and a mouse. The first scroll
+ * zooms the camera down to a top view of the keyboard, and every later scroll
+ * glides it from key to key. The whole site lives on the keys: company logos
+ * on letters, projects on F1-F4, navigation on the number pad, actions on the
+ * left, and the story on the volume roller. A hand appears only to press a
+ * key, then leaves the frame.
  *
  * Bundled with three.js by scripts/build-site.mjs, through scene.mjs, into
- * docs/vendor/v2-scene.js (global V2Scene). The page owns the content and the scroll; this module only
- * draws, and reports which key is under the pointer or was picked.
+ * docs/vendor/v2-scene.js (global V2Scene). The page owns the content, the
+ * scroll and the input; this module only draws, and reports which key is
+ * under the pointer or was picked.
  *
  * Units are metres, so the hand model (WebXR generic hand, MIT, Amazon 2019)
  * and the keyboard share a scale: a key pitch is 19 mm, as on a real board.
  */
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, Group, Mesh, MeshStandardMaterial,
-  MeshPhysicalMaterial, PlaneGeometry, CylinderGeometry, CanvasTexture,
-  SRGBColorSpace, ACESFilmicToneMapping, PCFShadowMap, DirectionalLight, PointLight,
+  MeshPhysicalMaterial, MeshBasicMaterial, PlaneGeometry, CylinderGeometry, BoxGeometry, SphereGeometry, CanvasTexture,
+  SRGBColorSpace, NeutralToneMapping, PCFShadowMap, DirectionalLight, PointLight,
   HemisphereLight, PMREMGenerator, Vector3, Vector2, Raycaster, MathUtils, RepeatWrapping,
-  LinearMipmapLinearFilter, CircleGeometry, Fog, SpotLight, Matrix4, Quaternion, MeshBasicMaterial, SphereGeometry
+  Fog, AdditiveBlending, LinearMipmapLinearFilter
 } from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeGeometries, mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { teardown } from "./teardown.mjs";
-import { loadHands, rig, pose, blendPose, tipOffset, palmOffset, RELAXED, ON_MOUSE, pointing } from "./hands.mjs";
+import { loadHand, rig, pose, tipOffset, pointing } from "./hands.mjs";
 
 const U = 0.019;          // key pitch
-const CAP = 0.0172;       // 1u cap width at the base
-const CAP_H = 0.0058;     // cap height
-const BODY_Y = 0.0105;    // top of the keyboard deck
-const ROW_GAP_FN = 0.32;  // extra gap under the function row, in units
+const CAP = 0.0176;       // 1u cap width at the base
+const CAP_H = 0.0072;     // cap height
+const BODY_Y = 0.0115;    // top of the keyboard deck
+const ROW_GAP_FN = 0.4;   // extra gap under the function row, in units
+const GREEN = 0x79b397;   // the main site's signal green
+const PX_PER_U = 512;     // texture pixels per key unit, for the content keys
 
-/* ---------- keyboard layout: [code, legend, width] per row ---------- */
+/* ---------- keyboard layout ---------- */
+/* main block, row by row: [code, legend, width]; a null code is a gap */
 const MAIN = [
-  [["Escape", "esc", 1], ["F1", "F1", 1], ["F2", "F2", 1], ["F3", "F3", 1], ["F4", "F4", 1], ["F5", "F5", 1], ["F6", "F6", 1],
-   ["F7", "F7", 1], ["F8", "F8", 1], ["F9", "F9", 1], ["F10", "F10", 1], ["F11", "F11", 1], ["F12", "F12", 1], ["Eject", "⏏", 2]],
+  [["Escape", "esc", 1], [null, "", 1], ["F1", "F1", 1], ["F2", "F2", 1], ["F3", "F3", 1], ["F4", "F4", 1], [null, "", 0.5],
+   ["F5", "F5", 1], ["F6", "F6", 1], ["F7", "F7", 1], ["F8", "F8", 1], [null, "", 0.5],
+   ["F9", "F9", 1], ["F10", "F10", 1], ["F11", "F11", 1], ["F12", "F12", 1]],
   [["Backquote", "`", 1], ["Digit1", "1", 1], ["Digit2", "2", 1], ["Digit3", "3", 1], ["Digit4", "4", 1], ["Digit5", "5", 1],
    ["Digit6", "6", 1], ["Digit7", "7", 1], ["Digit8", "8", 1], ["Digit9", "9", 1], ["Digit0", "0", 1], ["Minus", "-", 1],
-   ["Equal", "=", 1], ["Backspace", "delete", 2]],
+   ["Equal", "=", 1], ["Backspace", "backspace", 2]],
   [["Tab", "tab", 1.5], ["KeyQ", "Q", 1], ["KeyW", "W", 1], ["KeyE", "E", 1], ["KeyR", "R", 1], ["KeyT", "T", 1], ["KeyY", "Y", 1],
    ["KeyU", "U", 1], ["KeyI", "I", 1], ["KeyO", "O", 1], ["KeyP", "P", 1], ["BracketLeft", "[", 1], ["BracketRight", "]", 1],
    ["Backslash", "\\", 1.5]],
   [["CapsLock", "caps", 1.75], ["KeyA", "A", 1], ["KeyS", "S", 1], ["KeyD", "D", 1], ["KeyF", "F", 1], ["KeyG", "G", 1],
    ["KeyH", "H", 1], ["KeyJ", "J", 1], ["KeyK", "K", 1], ["KeyL", "L", 1], ["Semicolon", ";", 1], ["Quote", "'", 1],
-   ["Enter", "return", 2.25]],
+   ["Enter", "enter", 2.25]],
   [["ShiftLeft", "shift", 2.25], ["KeyZ", "Z", 1], ["KeyX", "X", 1], ["KeyC", "C", 1], ["KeyV", "V", 1], ["KeyB", "B", 1],
    ["KeyN", "N", 1], ["KeyM", "M", 1], ["Comma", ",", 1], ["Period", ".", 1], ["Slash", "/", 1], ["ShiftRight", "shift", 2.75]],
-  [["ControlLeft", "ctrl", 1.25], ["Fn", "fn", 1.25], ["AltLeft", "opt", 1.25], ["MetaLeft", "cmd", 1.25], ["Space", "", 6.25],
-   ["MetaRight", "cmd", 1.25], ["AltRight", "opt", 1.25], ["ControlRight", "ctrl", 1.25]]
+  [["ControlLeft", "ctrl", 1.25], ["MetaLeft", "meta", 1.25], ["AltLeft", "alt", 1.25], ["Space", "", 6.25],
+   ["AltRight", "alt", 1.25], ["MetaRight", "meta", 1.25], ["ContextMenu", "menu", 1.25], ["ControlRight", "ctrl", 1.25]]
 ];
-/* navigation column and number pad: [code, legend, x, row, w, h] in units */
+/* navigation cluster and number pad: [code, legend, x, row, w, h] in units */
 const SIDE = [
-  ["PrintScreen", "prt", 15.5, 0], ["ScrollLock", "scr", 16.5, 0], ["Pause", "pse", 17.5, 0],
-  ["Insert", "ins", 15.5, 1], ["Home", "home", 16.5, 1], ["PageUp", "pg up", 17.5, 1],
-  ["Delete", "del", 15.5, 2], ["End", "end", 16.5, 2], ["PageDown", "pg dn", 17.5, 2],
-  ["ArrowUp", "▲", 16.5, 4], ["ArrowLeft", "◀", 15.5, 5], ["ArrowDown", "▼", 16.5, 5], ["ArrowRight", "▶", 17.5, 5],
-  ["Calc", "calc", 19, 0], ["Lock", "lock", 20, 0], ["Shot", "shot", 21, 0], ["Mute", "mute", 22, 0],
-  ["NumLock", "clear", 19, 1], ["NumpadDivide", "/", 20, 1], ["NumpadMultiply", "*", 21, 1], ["NumpadSubtract", "-", 22, 1],
-  ["Numpad7", "7", 19, 2], ["Numpad8", "8", 20, 2], ["Numpad9", "9", 21, 2], ["NumpadAdd", "+", 22, 2, 1, 2],
-  ["Numpad4", "4", 19, 3], ["Numpad5", "5", 20, 3], ["Numpad6", "6", 21, 3],
-  ["Numpad1", "1", 19, 4], ["Numpad2", "2", 20, 4], ["Numpad3", "3", 21, 4], ["NumpadEnter", "enter", 22, 4, 1, 2],
-  ["Numpad0", "0", 19, 5, 2, 1], ["NumpadDecimal", ".", 21, 5]
+  ["PrintScreen", "prt sc", 15.25, 0], ["ScrollLock", "scr lk", 16.25, 0], ["Pause", "pause", 17.25, 0],
+  ["Insert", "ins", 15.25, 1], ["Home", "home", 16.25, 1], ["PageUp", "pg up", 17.25, 1],
+  ["Delete", "del", 15.25, 2], ["End", "end", 16.25, 2], ["PageDown", "pg dn", 17.25, 2],
+  ["ArrowUp", "▲", 16.25, 4], ["ArrowLeft", "◀", 15.25, 5], ["ArrowDown", "▼", 16.25, 5], ["ArrowRight", "▶", 17.25, 5],
+  ["LaunchApp1", "calc", 18.5, 0], ["Lock", "lock", 19.5, 0],
+  ["NumLock", "num", 18.5, 1], ["NumpadDivide", "/", 19.5, 1], ["NumpadMultiply", "*", 20.5, 1], ["NumpadSubtract", "-", 21.5, 1],
+  ["Numpad7", "7", 18.5, 2], ["Numpad8", "8", 19.5, 2], ["Numpad9", "9", 20.5, 2], ["NumpadAdd", "+", 21.5, 2, 1, 2],
+  ["Numpad4", "4", 18.5, 3], ["Numpad5", "5", 19.5, 3], ["Numpad6", "6", 20.5, 3],
+  ["Numpad1", "1", 18.5, 4], ["Numpad2", "2", 19.5, 4], ["Numpad3", "3", 20.5, 4], ["NumpadEnter", "enter", 21.5, 4, 1, 2],
+  ["Numpad0", "0", 18.5, 5, 2, 1], ["NumpadDecimal", ".", 20.5, 5]
 ];
-const BOARD_U = 23;  // total width in units
+const BOARD_U = 22.5;
+/* the volume roller, top right, where a media key cluster would be */
+const ROLLER = { code: "VolumeRoller", x: 21.5, row: 0 };
 
+function rowZ(row) { return (row + (row >= 0.5 ? ROW_GAP_FN : 0) - 2.9) * U; }
 function layout() {
   const keys = [];
   MAIN.forEach((row, r) => {
     let x = 0;
-    row.forEach(([code, legend, w]) => { keys.push({ code, legend, x: x + w / 2, row: r, w, h: 1 }); x += w; });
+    row.forEach(([code, legend, w]) => { if (code) keys.push({ code, legend, x: x + w / 2, row: r, w, h: 1 }); x += w; });
   });
   SIDE.forEach(([code, legend, x, r, w = 1, h = 1]) => keys.push({ code, legend, x: x + w / 2, row: r + (h - 1) / 2, w, h }));
-  for (const k of keys) {
-    k.px = (k.x - BOARD_U / 2) * U;
-    const rowY = k.row + (k.row >= 0.5 ? ROW_GAP_FN : 0);
-    k.pz = (rowY - 2.9) * U;
-  }
+  for (const k of keys) { k.px = (k.x - BOARD_U / 2) * U; k.pz = rowZ(k.row); }
   return keys;
 }
 
 /* ---------- canvas helpers ---------- */
 function canvas(w, h) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 const FONT = '"Inter", "Helvetica Neue", Arial, system-ui, sans-serif';
-
-function drawCap(ctx, x, y, w, h, opts) {
-  // cap face, legend top-left (letters) or centred (words)
-  ctx.fillStyle = opts.face;
-  ctx.fillRect(x, y, w, h);
-  const g = ctx.createRadialGradient(x + w * 0.5, y + h * 0.42, 0, x + w * 0.5, y + h * 0.5, Math.max(w, h) * 0.7);
-  g.addColorStop(0, "rgba(255,255,255,0.05)"); g.addColorStop(1, "rgba(0,0,0,0.10)");
+function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+}
+/* a key's face: black, a hint of the dish, and a faint green edge */
+function drawFace(ctx, x, y, w, h, edge) {
+  ctx.fillStyle = "#060707"; ctx.fillRect(x, y, w, h);
+  const g = ctx.createRadialGradient(x + w / 2, y + h * 0.45, 0, x + w / 2, y + h / 2, Math.max(w, h) * 0.75);
+  g.addColorStop(0, "rgba(255,255,255,0.035)"); g.addColorStop(1, "rgba(0,0,0,0.25)");
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
-  if (!opts.legend) return;
-  ctx.fillStyle = opts.ink;
-  const single = opts.legend.length <= 2;
-  const size = single ? h * 0.34 : h * 0.19;
-  ctx.font = (single ? "500 " : "500 ") + Math.round(size) + "px " + FONT;
-  ctx.textBaseline = "top";
-  ctx.textAlign = "left";
-  ctx.fillText(opts.legend, x + h * 0.16, y + h * 0.14);
+  const lw = Math.max(1.5, h * 0.018);
+  ctx.strokeStyle = "rgba(121,179,151," + edge + ")"; ctx.lineWidth = lw;
+  roundRect(ctx, x + lw, y + lw, w - lw * 2, h - lw * 2, h * 0.1); ctx.stroke();
 }
 
 /* ---------- the module ---------- */
 export async function mount(opts) {
-  const { canvas: el, keys: special = [], base = "", onHover = () => {}, onPick = () => {} } = opts;
+  const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {} } = opts;
   const renderer = new WebGLRenderer({ canvas: el, antialias: true, alpha: false, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.75));
   renderer.outputColorSpace = SRGBColorSpace;
-  renderer.toneMapping = ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = NeutralToneMapping;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
+  function onContextLost(e) { e.preventDefault(); disposed = true; onLost(); }
+  el.addEventListener("webglcontextlost", onContextLost);
 
   const scene = new Scene();
-  scene.background = new Color(0x050605);
-  scene.fog = new Fog(0x050605, 1.4, 3.2);
+  scene.background = new Color(0x000000);
+  scene.fog = new Fog(0x000000, 1.15, 2.1);
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.32;
+  scene.environmentIntensity = 0.14;
 
-  const camera = new PerspectiveCamera(32, 1, 0.01, 10);
+  const camera = new PerspectiveCamera(32, 1, 0.01, 12);
 
-  /* lights: a warm desk lamp, the cool glow of the screen, a soft sky */
-  scene.add(new HemisphereLight(0xbfd8cc, 0x0b0c0a, 0.35));
-  const lamp = new SpotLight(0xfff1e2, 13, 3, 0.62, 0.6, 1.6);
-  lamp.position.set(-0.55, 0.9, 0.15); lamp.target.position.set(0.02, 0, -0.02);
-  lamp.castShadow = true; lamp.shadow.mapSize.set(2048, 2048); lamp.shadow.bias = -0.0002; lamp.shadow.radius = 4;
-  lamp.shadow.camera.near = 0.2; lamp.shadow.camera.far = 2.2;
-  scene.add(lamp, lamp.target);
-  const fill = new DirectionalLight(0xcfe6dc, 0.55); fill.position.set(0.6, 0.7, 0.9); scene.add(fill);
-  const screenGlow = new PointLight(0x9fd8bf, 0.5, 0.9, 1.8); screenGlow.position.set(0, 0.2, -0.2); scene.add(screenGlow);
+  /* lights: a soft key light from the front left, a green rim from behind,
+     and the monitor's own glow */
+  scene.add(new HemisphereLight(0xd8e6df, 0x000000, 0.12));
+  const key = new DirectionalLight(0xfff4ea, 1.5);
+  key.position.set(-0.28, 0.9, 0.42); key.target.position.set(0, 0, 0);
+  key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.00025; key.shadow.normalBias = 0.0015; key.shadow.radius = 5;
+  Object.assign(key.shadow.camera, { left: -0.32, right: 0.32, top: 0.24, bottom: -0.24, near: 0.3, far: 1.6 });
+  scene.add(key, key.target);
+  const rim = new DirectionalLight(GREEN, 0.6); rim.position.set(0.2, 0.35, -0.9); scene.add(rim);
+  const screenGlow = new PointLight(0xbfe3d2, 0.6, 0.9, 1.6); screenGlow.position.set(0, 0.3, -0.25); scene.add(screenGlow);
 
-  /* desk: dark oak with a felt desk mat */
-  const desk = new Mesh(new PlaneGeometry(3, 2), new MeshStandardMaterial({ map: woodTexture(), roughness: 0.62, metalness: 0 }));
+  /* desk: near-black, so the green underglow is the only colour on it */
+  const desk = new Mesh(new PlaneGeometry(14, 10), new MeshStandardMaterial({ color: 0x020202, roughness: 0.9, metalness: 0 }));
   desk.rotation.x = -Math.PI / 2; desk.receiveShadow = true; scene.add(desk);
-  const mat = new Mesh(new RoundedBoxGeometry(0.84, 0.003, 0.36, 2, 0.012), new MeshStandardMaterial({ color: 0x1b1d1c, roughness: 0.95, map: feltTexture() }));
-  mat.position.set(0.08, 0.0015, 0.02); mat.receiveShadow = true; scene.add(mat);
+  const mat = new Mesh(new RoundedBoxGeometry(0.9, 0.003, 0.34, 2, 0.012), new MeshStandardMaterial({ color: 0x020202, roughness: 0.97, map: feltTexture() }));
+  mat.position.set(0.04, 0.0015, 0.045); mat.receiveShadow = true; scene.add(mat);
 
   /* ---------- keyboard ---------- */
   const board = new Group(); scene.add(board);
-  const deckW = BOARD_U * U + 0.018, deckD = (6 + ROW_GAP_FN) * U + 0.02;
+  const deckW = BOARD_U * U + 0.02, deckD = (6 + ROW_GAP_FN) * U + 0.022;
+  const deckZ = (rowZ(0) + rowZ(5)) / 2;
   const deck = new Mesh(new RoundedBoxGeometry(deckW, BODY_Y, deckD, 4, 0.006),
-    new MeshPhysicalMaterial({ color: 0x2a2c2f, metalness: 0.55, roughness: 0.38, clearcoat: 0.2 }));
-  deck.position.set(0, BODY_Y / 2, 0); deck.castShadow = true; deck.receiveShadow = true; board.add(deck);
-  // the recess the keys sit in
-  const well = new Mesh(new PlaneGeometry(deckW - 0.008, deckD - 0.008), new MeshStandardMaterial({ color: 0x121314, roughness: 0.9 }));
-  well.rotation.x = -Math.PI / 2; well.position.y = BODY_Y + 0.0002; board.add(well);
+    new MeshPhysicalMaterial({ color: 0x0a0b0b, metalness: 0.6, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
+  deck.position.set(0, BODY_Y / 2, deckZ); deck.castShadow = true; deck.receiveShadow = true; board.add(deck);
 
   const keys = layout();
-  const byCode = {};
-  keys.forEach((k) => { byCode[k.code] = k; });
   const specialByCode = {};
   special.forEach((s) => { specialByCode[s.code] = s; });
 
-  // plain caps: one merged mesh, legends from a shared atlas
-  const atlas = canvas(2048, 1024); const actx = atlas.getContext("2d");
-  actx.fillStyle = "#2b2d30"; actx.fillRect(0, 0, 2048, 1024);
-  let ax = 0, ay = 0; const CELL = 112;
+  // the recess the keys sit in, with each key's contact shadow baked in
+  const WELL_PX = 2600;
+  const wellW = deckW - 0.008, wellD = deckD - 0.008;
+  const wc = canvas(WELL_PX, Math.round(WELL_PX * wellD / wellW)); const wctx = wc.getContext("2d");
+  wctx.fillStyle = "#050606"; wctx.fillRect(0, 0, wc.width, wc.height);
+  const toWell = (x, z) => [(x + wellW / 2) / wellW * wc.width, (z - deckZ + wellD / 2) / wellD * wc.height];
+  wctx.filter = "blur(" + Math.round(wc.width / 420) + "px)";
+  wctx.fillStyle = "rgba(0,0,0,0.85)";
+  const pxU = wc.width / wellW * U;
+  for (const k of keys) {
+    const [cx, cz] = toWell(k.px, k.pz);
+    const w = (k.w - 0.04) * pxU, d = (k.h - 0.04) * pxU;
+    wctx.fillRect(cx - w / 2, cz - d / 2 + pxU * 0.03, w, d);
+  }
+  wctx.filter = "none";
+  const wellTex = new CanvasTexture(wc); wellTex.colorSpace = SRGBColorSpace; wellTex.anisotropy = maxAniso;
+  const well = new Mesh(new PlaneGeometry(wellW, wellD), new MeshStandardMaterial({ map: wellTex, roughness: 0.9 }));
+  well.rotation.x = -Math.PI / 2; well.position.set(0, BODY_Y + 0.0002, deckZ); well.receiveShadow = true; board.add(well);
+
+  // the RGB: a soft green spill around every key, and the underglow on the desk
+  const glowTex = glowTexture();
+  const plainGlows = [];
+  const capMat = new MeshPhysicalMaterial({ color: 0x050606, roughness: 0.58, metalness: 0, clearcoat: 0.12, clearcoatRoughness: 0.55 });
+  const ATLAS = 4096, CELL = 168;
+  const atlas = canvas(ATLAS, ATLAS / 2); const actx = atlas.getContext("2d");
+  actx.fillStyle = "#060707"; actx.fillRect(0, 0, ATLAS, ATLAS / 2);
+  let ax = 0, ay = 0;
   const capGeoms = [], topGeoms = [];
-  const capMat = new MeshPhysicalMaterial({ color: 0x2b2d30, roughness: 0.55, metalness: 0.0, clearcoat: 0.08, clearcoatRoughness: 0.6 });
   const pickables = [];
   const specialMeshes = {};
   const loads = [];
@@ -164,134 +190,158 @@ export async function mount(opts) {
   for (const k of keys) {
     const w = CAP + (k.w - 1) * U, d = CAP + (k.h - 1) * U;
     const spec = specialByCode[k.code];
-    const capGeo = new RoundedBoxGeometry(w, CAP_H, d, 3, 0.0024);
+    const capGeo = new RoundedBoxGeometry(w, CAP_H, d, 3, 0.0026);
+    const glow = new PlaneGeometry(w + 0.006, d + 0.006); glow.rotateX(-Math.PI / 2);
     if (!spec) {
       capGeo.translate(k.px, BODY_Y + CAP_H / 2, k.pz);
       capGeoms.push(capGeo);
-      // legend cell in the atlas
-      const cw = Math.round(CELL * k.w * 0.92), ch = Math.round(CELL * k.h * 0.92);
-      if (ax + cw > 2048) { ax = 0; ay += CELL * 2; }
-      drawCap(actx, ax, ay, cw, ch, { face: "#2b2d30", ink: "rgba(232,236,233,0.86)", legend: k.legend });
-      const top = new PlaneGeometry(w - 0.0036, d - 0.0036);
+      glow.translate(k.px, BODY_Y + 0.0004, k.pz); plainGlows.push(glow);
+      // legend cell in the shared atlas
+      const cw = Math.round(CELL * (w - 0.004) / (CAP - 0.004)), ch = Math.round(CELL * (d - 0.004) / (CAP - 0.004));
+      if (ax + cw > ATLAS) { ax = 0; ay += CELL * 2 + 8; }
+      drawFace(actx, ax, ay, cw, ch, 0.16);
+      if (k.legend) {
+        actx.fillStyle = "rgba(196,214,205,0.62)";
+        const single = k.legend.length <= 2;
+        actx.font = "500 " + Math.round(single ? CELL * 0.3 : CELL * 0.17) + "px " + FONT;
+        actx.textBaseline = "top"; actx.textAlign = "left";
+        actx.fillText(k.legend, ax + CELL * 0.17, ay + CELL * 0.15);
+      }
+      const top = new PlaneGeometry(w - 0.004, d - 0.004);
       top.rotateX(-Math.PI / 2);
       top.translate(k.px, BODY_Y + CAP_H + 0.00006, k.pz);
       const uv = top.attributes.uv;
-      for (let i = 0; i < uv.count; i++) {
-        uv.setXY(i, (ax + uv.getX(i) * cw) / 2048, 1 - (ay + (1 - uv.getY(i)) * ch) / 1024);
-      }
+      for (let i = 0; i < uv.count; i++) uv.setXY(i, (ax + uv.getX(i) * cw) / ATLAS, 1 - (ay + (1 - uv.getY(i)) * ch) / (ATLAS / 2));
       topGeoms.push(top);
-      ax += cw + 6;
+      ax += cw + 8;
     } else {
-      // a key that means something gets its own mesh, its own face and can move
+      // a key that holds part of the site gets its own mesh and face, and moves
       const g = new Group(); g.position.set(k.px, BODY_Y, k.pz);
-      const faceCol = spec.dark ? 0x0c0c0c : (spec.kind === "role" ? 0xe9ebe8 : 0x2b2d30);
-      const cm = new MeshPhysicalMaterial({ color: faceCol, roughness: 0.5, clearcoat: 0.15, clearcoatRoughness: 0.5,
-        emissive: new Color(0x79b397), emissiveIntensity: 0 });
+      const cm = new MeshPhysicalMaterial({ color: 0x050606, roughness: 0.55, clearcoat: 0.15, clearcoatRoughness: 0.5,
+        emissive: new Color(GREEN), emissiveIntensity: 0 });
       const cap = new Mesh(capGeo, cm); cap.position.y = CAP_H / 2; cap.castShadow = true; cap.receiveShadow = true;
       g.add(cap);
-      const tc = canvas(Math.round(256 * k.w), Math.round(256 * k.h));
-      const tex = new CanvasTexture(tc); tex.colorSpace = SRGBColorSpace; tex.anisotropy = 8;
-      const top = new Mesh(new PlaneGeometry(w - 0.0036, d - 0.0036), new MeshStandardMaterial({ map: tex, roughness: 0.5, emissiveMap: tex, emissive: new Color(0xffffff), emissiveIntensity: 0 }));
-      top.rotation.x = -Math.PI / 2; top.position.y = CAP_H + 0.00006; g.add(top);
-      // backlight ring under the cap: off, soft, or lit
-      const ring = new Mesh(new PlaneGeometry(w + 0.0028, d + 0.0028), new MeshStandardMaterial({ color: 0x000000, emissive: new Color(0x79b397), emissiveIntensity: 0.0, transparent: true, opacity: 0.0 }));
-      ring.rotation.x = -Math.PI / 2; ring.position.y = 0.0004; g.add(ring);
+      const tc = canvas(Math.round(PX_PER_U * (w - 0.004) / (CAP - 0.004)), Math.round(PX_PER_U * (d - 0.004) / (CAP - 0.004)));
+      const tex = new CanvasTexture(tc); tex.colorSpace = SRGBColorSpace; tex.anisotropy = maxAniso; tex.minFilter = LinearMipmapLinearFilter;
+      const top = new Mesh(new PlaneGeometry(w - 0.004, d - 0.004), new MeshStandardMaterial({ map: tex, roughness: 0.5, emissiveMap: tex, emissive: new Color(0xffffff), emissiveIntensity: 0.3 }));
+      top.rotation.x = -Math.PI / 2; top.position.y = CAP_H + 0.00006; top.receiveShadow = true; g.add(top);
+      const ring = new Mesh(glow, new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
+      ring.position.y = 0.0004; g.add(ring);
       board.add(g);
-      const entry = { key: k, spec, group: g, cap, top, ring, tc, tex, press: 0, lit: 0, hover: 0, litTarget: 0 };
+      const entry = { key: k, spec, group: g, cap, top, ring, tc, tex, press: 0, lit: 0 };
       specialMeshes[spec.id] = entry;
       cap.userData.id = spec.id; top.userData.id = spec.id;
       pickables.push(cap, top);
       loads.push(paintSpecial(entry, base));
     }
   }
-  const atlasTex = new CanvasTexture(atlas); atlasTex.colorSpace = SRGBColorSpace; atlasTex.anisotropy = 8;
+  const atlasTex = new CanvasTexture(atlas); atlasTex.colorSpace = SRGBColorSpace; atlasTex.anisotropy = maxAniso;
   atlasTex.minFilter = LinearMipmapLinearFilter;
   const caps = new Mesh(mergeGeometries(capGeoms), capMat); caps.castShadow = true; caps.receiveShadow = true; board.add(caps);
-  const tops = new Mesh(mergeGeometries(topGeoms), new MeshStandardMaterial({ map: atlasTex, roughness: 0.55 })); board.add(tops);
+  const tops = new Mesh(mergeGeometries(topGeoms), new MeshStandardMaterial({ map: atlasTex, roughness: 0.55, emissiveMap: atlasTex, emissive: new Color(0xffffff), emissiveIntensity: 0.3 }));
+  tops.receiveShadow = true; board.add(tops);
+  const plainGlow = new Mesh(mergeGeometries(plainGlows), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.22, blending: AdditiveBlending, depthWrite: false }));
+  board.add(plainGlow);
 
-  /* ---------- laptop, on a stand behind the keyboard ---------- */
-  const alu = new MeshPhysicalMaterial({ color: 0x9a9ea3, metalness: 0.9, roughness: 0.32, clearcoat: 0.3 });
-  const darkAlu = new MeshPhysicalMaterial({ color: 0x3a3d41, metalness: 0.85, roughness: 0.4 });
-  const laptop = new Group(); laptop.position.set(0.02, 0, -0.3); scene.add(laptop);
-  const lapBase = new Group(); lapBase.position.set(0, 0.0065, 0); laptop.add(lapBase);
-  const feet = new Mesh(new RoundedBoxGeometry(0.29, 0.002, 0.2, 2, 0.001), new MeshStandardMaterial({ color: 0x111111, roughness: 0.9 }));
-  feet.position.y = -0.0058; lapBase.add(feet);
-  const baseBody = new Mesh(new RoundedBoxGeometry(0.312, 0.012, 0.218, 4, 0.006), alu); baseBody.castShadow = true; baseBody.receiveShadow = true; lapBase.add(baseBody);
-  const lapKeys = new Mesh(new PlaneGeometry(0.27, 0.1), new MeshStandardMaterial({ color: 0x111214, roughness: 0.85 }));
-  lapKeys.rotation.x = -Math.PI / 2; lapKeys.position.set(0, 0.0062, -0.03); lapBase.add(lapKeys);
-  const pad = new Mesh(new PlaneGeometry(0.12, 0.072), new MeshPhysicalMaterial({ color: 0x8d9196, metalness: 0.7, roughness: 0.25 }));
-  pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.0062, 0.06); lapBase.add(pad);
-  const lid = new Group(); lid.position.set(0, 0.006, -0.108); lid.rotation.x = -0.3; lapBase.add(lid);
-  const lidBody = new Mesh(new RoundedBoxGeometry(0.312, 0.21, 0.007, 4, 0.0035), alu); lidBody.position.set(0, 0.105, -0.0035); lidBody.castShadow = true; lid.add(lidBody);
-  const bezel = new Mesh(new PlaneGeometry(0.304, 0.202), new MeshStandardMaterial({ color: 0x050505, roughness: 0.2, metalness: 0.2 }));
-  bezel.position.set(0, 0.105, 0.0002); lid.add(bezel);
-  const sc = canvas(1280, 820); const scx = sc.getContext("2d");
-  const screenTex = new CanvasTexture(sc); screenTex.colorSpace = SRGBColorSpace; screenTex.anisotropy = 8;
-  const screen = new Mesh(new PlaneGeometry(0.292, 0.187), new MeshBasicMaterial({ map: screenTex }));
-  screen.position.set(0, 0.106, 0.0004); lid.add(screen);
-  screenGlow.position.set(0.02, 0.2, -0.22);
+  // underglow: a green pool on the desk, and a lit strip along the front edge
+  const pool = new Mesh(new PlaneGeometry(deckW + 0.12, deckD + 0.1), new MeshBasicMaterial({ map: poolTexture(), color: GREEN, transparent: true, opacity: 0.34, blending: AdditiveBlending, depthWrite: false }));
+  pool.rotation.x = -Math.PI / 2; pool.position.set(0, 0.0032, deckZ); board.add(pool);
+  const strip = new Mesh(new BoxGeometry(deckW - 0.02, 0.0012, 0.0012), new MeshBasicMaterial({ color: 0xa9dcc3 }));
+  strip.position.set(0, 0.0011, deckZ + deckD / 2 + 0.0002); board.add(strip);
 
-  /* mouse and a mug, so the desk reads as somebody's */
-  const mouse = new Mesh(new RoundedBoxGeometry(0.064, 0.028, 0.115, 6, 0.014), new MeshPhysicalMaterial({ color: 0x2b2d30, roughness: 0.45, clearcoat: 0.25 }));
-  mouse.scale.set(1, 1, 1); mouse.position.set(0.33, 0.014, 0.06); mouse.castShadow = true; scene.add(mouse);
-  const mug = new Group(); mug.position.set(-0.36, 0, -0.16); scene.add(mug);
-  const mugBody = new Mesh(new CylinderGeometry(0.04, 0.037, 0.095, 40, 1, true), new MeshPhysicalMaterial({ color: 0xe8e4dc, roughness: 0.3, clearcoat: 0.6, side: 2 }));
-  mugBody.position.y = 0.0475; mugBody.castShadow = true; mug.add(mugBody);
-  const coffee = new Mesh(new CircleGeometry(0.037, 40), new MeshStandardMaterial({ color: 0x2a160b, roughness: 0.15 }));
-  coffee.rotation.x = -Math.PI / 2; coffee.position.y = 0.082; mug.add(coffee);
-  const mugBottom = new Mesh(new CircleGeometry(0.037, 40), mugBody.material); mugBottom.rotation.x = -Math.PI / 2; mugBottom.position.y = 0.001; mug.add(mugBottom);
+  /* the volume roller: Hear my story */
+  const storySpec = specialByCode[ROLLER.code];
+  let roller = null;
+  if (storySpec) {
+    const rx = (ROLLER.x - BOARD_U / 2) * U, rz = rowZ(ROLLER.row);
+    const g = new Group(); g.position.set(rx, BODY_Y, rz); board.add(g);
+    const housing = new Mesh(new RoundedBoxGeometry(0.036, 0.004, 0.016, 2, 0.0018), new MeshStandardMaterial({ color: 0x050606, roughness: 0.8 }));
+    housing.position.y = 0.002; g.add(housing);
+    const wheel = new Mesh(new CylinderGeometry(0.0072, 0.0072, 0.03, 48, 1), new MeshPhysicalMaterial({ map: knurlTexture(maxAniso), metalness: 0.85, roughness: 0.32, color: 0x8a918d }));
+    wheel.rotation.z = Math.PI / 2; wheel.position.y = 0.0062; wheel.castShadow = true; g.add(wheel);
+    const ring = new Mesh(new PlaneGeometry(0.046, 0.026).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.4, blending: AdditiveBlending, depthWrite: false }));
+    ring.position.y = 0.0005; g.add(ring);
+    // a voice meter beside it, that moves while the roller is hovered or reached
+    const bars = [];
+    const barMat = new MeshBasicMaterial({ color: GREEN });
+    for (let i = 0; i < 5; i++) {
+      const b = new Mesh(new BoxGeometry(0.0018, 0.001, 0.0012), barMat);
+      b.position.set(-0.012 + i * 0.006, 0.0042, 0.0098); g.add(b); bars.push(b);
+    }
+    wheel.userData.id = storySpec.id; housing.userData.id = storySpec.id;
+    pickables.push(wheel, housing);
+    roller = { group: g, wheel, ring, bars, spin: 0 };
+    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: wheel, top: null, ring, press: 0, lit: 0, roller: true };
+  }
 
-  /* ---------- hands ---------- */
-  const skin = new MeshPhysicalMaterial({ color: 0x5c3a29, roughness: 0.6, metalness: 0, sheen: 0.35, sheenRoughness: 0.55, sheenColor: new Color(0xc07a5c), clearcoat: 0.05, clearcoatRoughness: 0.6 });
-  const sleeveMat = new MeshStandardMaterial({ color: 0x1d2122, roughness: 0.92, map: knitTexture() });
-  const [rightG, leftG] = await loadHands(base);
-  const right = rig(rightG.scene, skin, sleeveMat, 1);
-  const left = rig(leftG.scene, skin, sleeveMat, -1);
-  scene.add(right.root, left.root);
-  // where each hand's palm sits, measured from the posed skeleton
-  // the left hand lies on the desk, left of the board; the right rests on the
-  // mouse until there is a key to press
-  pose(left, RELAXED);
-  const restLeft = new Vector3(-0.315, 0.017, 0.075).sub(palmOffset(left));
-  left.root.position.copy(restLeft);
-  pose(right, ON_MOUSE);
-  const restRight = new Vector3(mouse.position.x, 0.04, mouse.position.z + 0.012).sub(palmOffset(right));
-  right.root.position.copy(restRight);
-  pose(right, pointing(0));
-  const pressOff = tipOffset(right, new Vector3());
-  pose(right, ON_MOUSE);
-  const handTarget = restRight.clone();
-  const handPos = restRight.clone();
-  let point = 0;            // 0: hand on the mouse, 1: index finger out
+  /* ---------- monitor, mouse ---------- */
+  const monitor = new Group(); monitor.position.set(0, 0, -0.33); scene.add(monitor);
+  const darkMetal = new MeshPhysicalMaterial({ color: 0x0c0d0d, metalness: 0.7, roughness: 0.38, clearcoat: 0.3 });
+  const foot = new Mesh(new RoundedBoxGeometry(0.24, 0.01, 0.17, 3, 0.005), darkMetal); foot.position.set(0, 0.005, 0.02); foot.castShadow = true; foot.receiveShadow = true; monitor.add(foot);
+  const neck = new Mesh(new RoundedBoxGeometry(0.05, 0.26, 0.018, 3, 0.006), darkMetal); neck.position.set(0, 0.14, -0.03); neck.castShadow = true; monitor.add(neck);
+  const panel = new Mesh(new RoundedBoxGeometry(0.64, 0.375, 0.022, 4, 0.006), darkMetal); panel.position.set(0, 0.33, -0.012); panel.castShadow = true; monitor.add(panel);
+  const sc = canvas(1600, 900); const scx = sc.getContext("2d");
+  const screenTex = new CanvasTexture(sc); screenTex.colorSpace = SRGBColorSpace; screenTex.anisotropy = maxAniso;
+  const screen = new Mesh(new PlaneGeometry(0.624, 0.351), new MeshBasicMaterial({ map: screenTex, toneMapped: false }));
+  screen.position.set(0, 0.334, 0.0004); monitor.add(screen);
+  const halo = new Mesh(new PlaneGeometry(0.9, 0.6), new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.18, blending: AdditiveBlending, depthWrite: false }));
+  halo.position.set(0, 0.33, -0.03); monitor.add(halo);
+
+  const mouse = new Group(); mouse.position.set(0.31, 0, 0.07); scene.add(mouse);
+  const mouseBody = new Mesh(new SphereGeometry(1, 48, 32, 0, Math.PI * 2, 0, Math.PI / 2), new MeshPhysicalMaterial({ color: 0x080909, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.3 }));
+  mouseBody.scale.set(0.031, 0.036, 0.06); mouseBody.castShadow = true; mouse.add(mouseBody);
+  const mouseGlow = new Mesh(new PlaneGeometry(0.11, 0.17).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: poolTexture(), color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
+  mouseGlow.position.y = 0.0032; mouse.add(mouseGlow);
+  const wheelM = new Mesh(new CylinderGeometry(0.0045, 0.0045, 0.006, 24), new MeshBasicMaterial({ color: GREEN }));
+  wheelM.rotation.z = Math.PI / 2; wheelM.position.set(0, 0.0335, -0.026); mouse.add(wheelM);
+
+  /* ---------- the hand: only there to press ---------- */
+  const skin = new MeshPhysicalMaterial({ color: 0x93644e, roughness: 0.58, metalness: 0, sheen: 0.5, sheenRoughness: 0.5, sheenColor: new Color(0xd8a68c), clearcoat: 0.06, clearcoatRoughness: 0.55 });
+  const sleeveMat = new MeshStandardMaterial({ color: 0x141616, roughness: 0.95, map: knitTexture() });
+  const handG = await loadHand(base, "right");
+  handG.scene.traverse((o) => {
+    // the model's normals are faceted at its seams: weld and smooth them
+    if (o.isSkinnedMesh && o.geometry && o.geometry.attributes.position) {
+      const gm = o.geometry.clone(); gm.deleteAttribute("normal");
+      const welded = mergeVertices(gm, 1e-5); welded.computeVertexNormals();
+      o.geometry = welded;
+    }
+  });
+  const hand = rig(handG.scene, skin, sleeveMat, 1);
+  hand.root.traverse((o) => { if (o.isMesh) o.castShadow = true; });
+  scene.add(hand.root);
+  pose(hand, pointing(0));
+  const tipOff = tipOffset(hand, new Vector3());
+  hand.root.visible = false;
   await Promise.all(loads);
 
   /* ---------- state ---------- */
-  let view = 0;                 // 0: the desk, 1: the keyboard
-  let focusX = 0;               // where the camera centres along the board (phones)
-  let followKey = null;
+  let pathS = 0;                // 0 desk, 1 top view, 2.. the checkpoints
+  let focusId = null;           // a key the camera is held on, off the path
   let hovered = null;
   let active = null;            // the checkpoint key
-  let pressQueue = null;        // a key the hand should press when it arrives
-  let pressT = -1;
+  let frozen = false;
+  let press = null;             // { id, t, onDip, dipped }
   let width = 1, height = 1;
   let needsFrame = true, running = false, visible = true, disposed = false;
-  // after anything moves, the left hand breathes for a few seconds, then the
-  // scene stops drawing until the next scroll, hover or press
-  const IDLE_MS = 4000;
+  let frames = 0;
+  // after anything moves the scene draws for a little longer, then stops
+  // until the next scroll, hover or press
+  const IDLE_MS = 2500;
   let lastMove = 0;
   const raycaster = new Raycaster(); const pointer = new Vector2();
 
-  function setScreen(s) {
-    drawScreen(scx, sc, s || {});
-    screenTex.needsUpdate = true; needsFrame = true;
-  }
-  setScreen(opts.screen);
+  function setScreen(s) { drawScreen(scx, sc, s || {}); screenTex.needsUpdate = true; wake(); }
+  drawScreen(scx, sc, opts.screen || {}); screenTex.needsUpdate = true;
 
   function resize() {
     const r = el.getBoundingClientRect();
     width = Math.max(1, Math.round(r.width)); height = Math.max(1, Math.round(r.height));
     renderer.setSize(width, height, false);
-    camera.aspect = width / height; camera.updateProjectionMatrix();
+    camera.aspect = width / height;
+    // a phone is narrow: a wider lens keeps the whole desk in the first shot
+    camera.fov = narrow() ? 46 : 32;
+    camera.updateProjectionMatrix();
     needsFrame = true;
   }
   resize();
@@ -301,91 +351,137 @@ export async function mount(opts) {
     return new Vector3(e.key.px, BODY_Y + CAP_H, e.key.pz);
   }
 
-  /* camera: from behind the chair, over the desk, down onto the board */
-  const camA = new Vector3(), camB = new Vector3(), lookA = new Vector3(), lookB = new Vector3();
-  const camPos = new Vector3(), camLook = new Vector3();
+  /* ---------- camera ---------- */
+  // a pose is where the camera is, where it looks, and which way is up
+  function mkPose() { return { pos: new Vector3(), look: new Vector3(), up: new Vector3() }; }
+  function lerpPose(out, a, b, t) {
+    out.pos.lerpVectors(a.pos, b.pos, t); out.look.lerpVectors(a.look, b.look, t); out.up.lerpVectors(a.up, b.up, t).normalize();
+    return out;
+  }
+  function hfov() { return 2 * Math.atan(Math.tan(MathUtils.degToRad(camera.fov) / 2) * camera.aspect); }
+  function narrow() { return camera.aspect < 0.95; }
+  function deskPose(out) {
+    const n = narrow();
+    out.pos.set(0.02, n ? 0.95 : 0.5, n ? 1.95 : 1.12);
+    out.look.set(0.02, n ? 0.17 : 0.15, n ? -0.2 : -0.2);
+    out.up.set(0, 1, 0);
+    return out;
+  }
+  // straight down from above a point, framing `span` metres across, with a
+  // small lean towards the visitor and a turn of `yaw` radians
+  function topPose(out, cx, cz, span, yaw, lean) {
+    const dist = Math.max(0.12, (span / 2) / Math.tan(hfov() / 2));
+    out.look.set(cx, BODY_Y, cz);
+    out.pos.set(cx + Math.sin(yaw) * dist * lean, BODY_Y + dist, cz + Math.cos(yaw) * dist * lean);
+    out.up.set(Math.sin(yaw), 0, -Math.cos(yaw));
+    return out;
+  }
+  function overviewPose(out) {
+    const span = narrow() ? deckW * 0.62 : deckW * (camera.aspect > 1.25 ? 1.3 : 1.12);
+    return topPose(out, 0, deckZ + (narrow() ? 0.012 : 0), span, 0, 0.08);
+  }
+  // over one key: on a wide screen the key sits right of centre, clear of the
+  // card on the left; on a phone it sits in the upper half, above the card
+  function keyPose(out, id, i) {
+    const p = keyWorld(id); if (!p) return overviewPose(out);
+    const n = narrow();
+    const span = n ? 0.115 : (camera.aspect > 1.25 ? 0.27 : 0.22);
+    const yaw = (i % 2 ? -1 : 1) * 0.07;
+    const spanZ = span / camera.aspect;
+    const cx = p.x + (n ? 0 : -span * 0.14), cz = p.z + (n ? spanZ * 0.2 : 0);
+    return topPose(out, cx, cz, span, yaw, 0.14);
+  }
+  const _a = mkPose(), _b = mkPose(), goal = mkPose(), cam = mkPose();
   let camInit = false;
-  function cameraFor(out, look) {
-    const aspect = width / height;
-    const narrow = aspect < 0.95;
-    // desk shot
-    camA.set(0.03, narrow ? 0.78 : 0.5, narrow ? 1.42 : 0.82); lookA.set(0.02, narrow ? 0.17 : 0.1, narrow ? -0.08 : -0.12);
-    // keyboard shot: on a wide screen the board sits right of centre, clear
-    // of the card on the left; on a phone a 20 cm window follows the key
-    const vfov = MathUtils.degToRad(camera.fov);
-    const hfov = 2 * Math.atan(Math.tan(vfov / 2) * aspect);
-    const wide = aspect > 1.25;
-    const want = narrow ? 0.2 : deckW * (wide ? 1.34 : 1.16);
-    const dist = Math.max(0.28, (want / 2) / Math.tan(hfov / 2));
-    const fx = narrow ? MathUtils.clamp(focusX, -deckW / 2 + want / 2, deckW / 2 - want / 2) : (wide ? -want * 0.12 : 0);
-    const tilt = 0.94;
-    camB.set(fx, dist * Math.sin(tilt) + 0.01, dist * Math.cos(tilt) + 0.03);
-    lookB.set(fx, 0.006, narrow ? -0.018 : 0.022);
-    const t = ease(view);
-    out.lerpVectors(camA, camB, t); look.lerpVectors(lookA, lookB, t);
+  function goalPose(out) {
+    if (focusId) return keyPose(out, focusId, Math.max(0, checkpoints.indexOf(focusId)));
+    const s = MathUtils.clamp(pathS, 0, checkpoints.length + 1);
+    if (s <= 1) return lerpPose(out, deskPose(_a), overviewPose(_b), ease(s));
+    const i = Math.floor(s - 1), f = s - 1 - i;
+    const from = i === 0 ? overviewPose(_a) : keyPose(_a, checkpoints[i - 1], i - 1);
+    if (f < 1e-4 || i >= checkpoints.length) return lerpPose(out, from, from, 0);
+    return lerpPose(out, from, keyPose(_b, checkpoints[i], i), ease(f));
   }
 
+  /* ---------- the frame loop ---------- */
+  const PRESS_IN = 0.34, PRESS_DIP = 0.22, PRESS_OUT = 0.36;
+  const _start = new Vector3(), _hover = new Vector3(), _tip = new Vector3();
   function frame(now) {
     if (disposed) return;
     running = false;
     const dt = Math.min(0.05, (now - (frame.last || now)) / 1000); frame.last = now;
     let moving = false;
 
-    // camera eases towards where it should be
-    const goalPos = new Vector3(), goalLook = new Vector3();
-    cameraFor(goalPos, goalLook);
-    if (!camInit) { camPos.copy(goalPos); camLook.copy(goalLook); camInit = true; }
-    const ck = 1 - Math.pow(0.0008, dt);
-    if (camPos.distanceTo(goalPos) > 1e-4 || camLook.distanceTo(goalLook) > 1e-4) moving = true;
-    camPos.lerp(goalPos, ck); camLook.lerp(goalLook, ck);
-    camera.position.copy(camPos); camera.lookAt(camLook);
+    goalPose(goal);
+    if (!camInit) { cam.pos.copy(goal.pos); cam.look.copy(goal.look); cam.up.copy(goal.up); camInit = true; }
+    const ck = 1 - Math.pow(0.0006, dt);
+    if (cam.pos.distanceTo(goal.pos) > 2e-5 || cam.look.distanceTo(goal.look) > 2e-5 || cam.up.distanceTo(goal.up) > 1e-4) moving = true;
+    lerpPose(cam, cam, goal, ck);
+    camera.position.copy(cam.pos); camera.up.copy(cam.up); camera.lookAt(cam.look);
+    // the fog follows the camera, so whatever lies past the subject fades to black
+    const camDist = cam.pos.distanceTo(cam.look); scene.fog.near = camDist * 1.15; scene.fog.far = camDist * 2.1;
 
-    // right hand glides to its key in a low arc, then presses
-    const hk = 1 - Math.pow(0.0009, dt);
-    const dist = handPos.distanceTo(handTarget);
-    if (dist > 0.0003) moving = true;
-    handPos.lerp(handTarget, hk);
-    const wantPoint = pressQueue || active ? 1 : 0;
-    point += (wantPoint - point) * (1 - Math.pow(0.002, dt));
-    if (Math.abs(wantPoint - point) > 0.002) moving = true;
-    let dip = 0;
-    if (pressQueue && dist < 0.003 && pressT < 0) { pressT = 0; }
-    if (pressT >= 0) {
-      pressT += dt / 0.36;
-      const s = Math.sin(Math.min(1, pressT) * Math.PI);
-      dip = s;
-      const e = specialMeshes[pressQueue];
-      if (e) e.press = Math.min(1, s * 1.6);
-      if (pressT >= 1) { pressT = -1; if (e) e.press = 0; pressQueue = null; }
+    // the press: in from below the frame, a dip on the key, then back out
+    if (press) {
       moving = true;
+      press.t += dt;
+      const target = keyWorld(press.id);
+      const tIn = press.t / PRESS_IN, tDip = (press.t - PRESS_IN) / PRESS_DIP, tOut = (press.t - PRESS_IN - PRESS_DIP) / PRESS_OUT;
+      _tip.copy(target).add(new Vector3(0, 0.0004, 0.0035));
+      _hover.copy(_tip).add(new Vector3(0, 0.014, 0.004));
+      _start.copy(_tip).add(new Vector3(0.05, 0.07, 0.26));
+      let dip = 0;
+      const e = specialMeshes[press.id];
+      if (tIn < 1) _tip.lerpVectors(_start, _hover, outCubic(tIn));
+      else if (tDip < 1) {
+        dip = Math.sin(tDip * Math.PI);
+        _tip.lerpVectors(_hover, _tip, dip);
+        if (e) e.press = Math.min(1, dip * 1.4);
+        if (!press.dipped && tDip > 0.45) { press.dipped = true; const cb = press.onDip; if (cb) setTimeout(cb, 0); }
+      } else if (tOut < 1) { if (e) e.press = 0; _tip.lerpVectors(_hover, _start, inCubic(tOut)); }
+      else { if (e) e.press = 0; press = null; hand.root.visible = false; }
+      if (press) {
+        hand.root.visible = true;
+        pose(hand, pointing(dip));
+        hand.root.position.copy(_tip).sub(tipOff);
+        hand.root.position.y -= dip * 0.0034;
+      }
     }
-    right.root.position.copy(handPos);
-    right.root.position.y += Math.min(1, dist / 0.05) * 0.03 - dip * 0.0062;
-    pose(right, blendPose(ON_MOUSE, pointing(dip), point));
-    if (moving) lastMove = now;
-    left.root.position.y = restLeft.y + Math.sin(now / 1400) * 0.0008;
 
     for (const id in specialMeshes) {
       const e = specialMeshes[id];
-      const wantLit = id === active ? 1 : (id === hovered ? 0.65 : 0.12);
-      e.lit += (wantLit - e.lit) * (1 - Math.pow(0.002, dt));
-      if (Math.abs(wantLit - e.lit) > 0.002) moving = true;
-      e.group.position.y = BODY_Y - e.press * 0.003;
-      e.ring.material.opacity = e.lit;
-      e.ring.material.emissiveIntensity = 1.4 * e.lit;
-      e.cap.material.emissiveIntensity = 0.06 * e.lit;
-      e.top.material.emissiveIntensity = (e.spec.dark ? 0.25 : 0.06) + 0.22 * e.lit;
+      const want = id === active ? 1 : (id === hovered ? 0.7 : 0.18);
+      e.lit += (want - e.lit) * (1 - Math.pow(0.002, dt));
+      if (Math.abs(want - e.lit) > 0.002) moving = true;
+      e.group.position.y = BODY_Y - e.press * 0.0034;
+      e.ring.material.opacity = 0.22 + 0.78 * e.lit;
+      if (e.top) {
+        e.cap.material.emissiveIntensity = 0.05 * e.lit;
+        e.top.material.emissiveIntensity = 0.28 + 0.4 * e.lit;
+      }
+    }
+    if (roller) {
+      const lively = active === storySpec.id || hovered === storySpec.id;
+      roller.spin += dt * (lively ? 2.2 : 0);
+      roller.wheel.rotation.x = roller.spin;
+      roller.bars.forEach((b, i) => {
+        const h = lively ? 0.0015 + 0.006 * Math.abs(Math.sin(now / 160 + i * 1.7) * Math.sin(now / 410 + i)) : 0.0012;
+        b.scale.y = h / 0.001; b.position.y = 0.0036 + h / 2;
+      });
+      if (lively) moving = true;
     }
     renderer.render(scene, camera);
+    frames++;
     needsFrame = false;
-    if (visible && (moving || now - lastMove < IDLE_MS)) schedule(moving);
+    if (moving) lastMove = now;
+    if (visible && !frozen && (moving || now - lastMove < IDLE_MS)) schedule(moving);
   }
   let idleTimer = 0;
   function schedule(fast) {
-    if (running || disposed || !visible) return;
+    if (running || disposed || !visible || frozen) return;
     if (fast || needsFrame) { running = true; requestAnimationFrame(frame); return; }
     clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => { if (!running) { running = true; requestAnimationFrame(frame); } }, 90);
+    idleTimer = setTimeout(() => { if (!running && !frozen) { running = true; requestAnimationFrame(frame); } }, 90);
   }
   function wake() { needsFrame = true; lastMove = performance.now(); schedule(true); }
 
@@ -398,15 +494,15 @@ export async function mount(opts) {
     return hit ? hit.object.userData.id : null;
   }
   function onMove(e) {
-    if (e.pointerType === "touch") return;
+    if (e.pointerType === "touch" || frozen) return;
     const id = pick(e.clientX, e.clientY);
     if (id !== hovered) { hovered = id; el.style.cursor = id ? "pointer" : ""; onHover(id, e); wake(); }
   }
   function onLeave() { if (hovered) { hovered = null; el.style.cursor = ""; onHover(null); wake(); } }
   let downAt = null;
-  function onDown(e) { downAt = { x: e.clientX, y: e.clientY, t: performance.now() }; }
+  function onDown(e) { downAt = { x: e.clientX, y: e.clientY }; }
   function onUp(e) {
-    if (!downAt) return;
+    if (!downAt || frozen) return;
     const moved = Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y);
     downAt = null;
     if (moved > 10) return; // a scroll, not a tap
@@ -417,52 +513,62 @@ export async function mount(opts) {
   el.addEventListener("pointerleave", onLeave);
   el.addEventListener("pointerdown", onDown);
   el.addEventListener("pointerup", onUp);
-
-  const io = new IntersectionObserver((entries) => {
-    visible = entries[0].isIntersecting;
-    if (visible) wake();
-  });
-  io.observe(el);
-  function onVisibility() { if (!document.hidden) wake(); }
+  function onVisibility() { visible = !document.hidden; if (visible) wake(); }
   document.addEventListener("visibilitychange", onVisibility);
   wake();
 
+  function cancelPress() {
+    if (!press) return;
+    const e = specialMeshes[press.id]; if (e) e.press = 0;
+    press = null; hand.root.visible = false;
+  }
+
   return {
-    /* 0: the desk, 1: the keyboard */
-    setView(v) { if (Math.abs(v - view) > 1e-4) { view = MathUtils.clamp(v, 0, 1); wake(); } },
-    /* the checkpoint key: lit, and the hand goes to it */
-    setActive(id, press) {
-      if (id === active && !press) return;
-      active = id;
-      const p = id ? keyWorld(id) : null;
-      if (p) {
-        handTarget.copy(p).add(new Vector3(0, 0.0068, 0.004)).sub(pressOff);
-        focusX = p.x;
-        if (press !== false) pressQueue = id;
-      } else {
-        handTarget.copy(restRight);
-        focusX = 0;
-      }
+    /* 0: the desk, 1: the top view, 2 + i: checkpoint i; fractions glide */
+    setPath(s) { if (Math.abs(s - pathS) > 1e-4) { pathS = s; wake(); } },
+    /* hold the camera over a key, off the path; null lets the path lead again */
+    focus(id) { if (id !== focusId) { focusId = id && specialMeshes[id] ? id : null; wake(); } },
+    /* the checkpoint key, lit */
+    setActive(id) { if (id !== active) { active = id; wake(); } },
+    /* the hand presses a key; onDip runs as the key goes down */
+    press(id, onDip) {
+      if (!specialMeshes[id]) { if (onDip) onDip(); return; }
+      cancelPress();
+      press = { id, t: 0, onDip, dipped: false };
       wake();
     },
-    /* a press without moving the checkpoint, for hover-free taps */
-    press(id) {
-      const p = keyWorld(id); if (!p) return;
-      handTarget.copy(p).add(new Vector3(0, 0.0068, 0.004)).sub(pressOff); focusX = p.x; pressQueue = id; wake();
+    /* while a panel covers the scene: no press left half done, and no drawing */
+    freeze(on) {
+      on = !!on;
+      if (on === frozen) return;
+      if (on) { cancelPress(); hovered = null; el.style.cursor = ""; renderer.render(scene, camera); frames++; }
+      frozen = on;
+      if (!on) wake();
     },
     setScreen,
-    /* which lit key is under a point, in client pixels (used by the QA) */
+    handVisible() { return hand.root.visible; },
+    frames() { return frames; },
+    /* every content key's face, as drawn: for the QA */
+    textureInfo() {
+      return Object.keys(specialMeshes).filter((id) => specialMeshes[id].tex).map((id) => {
+        const t = specialMeshes[id].tex;
+        return { id, w: t.image.width, h: t.image.height, anisotropy: t.anisotropy, mipmaps: t.generateMipmaps && t.minFilter === LinearMipmapLinearFilter, max: maxAniso };
+      });
+    },
     pickAt(x, y) { return pick(x, y); },
-    /* where a key is on screen, in CSS pixels relative to the canvas */
+    /* where a key is on screen and how wide, in CSS pixels relative to the canvas */
     screenOf(id) {
-      const p = keyWorld(id); if (!p) return null;
-      p.project(camera);
-      return { x: (p.x + 1) / 2 * width, y: (1 - p.y) / 2 * height };
+      const e = specialMeshes[id]; if (!e) return null;
+      const c = keyWorld(id), half = (CAP + (e.key.w - 1) * U) / 2;
+      const a = c.clone().add(new Vector3(-half, 0, 0)).project(camera), b = c.clone().add(new Vector3(half, 0, 0)).project(camera);
+      c.project(camera);
+      return { x: (c.x + 1) / 2 * width, y: (1 - c.y) / 2 * height, w: Math.hypot((b.x - a.x) / 2 * width, (b.y - a.y) / 2 * height) };
     },
     resize() { resize(); wake(); },
     destroy() {
-      disposed = true; io.disconnect(); clearTimeout(idleTimer);
+      disposed = true; clearTimeout(idleTimer);
       document.removeEventListener("visibilitychange", onVisibility);
+      el.removeEventListener("webglcontextlost", onContextLost);
       el.removeEventListener("pointermove", onMove); el.removeEventListener("pointerleave", onLeave);
       el.removeEventListener("pointerdown", onDown); el.removeEventListener("pointerup", onUp);
       teardown(renderer, scene, [pmrem]);
@@ -471,41 +577,52 @@ export async function mount(opts) {
 }
 
 function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+function outCubic(t) { return 1 - Math.pow(1 - t, 3); }
+function inCubic(t) { return t * t * t; }
 
 /* ---------- textures ---------- */
-function noiseCanvas(w, h, base, spread, streak) {
-  const c = canvas(w, h); const ctx = c.getContext("2d");
-  const img = ctx.createImageData(w, h); const d = img.data;
+function feltTexture() {
+  const c = canvas(256, 256); const ctx = c.getContext("2d");
+  const img = ctx.createImageData(256, 256); const d = img.data;
   let seed = 7;
   const rand = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  for (let y = 0; y < h; y++) {
-    const band = streak ? Math.sin(y * 0.09 + Math.sin(y * 0.013) * 6) * 0.5 + 0.5 : 0;
-    for (let x = 0; x < w; x++) {
-      const n = (rand() - 0.5) * spread + band * (streak || 0);
-      const i = (y * w + x) * 4;
-      d[i] = base[0] + n; d[i + 1] = base[1] + n * 0.8; d[i + 2] = base[2] + n * 0.6; d[i + 3] = 255;
-    }
-  }
+  for (let i = 0; i < d.length; i += 4) { const n = 12 + rand() * 10; d[i] = n; d[i + 1] = n + 1; d[i + 2] = n; d[i + 3] = 255; }
   ctx.putImageData(img, 0, 0);
-  return c;
-}
-function woodTexture() {
-  const t = new CanvasTexture(noiseCanvas(512, 512, [44, 31, 22], 10, 16));
-  t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(3, 2);
-  return t;
-}
-function feltTexture() {
-  const t = new CanvasTexture(noiseCanvas(256, 256, [30, 32, 31], 14, 0));
-  t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(6, 3);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(6, 3);
   return t;
 }
 function knitTexture() {
   const c = canvas(128, 128); const ctx = c.getContext("2d");
-  ctx.fillStyle = "#1d2122"; ctx.fillRect(0, 0, 128, 128);
-  ctx.strokeStyle = "rgba(255,255,255,0.05)";
+  ctx.fillStyle = "#141616"; ctx.fillRect(0, 0, 128, 128);
+  ctx.strokeStyle = "rgba(255,255,255,0.045)";
   for (let x = 0; x < 128; x += 4) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 128); ctx.stroke(); }
   const t = new CanvasTexture(c); t.wrapS = t.wrapT = RepeatWrapping; t.repeat.set(8, 4); t.colorSpace = SRGBColorSpace;
   return t;
+}
+function knurlTexture(aniso) {
+  const c = canvas(256, 64); const ctx = c.getContext("2d");
+  ctx.fillStyle = "#6f7672"; ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = "#1c1f1d";
+  for (let x = 0; x < 256; x += 6) ctx.fillRect(x, 0, 2, 64);
+  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = aniso;
+  return t;
+}
+/* a soft-edged square: the light that spills out from under a key */
+function glowTexture() {
+  const c = canvas(128, 128); const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(64, 64, 20, 64, 64, 64);
+  g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(0.55, "rgba(255,255,255,0.5)"); g.addColorStop(1, "rgba(255,255,255,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128);
+  return new CanvasTexture(c);
+}
+/* the underglow: bright at the board's edge, gone a few centimetres out */
+function poolTexture() {
+  const c = canvas(512, 256); const ctx = c.getContext("2d");
+  ctx.filter = "blur(18px)";
+  ctx.fillStyle = "rgba(255,255,255,0.9)";
+  roundRect(ctx, 60, 50, 392, 156, 26); ctx.fill();
+  ctx.filter = "none";
+  return new CanvasTexture(c);
 }
 
 /* ---------- key faces ---------- */
@@ -513,66 +630,64 @@ function loadImage(src) {
   return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 }
 async function paintSpecial(e, base) {
-  const { tc, spec, key } = e; const ctx = tc.getContext("2d");
+  const { tc, spec } = e; const ctx = tc.getContext("2d");
   const W = tc.width, H = tc.height;
-  const dark = spec.dark || spec.kind !== "role";
-  ctx.fillStyle = spec.dark ? "#0c0c0c" : (spec.kind === "role" ? "#eceeeb" : "#2b2d30");
-  ctx.fillRect(0, 0, W, H);
-  const ink = dark ? "rgba(236,240,237,0.92)" : "rgba(20,22,21,0.82)";
-  // the physical key, small, top-left: it is still a keyboard
-  if (key.legend && spec.kind !== "action") {
-    ctx.fillStyle = ink; ctx.font = "600 " + Math.round(H * 0.15) + "px " + FONT; ctx.textBaseline = "top";
-    ctx.fillText(key.legend, H * 0.09, H * 0.08);
-  }
+  drawFace(ctx, 0, 0, W, H, spec.kind === "role" || spec.kind === "project" ? 0.55 : 0.4);
+  const hasLabel = !!spec.label;
+  const midY = hasLabel ? H * 0.42 : H * 0.5;
   const img = spec.logo ? await loadImage(base + spec.logo) : null;
   if (img) {
     const crop = spec.crop || [0, 0, img.naturalWidth, img.naturalHeight];
-    const box = spec.kind === "role" ? 0.62 : 0.58;
+    const box = hasLabel ? 0.52 : 0.66;
+    if (spec.tile) {
+      // a dark mark on a black key would vanish: it sits on a light tile
+      const tw = W * 0.74, th = H * (hasLabel ? 0.56 : 0.7);
+      ctx.fillStyle = "#eef1ee"; roundRect(ctx, (W - tw) / 2, midY - th / 2, tw, th, H * 0.08); ctx.fill();
+    }
     const s = Math.min((W * box) / crop[2], (H * box) / crop[3]);
     const dw = crop[2] * s, dh = crop[3] * s;
-    ctx.drawImage(img, crop[0], crop[1], crop[2], crop[3], (W - dw) / 2, (H - dh) / 2 + H * 0.06, dw, dh);
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, crop[0], crop[1], crop[2], crop[3], (W - dw) / 2, midY - dh / 2, dw, dh);
   } else if (spec.icon) {
-    ctx.save(); ctx.translate(W / 2, H / 2 + (spec.label ? -H * 0.06 : 0));
-    const s = Math.min(W, H) * 0.0105; ctx.scale(s, s); ctx.translate(-12, -12);
-    ctx.strokeStyle = spec.kind === "role" ? "#1f6b49" : "#9fd2b8"; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.save(); ctx.translate(W / 2, midY);
+    const s = Math.min(W, H) * (hasLabel ? 0.0175 : 0.022); ctx.scale(s, s); ctx.translate(-12, -12);
+    ctx.strokeStyle = "#9fd2b8"; ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.lineJoin = "round";
     ctx.stroke(new Path2D(spec.icon)); ctx.restore();
   } else if (spec.mark) {
-    ctx.fillStyle = spec.kind === "role" ? "#1f2a24" : "#e8ece9";
-    ctx.font = "700 " + Math.round(H * 0.3) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(spec.mark, W / 2, H * 0.56); ctx.textAlign = "left";
+    ctx.fillStyle = "#e8f0ec";
+    ctx.font = "800 " + Math.round(H * (spec.mark.length > 2 ? 0.24 : 0.34)) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(spec.mark, W / 2, midY);
   }
-  if (spec.label) {
-    ctx.fillStyle = dark ? "rgba(159,210,184,0.95)" : "rgba(31,107,73,0.95)";
-    ctx.font = "600 " + Math.round(H * 0.12) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
-    ctx.fillText(spec.label, W / 2, H * 0.9); ctx.textAlign = "left";
+  if (hasLabel) {
+    ctx.fillStyle = "rgba(159,210,184,0.95)";
+    let size = Math.round(H * 0.13);
+    ctx.font = "600 " + size + "px " + FONT;
+    while (ctx.measureText(spec.label).width > W * 0.86 && size > 10) { size -= 2; ctx.font = "600 " + size + "px " + FONT; }
+    ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
+    ctx.fillText(spec.label, W / 2, H * 0.86);
   }
   e.tex.needsUpdate = true;
 }
 
-/* the laptop's screen: what the page is saying right now */
+/* the monitor: the owner's name, then whatever the keyboard is on */
 function drawScreen(ctx, c, s) {
   const W = c.width, H = c.height;
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, "#0b0f0d"); g.addColorStop(1, "#050706");
+  ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H);
+  const g = ctx.createRadialGradient(W * 0.72, H * 0.3, 0, W * 0.72, H * 0.3, H * 0.9);
+  g.addColorStop(0, "rgba(121,179,151,0.16)"); g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = "rgba(121,179,151,0.10)";
-  ctx.beginPath(); ctx.arc(W * 0.78, H * 0.2, H * 0.55, 0, Math.PI * 2); ctx.fill();
-  // a window bar
-  ctx.fillStyle = "#141917"; ctx.fillRect(0, 0, W, 46);
-  ["#ff5f57", "#febc2e", "#28c840"].forEach((col, i) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(30 + i * 26, 23, 8, 0, Math.PI * 2); ctx.fill(); });
-  ctx.fillStyle = "rgba(220,230,224,0.5)"; ctx.font = "500 20px " + FONT; ctx.fillText("avinashg.tech", W / 2 - 64, 30);
-  ctx.textBaseline = "top";
-  ctx.fillStyle = "#79b397"; ctx.font = "600 30px " + FONT;
-  ctx.fillText((s.kicker || "AI PRODUCT MANAGER").toUpperCase(), 80, 140);
-  ctx.fillStyle = "#eef2ef"; ctx.font = "700 " + (s.big ? 92 : 78) + "px " + FONT;
-  wrap(ctx, s.title || "Avinash Garudapalli", 80, 196, W - 160, s.big ? 100 : 88, 3);
-  ctx.fillStyle = "rgba(220,230,224,0.72)"; ctx.font = "400 34px " + FONT;
-  wrap(ctx, s.sub || "Scroll, or press a key.", 80, H - 230, W - 160, 46, 3);
-  // progress dots
+  ctx.strokeStyle = "rgba(121,179,151,0.35)"; ctx.lineWidth = 3; ctx.strokeRect(40, 40, W - 80, H - 80);
+  ctx.textBaseline = "top"; ctx.textAlign = "left";
+  ctx.fillStyle = "#79b397"; ctx.font = "600 34px " + FONT;
+  ctx.fillText((s.kicker || "AI product manager").toUpperCase(), 110, 170);
+  ctx.fillStyle = "#f5f5f7"; ctx.font = "700 " + (s.big ? 118 : 96) + "px " + FONT;
+  wrap(ctx, s.title || "Avinash Garudapalli", 110, 228, W - 220, s.big ? 128 : 106, 2);
+  ctx.fillStyle = "rgba(220,230,224,0.75)"; ctx.font = "400 40px " + FONT;
+  wrap(ctx, s.sub || "", 110, H - 250, W - 220, 54, 2);
   if (s.of) {
     for (let i = 0; i < s.of; i++) {
-      ctx.fillStyle = i <= s.at ? "#79b397" : "rgba(220,230,224,0.18)";
-      ctx.fillRect(80 + i * 46, H - 70, 34, 6);
+      ctx.fillStyle = i <= s.at ? "#79b397" : "rgba(220,230,224,0.16)";
+      ctx.fillRect(110 + i * ((W - 220) / s.of), H - 120, (W - 220) / s.of - 10, 6);
     }
   }
 }

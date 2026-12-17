@@ -3328,103 +3328,144 @@
 
 
   /* =========================================================
-     v2: THE KEYBOARD - a laptop on a desk, career pressed key by key
+     v2: THE KEYBOARD - the whole site on one desktop keyboard.
+     The keyboard is fixed behind everything; the home route is a
+     runway the page scrolls over, and every other route opens as a
+     glass panel above the dimmed keyboard.
      ========================================================= */
-  .stage, #spacer, .intro-actions { display: none !important; }
-  .kb { position: relative; margin: calc(-1 * var(--topbar-h)) calc(50% - 50vw) 0; }
-  /* on a phone the chat stays one row, so the dock never runs off the screen */
-  .kb-dock .ask-form { flex-wrap: nowrap !important; }
-  .kb-dock .ask-field { flex: 1 1 auto !important; min-width: 0; min-height: 48px !important; }
-  .kb-dock .ask-send { flex: 0 0 auto !important; min-height: 48px !important; }
-  .kb-pin { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: #050605; }
-  .kb-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity .8s ease; }
-  .kb.is-ready .kb-canvas { opacity: 1; }
-  .kb-poster { position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(60% 45% at 50% 38%, rgba(var(--signal-rgb), .14), transparent 70%), radial-gradient(80% 40% at 50% 100%, rgba(120, 80, 50, .22), transparent 70%); transition: opacity .8s ease; }
-  .kb.is-ready .kb-poster { opacity: 0; }
-  .kb-intro { position: absolute; left: clamp(20px, 5vw, 72px); top: calc(var(--topbar-h) + clamp(24px, 8vh, 96px)); max-width: 420px; pointer-events: none; }
-  .kb-intro .kb-kicker { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--signal); margin: 0 0 12px; }
-  .kb-intro h2 { margin: 0 0 12px; font-size: clamp(1.7rem, 3.4vw, 2.6rem); line-height: 1.08; letter-spacing: -.02em; color: var(--paper); }
-  .kb-intro p { margin: 0; color: var(--dim); font-size: 1rem; line-height: 1.5; }
+  html, body { background: #000; }
+  /* v2 has no top bar, so the space the pages kept for it closes up */
+  body { --topbar-h: 8px; }
+  .topbar, .drawer, .drawer-scrim, .edge-rail, #dust, .stage, #spacer, .intro-actions { display: none !important; }
+  html.kb-snap { scroll-snap-type: y mandatory; }
+
+  .kbs { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #000; }
+  .kbs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity .9s ease, filter .4s ease; }
+  body.kb-ready .kbs-canvas { opacity: 1; }
+  .kbs-poster { position: absolute; inset: 0; pointer-events: none; transition: opacity .9s ease;
+    background: radial-gradient(42% 30% at 50% 66%, rgba(var(--signal-rgb), .16), transparent 70%), radial-gradient(30% 22% at 50% 34%, rgba(var(--signal-rgb), .08), transparent 70%); }
+  body.kb-ready .kbs-poster { opacity: 0; }
+  body.kb-flat .kbs { display: none; }
+
+  /* home: nothing in the page takes the pointer, so the keys under it can */
+  body.kb-at-home:not(.kb-flat) #view { pointer-events: none; }
+  body.kb-at-home:not(.kb-flat) .site-footer { display: none; }
+  body.kb-at-home:not(.kb-flat) .rail { display: none; }
+  .kbh { position: relative; }
+  .kbh-intro { position: fixed; z-index: 2; left: clamp(20px, 5vw, 72px); top: clamp(24px, 9vh, 96px); max-width: 400px; pointer-events: none; }
+  .kb-kicker { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--signal); margin: 0 0 12px; }
+  .kbh-intro h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.06; letter-spacing: -.02em; color: var(--paper); }
+  .kbh-intro p { margin: 0; color: var(--dim); font-size: 1rem; line-height: 1.5; }
+  .kbh-flat { display: none; }
   .kb-cue { margin-top: 18px !important; font-family: var(--f-mono); font-size: .78rem !important; letter-spacing: .1em; text-transform: uppercase; color: var(--paper) !important; display: inline-flex; gap: 8px; align-items: center; }
   .kb-cue i { display: inline-block; width: 1px; height: 22px; background: linear-gradient(var(--signal), transparent); animation: kbCue 1.6s ease-in-out infinite; }
   @keyframes kbCue { 0%, 100% { transform: translateY(-4px); opacity: .4; } 50% { transform: translateY(4px); opacity: 1; } }
+  /* once the 3D is up the monitor shows the name, so the text steps aside
+     for everyone but screen readers */
+  body.kb-ready:not(.kb-flat) .kbh-intro { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kbh-runway { position: relative; }
+  .kbh-stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
 
-  /* the highlight card: one design whether a key is hovered or reached by scrolling */
-  .kb-card { position: absolute; box-sizing: border-box; left: clamp(16px, 4vw, 56px); top: calc(var(--topbar-h) + 18px); width: min(400px, calc(100vw - 32px));
-    background: rgba(10, 13, 12, .86); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-    border: 1px solid rgba(var(--signal-rgb), .28); border-radius: var(--md-r-m); padding: 18px 20px 16px; color: var(--paper);
-    box-shadow: 0 18px 50px rgba(0, 0, 0, .45); opacity: 0; transform: translateY(8px); transition: opacity .28s ease, transform .28s ease; pointer-events: none; }
+  /* the keys as buttons: off screen over the 3D keyboard (a focused one moves
+     the camera to its key), a keyboard of tiles when there is no 3D */
+  .kbd { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .kbd-group + .kbd-group { margin-top: 26px; }
+  .kbd-h { margin: 0 0 10px; font-family: var(--f-mono); font-size: .78rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--dim-2); }
+  .kbd-keys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 10px; }
+  .kbd-key { width: 100%; min-height: 64px; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; text-align: left; cursor: pointer;
+    background: linear-gradient(#0d100f, #070908); border: 1px solid rgba(var(--signal-rgb), .3); border-bottom-width: 3px; color: var(--paper); font: inherit;
+    box-shadow: 0 0 0 0 rgba(var(--signal-rgb), 0); transition: border-color .2s, box-shadow .2s, transform .12s; }
+  .kbd-key:hover, .kbd-key:focus-visible { border-color: var(--signal); box-shadow: 0 0 18px rgba(var(--signal-rgb), .25); outline: none; }
+  .kbd-key:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
+  .kbd-key:active { transform: translateY(2px); border-bottom-width: 1px; }
+  .kbd-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .kbd-name b { font-size: .95rem; font-weight: 600; }
+  .kbd-name span { font-size: .82rem; color: var(--dim); white-space: normal; }
+
+  body.kb-flat .kbh { padding: clamp(32px, 8vh, 88px) 0 32px; }
+  body.kb-flat .kbh-intro { position: static; max-width: 640px; margin-bottom: 30px; }
+  body.kb-flat .kbh-live, body.kb-flat .kb-cue { display: none; }
+  body.kb-flat .kbh-flat { display: block; }
+  body.kb-flat .kbd { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
+
+  /* the logo on a key, in the card and on a tile */
+  .kb-logo { flex: 0 0 auto; width: 42px; height: 42px; border-radius: 11px; background: #000; border: 1px solid rgba(var(--signal-rgb), .35); display: grid; place-items: center; overflow: hidden; color: var(--signal); }
+  .kb-logo.is-tile { background: #f1f2f0; border-color: transparent; }
+  .kb-logo img { width: 80%; height: 80%; object-fit: contain; }
+  .kb-logo b { font-size: .86rem; letter-spacing: -.02em; color: var(--paper); }
+  .kb-logo svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  kbd.kb-kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .22); border-bottom-width: 2px; font: 600 .78rem var(--f-mono); color: var(--paper); text-align: center; white-space: nowrap; }
+
+  /* the highlight card: one design for hover, focus and a checkpoint */
+  .kb-card { position: absolute; z-index: 3; box-sizing: border-box; left: clamp(16px, 4vw, 56px); top: clamp(20px, 6vh, 64px); width: min(380px, calc(100vw - 32px));
+    background: rgba(6, 8, 7, .84); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    border: 1px solid rgba(var(--signal-rgb), .34); border-radius: var(--md-r-m); padding: 18px 20px 16px; color: var(--paper);
+    box-shadow: 0 18px 50px rgba(0, 0, 0, .5), 0 0 30px rgba(var(--signal-rgb), .08); opacity: 0; transform: translateY(8px); transition: opacity .28s ease, transform .28s ease; pointer-events: none; }
   .kb-card.on { opacity: 1; transform: none; pointer-events: auto; }
-  .kb-card-k { margin: 0 0 10px; font-family: var(--f-mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
+  .kb-card-k { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 10px; font-family: var(--f-mono); font-size: .74rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
+  .kb-card-k span { color: var(--dim-2); letter-spacing: .04em; }
   .kb-card-h { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; }
-  .kb-card-logo { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 12px; background: #f1f2f0; color: #1f2a24; display: grid; place-items: center; overflow: hidden; }
-  .kb-card-logo.is-dark { background: #000; }
-  .kb-card-logo img { max-width: 84%; max-height: 84%; object-fit: contain; }
-  .kb-card-logo b { font-size: .9rem; color: #1f2a24; letter-spacing: -.02em; }
-  .kb-card-logo svg { width: 24px; height: 24px; stroke: #1f6b49; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .kb-card h3 { margin: 0; font-size: 1.12rem; line-height: 1.2; }
   .kb-card-sub { margin: 3px 0 0; color: var(--dim); font-size: .88rem; }
   .kb-card ul { margin: 0 0 12px; padding: 0 0 0 18px; color: #dfe5e1; font-size: .92rem; line-height: 1.45; }
   .kb-card li + li { margin-top: 5px; }
   .kb-card-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .kb-card-go { display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--signal); color: #04150E; font-weight: 600; font-size: .88rem; text-decoration: none; }
+  .kb-card-go { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--signal); color: #04150E; font-weight: 600; font-size: .9rem; text-decoration: none; }
   .kb-card-go:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
   .kb-card-key { margin: 0; font-size: .8rem; color: var(--dim-2); }
-  kbd.kb-kbd { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 6px; border: 1px solid rgba(255, 255, 255, .22); border-bottom-width: 2px; font: 600 .78rem var(--f-mono); color: var(--paper); text-align: center; }
 
-  /* the checkpoints, as a rail of buttons: also the way in for touch and keyboard users */
-  .kb-dock { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 clamp(12px, 3vw, 40px) max(14px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; align-items: center;
-    background: linear-gradient(transparent, rgba(5, 6, 5, .78) 38%); padding-top: 40px; }
-  .kb-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .kb-steps::-webkit-scrollbar { display: none; }
-  .kb-step { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 1px; min-height: 44px; padding: 6px 12px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .12); background: rgba(14, 17, 16, .72); color: var(--dim); font: inherit; cursor: pointer; white-space: nowrap; transition: border-color .2s, color .2s, background .2s; }
-  .kb-step b { font-size: .82rem; font-weight: 600; color: var(--paper); }
-  .kb-step span { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .04em; }
-  .kb-step.done { border-color: rgba(var(--signal-rgb), .35); }
-  .kb-step.on { border-color: var(--signal); background: rgba(var(--signal-rgb), .16); color: var(--signal); }
-  .kb-step:focus-visible { outline: 2px solid var(--signal); outline-offset: 2px; }
-  .kb-hint { margin: 0; font-size: .8rem; color: var(--dim-2); text-align: center; }
-  .kb-hint kbd { margin: 0 1px; }
-  .kb-hint-touch { display: none; }
-  @media (hover: none) { .kb-hint-keys { display: none; } .kb-hint-touch { display: inline; } }
-  .kb-skip { position: absolute; right: clamp(16px, 4vw, 56px); top: calc(var(--topbar-h) + 18px); min-height: 40px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, .16); color: var(--dim); font-size: .82rem; text-decoration: none; background: rgba(5, 6, 5, .5); }
-  .kb-skip:hover, .kb-skip:focus-visible { color: var(--paper); border-color: var(--signal); }
-  /* the chat sits just below the keyboard */
-  .kb-dock .ask { width: min(720px, 100%); margin: 0; padding: 0; background: none; border: 0; }
-  .kb-dock .ask-label, .kb-dock .ask-hint { display: none; }
+  .kbs-progress { position: absolute; z-index: 3; right: clamp(16px, 4vw, 56px); top: clamp(20px, 6vh, 64px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 10px 14px; border-radius: 14px; background: rgba(4, 5, 5, .78); border: 1px solid rgba(var(--signal-rgb), .2); font-family: var(--f-mono); font-size: .76rem; letter-spacing: .06em; color: var(--dim); opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .kbs-progress.on { opacity: 1; }
+  .kbs-progress i { display: block; width: 160px; height: 2px; background: rgba(255, 255, 255, .12); border-radius: 2px; overflow: hidden; }
+  .kbs-progress b { display: block; height: 100%; background: var(--signal); transform-origin: 0 50%; transform: scaleX(0); transition: transform .4s ease; }
+
+  /* pages: a dark glass panel over the dimmed keyboard. The blur sits on its
+     own fixed layer, so nothing scrolling inside the panel is ever inside a
+     filter (that would break the pinned scenes) */
+  .kbs-veil { position: fixed; inset: 0; z-index: 4; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .35s ease, visibility 0s .35s;
+    background: rgba(0, 0, 0, .58); -webkit-backdrop-filter: blur(10px) saturate(.8); backdrop-filter: blur(10px) saturate(.8); }
+  body.kb-panel .kbs-veil { opacity: 1; visibility: visible; transition: opacity .35s ease; }
+  body.kb-panel.kb-flat .kbs-veil { display: none; }
+  body.kb-panel .kb-card, body.kb-panel .kbs-progress { visibility: hidden; }
+  body.kb-panel .jr-hud { top: 84px; }
+  body.kb-panel #view { position: relative; z-index: 5; box-sizing: border-box; width: min(1180px, calc(100% - 24px)); max-width: none; margin: clamp(12px, 4vh, 40px) auto 0;
+    padding: 30px clamp(16px, 3vw, 44px) 8px; background: rgba(4, 6, 5, .94); border: 1px solid rgba(var(--signal-rgb), .38); border-bottom: 0; border-radius: 22px 22px 0 0;
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), 0 0 60px rgba(var(--signal-rgb), .1); overflow-x: clip; }
+  body.kb-panel .site-footer { position: relative; z-index: 5; box-sizing: border-box; width: min(1180px, calc(100% - 24px)); margin: 0 auto; padding-bottom: 96px;
+    background: rgba(4, 6, 5, .94); border: 1px solid rgba(var(--signal-rgb), .38); border-top-color: var(--rule); border-radius: 0 0 22px 22px; overflow-x: clip; }
+  .panel-x { position: fixed; z-index: 30; top: clamp(14px, 3vh, 28px); right: clamp(14px, 3vw, 36px); min-height: 48px; min-width: 48px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px;
+    border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .5); background: rgba(5, 7, 6, .9); color: var(--paper); font: 600 .8rem var(--f-mono); letter-spacing: .06em; cursor: pointer; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
+  .panel-x[hidden] { display: none; }
+  .panel-x svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; stroke-linecap: round; }
+  .panel-x:hover, .panel-x:focus-visible { border-color: var(--signal); color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .3); }
+
+  /* the Ask bar, fixed at the bottom of every page */
+  .kbs-dock { position: fixed; z-index: 20; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(720px, calc(100% - 24px)); }
+  .kbs-dock .ask { padding: 0; margin: 0; background: none; border: 0; }
+  .kbs-dock .ask-label, .kbs-dock .ask-hint { display: none; }
+  .kbs-dock .ask-form { margin: 0; flex-wrap: nowrap !important; }
+  .kbs-dock .ask-field { flex: 1 1 auto !important; min-width: 0; min-height: 50px !important; border-radius: 999px; background: rgba(6, 8, 7, .9); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .kbs-dock .ask-send { flex: 0 0 auto !important; min-height: 50px !important; border-radius: 999px; }
+  body { padding-bottom: 0; }
+  body.kb-flat .kbh, body.kb-flat.kb-at-home .site-footer { padding-bottom: 88px; }
 
   @media (max-width: 760px) {
-    .kb-intro { top: calc(var(--topbar-h) + 10px); left: 0; right: 0; max-width: none; padding: 8px 20px 28px; background: linear-gradient(rgba(5, 6, 5, .92) 60%, transparent); }
-    .kb-intro h2 { font-size: 1.55rem; }
-    .kb-card { top: calc(var(--topbar-h) + 10px); left: 12px; width: calc(100vw - 24px); padding: 14px 16px 12px; }
+    .kbh-intro { top: 18px; left: 0; right: 0; max-width: none; padding: 0 20px; }
+    .kbh-intro h1 { font-size: 1.7rem; }
+    .kb-card { top: auto; bottom: calc(78px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); padding: 14px 16px 12px; }
     .kb-card h3 { font-size: 1.02rem; }
     .kb-card ul { font-size: .86rem; margin-bottom: 10px; }
     .kb-card li:nth-child(n+3) { display: none; }
-    .kb-card-key, .kb-hint-keys { display: none; }
-    .kb-skip { display: none; }
-    .kb-dock { gap: 8px; }
-    .kb-dock .ask-hint { display: none; }
+    .kb-card-key { display: none; }
+    .kbs-progress { top: 16px; right: 16px; }
+    .kbs-progress i { width: 110px; }
+    body.kb-panel #view, body.kb-panel .site-footer { width: calc(100% - 12px); }
+    body.kb-panel #view { padding: 20px 14px 8px; margin-top: 8px; }
+    .panel-x span { display: none; }
+    .panel-x { top: 10px; right: 10px; }
   }
-  @media (max-height: 640px) and (min-width: 761px) {
-    .kb-card ul { display: none; }
-  }
-
-  /* without WebGL, motion or the libraries: the same content, as a plain list */
-  .kb.is-static .kb-pin { height: auto; overflow: visible; background: none; padding: calc(var(--topbar-h) + 32px) clamp(16px, 5vw, 72px) 32px; }
-  .kb.is-static .kb-canvas, .kb.is-static .kb-poster, .kb.is-static .kb-skip, .kb.is-static .kb-cue, .kb.is-static .kb-hint { display: none; }
-  .kb.is-static .kb-intro { position: static; max-width: 640px; margin-bottom: 24px; }
-  .kb.is-static .kb-card:not(.kb-static-card), .kb.is-static .kb-step, .kb-intro-static { display: none; }
-  .kb.is-static .kb-intro-live { display: none; }
-  .kb.is-static .kb-intro-static { display: block; }
-  .kb.is-static .kb-steps > li { display: block; }
-  .kb.is-static .kb-card ul { display: block; }
-  .kb.is-static .kb-card li { display: list-item; }
-  .kb.is-static .kb-card-key { display: none; }
-  .kb.is-static .kb-dock { position: static; background: none; padding: 0; align-items: stretch; }
-  .kb.is-static .kb-steps { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px; overflow: visible; }
-  .kb-static-card { position: static !important; opacity: 1 !important; transform: none !important; pointer-events: auto !important; width: auto !important; }
-  @media (prefers-reduced-motion: reduce) { .kb-cue i { animation: none; } }
+  @media (max-height: 640px) and (min-width: 761px) { .kb-card ul { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .kb-cue i { animation: none; } .kbs-veil, .kb-card { transition: none; } }
 </style>
 
 <div class="vload" id="vload" aria-label="Opening animation">
@@ -3889,6 +3930,17 @@
 <canvas id="dust" aria-hidden="true"></canvas>
 
 <div id="spacer"></div>
+
+<!-- The keyboard: fixed behind every page; pages open over it -->
+<div class="kbs" id="kbStage">
+  <canvas class="kbs-canvas" id="kbCanvas" aria-hidden="true"></canvas>
+  <div class="kbs-poster" aria-hidden="true"></div>
+  <div class="kb-card" id="kbCard" aria-live="polite"></div>
+  <div class="kbs-progress" id="kbProgress" aria-hidden="true"><span id="kbProgressN"></span><i><b id="kbProgressBar"></b></i></div>
+</div>
+<div class="kbs-veil" aria-hidden="true"></div>
+<button class="panel-x" id="panelClose" type="button" hidden aria-label="Close and go back to the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Esc</span></button>
+<div class="kbs-dock" id="kbDock"></div>
 
 <main class="wrap" id="view" tabindex="-1"></main>
 
@@ -6525,16 +6577,23 @@ function bootPortfolio() {
   }
 
   /* =========================================================
-     v2: THE KEYBOARD
-     A laptop on a desk, a full-size keyboard in front of it. Scrolling sits
-     the visitor down and moves the camera onto the board; each career step
-     lights its key and the right hand presses it, oldest first, the latest
-     last. Hovering a lit key shows the same card scrolling does; pressing it
-     (pointer, touch or the visitor's own keyboard) jumps to that step. The
-     3D scene is docs/vendor/v2-scene.js (three.js), loaded after first paint.
+     v2: THE KEYBOARD - the whole site on one desktop keyboard
+     =========================================================
+     The page opens on a desk on pure black. The first scroll zooms down to a
+     top view of the keyboard, and every later scroll glides the camera to the
+     next key, in the order the site reads: about, the story, each role oldest
+     first, the projects, then the rest. Every part of the site is a key:
+     company logos on letters, projects on F1-F4, navigation on the number
+     pad, actions on the left, the story on the volume roller. Opening a key
+     shows its page in a panel over the dimmed keyboard; closing it lands on
+     the same key. KB_KEYS drives all of it: the 3D keys, the scroll stops,
+     the visitor's own keys and the flat keyboard of buttons that stands in
+     for the 3D one (screen readers, reduced motion, no WebGL).
+     The 3D scene is docs/vendor/v2-scene.js (three.js), loaded after first paint.
      ========================================================= */
   var KB_ICONS = {
     play: "M8 5v14l11-7z",
+    yt: "M3 6h18v12H3zM10 9.5l4.5 2.5-4.5 2.5z",
     case: "M3 8h18v11H3zM8 8V5h8v3",
     grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
     doc: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7",
@@ -6542,7 +6601,17 @@ function bootPortfolio() {
     spark: "M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6",
     bolt: "M13 2 3 14h9l-1 8 10-12h-9l1-8z",
     team: "M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5",
-    skip: "M5 5l7 7-7 7M13 5l7 7-7 7"
+    user: "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6",
+    flask: "M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.5 15h9",
+    bulb: "M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z",
+    peak: "M3 20l6-10 4 6 3-4 5 8z",
+    route: "M6 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM6 15V9a3 3 0 0 1 3-3h7M18 9v6a3 3 0 0 1-3 3H8",
+    book: "M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7",
+    mail: "M3 6h18v12H3zM3 7l9 6 9-6",
+    top: "M12 19V5M5 12l7-7 7 7",
+    linkedin: "M4 9h4v11H4zM6 3.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM10 9h4v2c.6-1.2 2-2.2 3.6-2.2 2.6 0 3.4 1.7 3.4 4.2V20h-4v-6c0-1.2-.4-2-1.6-2s-1.4.9-1.4 2v6h-4z",
+    bike: "M5 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 18a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM5 15l4-7h5l5 7M9 8l3 7h2M13 5h3",
+    voice: "M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"
   };
   function kbJourney(org) {
     for (var i = 0; i < JOURNEY.length; i++) {
@@ -6556,114 +6625,146 @@ function bootPortfolio() {
     for (var i = 0; i < WORK.length; i++) if (WORK[i].org === org) return WORK[i];
     return null;
   }
-  /* Career steps, oldest first, each on the key that suits it: F for the
-     fest, A for AIESEC, Y for Yapita, C for Cordelia, V for Chat360's voice
-     AI, N for Nosh House, E for Events Fusion, M for Masters' Union. */
-  var KB_ROLES = [
-    { id: "fest", code: "KeyF", key: "F", org: "College Fest", mark: "FEST", year: "2018" },
-    { id: "aiesec", code: "KeyA", key: "A", org: "AIESEC", logo: "images/logos/aiesec.webp", year: "2020" },
-    { id: "yapita", code: "KeyY", key: "Y", org: "Yapita Health", logo: "images/logos/yapita-health.webp", year: "2023" },
-    { id: "cordelia", code: "KeyC", key: "C", org: "Cordelia Cruises", logo: "images/logos/cordelia.webp", crop: [0, 0, 170, 160], year: "2023" },
-    { id: "chat360", code: "KeyV", key: "V", org: "Chat360", logo: "images/logos/chat360.webp", crop: [0, 0, 168, 160], year: "2025" },
-    { id: "nosh", code: "KeyN", key: "N", org: "Nosh House Cafe", logo: "images/logos/nosh-house.webp", year: "2025" },
-    { id: "ef", code: "KeyE", key: "E", org: "Events Fusion", mark: "EF", year: "2025" },
-    { id: "mu", code: "KeyM", key: "M", org: "Masters' Union", logo: "images/logos/masters-union.webp", crop: [0, 0, 160, 160], dark: true, year: "2026" }
+  /* Every key that holds part of the site. kind: role (a company, on the
+     letter that suits it), project (F1-F4), story (the volume roller), nav
+     (the number pad) and action (the left side). act is what pressing it
+     does: a page (go), the film, the Ask bar, back to the top, or LinkedIn.
+     The career runs oldest first: F for the fest, A for AIESEC, Y for
+     Yapita, C for Cordelia, V for Chat360's voice AI, N for Nosh House, E for
+     Events Fusion, M for Masters' Union. */
+  var KB_KEYS = [
+    { id: "story", code: "VolumeRoller", kind: "story", icon: "voice", title: "Hear my story", sub: "A five-minute film, captioned", text: "My path so far, told in my own voice.", go: "Hear my story", act: "film" },
+    { id: "fest", code: "KeyF", kind: "role", org: "College Fest", mark: "FEST", year: "2018" },
+    { id: "aiesec", code: "KeyA", kind: "role", org: "AIESEC", logo: "images/logos/aiesec.webp", year: "2020" },
+    { id: "yapita", code: "KeyY", kind: "role", org: "Yapita Health", logo: "images/logos/yapita-health.webp", crop: [0, 0, 318, 112], year: "2023" },
+    { id: "cordelia", code: "KeyC", kind: "role", org: "Cordelia Cruises", logo: "images/logos/cordelia.webp", crop: [0, 0, 170, 160], year: "2023" },
+    { id: "chat360", code: "KeyV", kind: "role", org: "Chat360", logo: "images/logos/chat360.webp", crop: [0, 0, 168, 160], year: "2025" },
+    { id: "nosh", code: "KeyN", kind: "role", org: "Nosh House Cafe", logo: "images/logos/nosh-house.webp", tile: true, year: "2025" },
+    { id: "ef", code: "KeyE", kind: "role", org: "Events Fusion", mark: "EF", year: "2025" },
+    { id: "mu", code: "KeyM", kind: "role", org: "Masters' Union", logo: "images/logos/masters-union.webp", crop: [10, 28, 112, 104], year: "2026" },
+    { id: "p1", code: "F1", kind: "project", project: 0, logo: "images/logos/tragenie.webp" },
+    { id: "p2", code: "F2", kind: "project", project: 1, logo: "images/logos/blankstore.webp", tile: true },
+    { id: "p3", code: "F3", kind: "project", project: 2, icon: "bolt" },
+    { id: "p4", code: "F4", kind: "project", project: 3, icon: "team" },
+    { id: "about", code: "Numpad7", kind: "nav", icon: "user", label: "About", title: "About me", sub: "Different experiences. A wider way of thinking.", go: "Open About", act: "#/about" },
+    { id: "experience", code: "Numpad8", kind: "nav", icon: "case", label: "Roles", title: "Experience", sub: "From design to AI products and business ownership.", text: "Roles and responsibilities, from sponsorship head at a college fest to owning a P&L.", go: "See every role", act: "#/experience" },
+    { id: "work", code: "Numpad9", kind: "nav", icon: "grid", label: "Work", title: "Selected work", sub: "Real decisions and outcomes.", text: "Enterprise Voice AI, digital customer experiences and end-to-end business ownership.", go: "View selected work", act: "#/work" },
+    { id: "lab", code: "Numpad4", kind: "nav", icon: "flask", label: "Lab", title: "The lab", sub: "Things I built because I wanted to know if they'd work", text: "Self-directed work, separate from client projects.", go: "Open the lab", act: "#/lab" },
+    { id: "thinking", code: "Numpad5", kind: "nav", icon: "bulb", label: "Method", title: "How I work through a problem", sub: "Thinking", text: "This is a real sequence, not a diagram for a slide.", go: "See the method", act: "#/thinking" },
+    { id: "beyond", code: "Numpad6", kind: "nav", icon: "peak", label: "Beyond", title: "Beyond", sub: "What I do when nobody is paying me to", text: "The Himalayas, the abacus, and everything nobody paid me to do.", go: "Look around", act: "#/beyond" },
+    { id: "trip", code: "Numpad1", kind: "nav", icon: "route", label: "Trip", title: "What I've been up to", sub: "Lately", text: "One trip, stop by stop: how each stretch went, and what it changed in how I work.", go: "Follow the trip", act: "#/trip" },
+    { id: "youtube", code: "Numpad2", kind: "nav", icon: "yt", label: "Video", title: "My story, in five minutes", sub: "Watch on YouTube", text: "An animated short on how I got here: the work, the teams, and the trip in between.", go: "Watch it", act: "#/youtube" },
+    { id: "storypage", code: "Numpad3", kind: "nav", icon: "book", label: "Story", title: "The way I think came before the job title", sub: "Story", text: "How I think, why I travel alone, and what either has to do with building product.", go: "Read the story", act: "#/story" },
+    { id: "resume", code: "Numpad0", kind: "nav", icon: "doc", label: "Résumé", title: "Résumé", sub: "Experience, in one place", text: "Every role on one page, with the download.", go: "Open the résumé", act: "#/resume" },
+    { id: "contact", code: "NumpadDecimal", kind: "nav", icon: "mail", label: "Contact", title: "Let's talk", sub: "Contact", text: "Open to AI and product management roles.", go: "Get in touch", act: "#/contact" },
+    { id: "connect", code: "NumpadEnter", kind: "nav", icon: "arrow", label: "Let's connect", title: "Let's connect", sub: "Email, phone or LinkedIn", text: "Open to AI and product management roles.", go: "Let's connect", act: "#/contact" },
+    { id: "top", code: "Escape", kind: "action", icon: "top", label: "Top", title: "Back to the desk", sub: "The start", text: "Back to where the page began.", go: "Back to the top", act: "top" },
+    { id: "ask", code: "Tab", kind: "action", icon: "spark", label: "Ask", title: "Ask this portfolio", sub: "Answers come from this site", text: "Type a question in the bar at the bottom.", go: "Ask a question", act: "ask" },
+    { id: "caps", code: "CapsLock", kind: "action", icon: "doc", label: "Résumé", title: "Résumé", sub: "Experience, in one place", text: "Every role on one page, with the download.", go: "Open the résumé", act: "#/resume" },
+    { id: "shift", code: "ShiftLeft", kind: "action", icon: "arrow", label: "Let's connect", title: "Let's connect", sub: "Email, phone or LinkedIn", text: "Open to AI and product management roles.", go: "Let's connect", act: "#/contact" },
+    { id: "linkedin", code: "ControlLeft", kind: "action", icon: "linkedin", label: "LinkedIn", title: "LinkedIn", sub: "linkedin.com/in/avinashdevg", text: "My profile, in a new tab.", go: "Open LinkedIn", act: "linkedin" },
+    { id: "rate", code: "AltLeft", kind: "action", icon: "bike", label: "Rate", title: "Rate this portfolio", sub: "Rev a motorbike", text: "Hold the throttle: a little is 1, a lot is 5.", go: "Take the ride", act: "#/rate" }
   ];
-  var KB_EXTRAS = [
-    { id: "story", code: "Space", key: "Space", label: "Hear my story", icon: "play", title: "Hear my story", sub: "A five-minute film, captioned", text: "My path so far, told in my own voice. Opens the player.", go: "Play the film", act: "story" },
-    { id: "exp", code: "KeyX", key: "X", label: "Experiences", icon: "case", title: "Experiences", sub: "Every role, in order", text: "The full list of roles and what each one involved.", go: "See every role", href: "#/experience" },
-    { id: "work", code: "KeyW", key: "W", label: "Work", icon: "grid", title: "Selected work", sub: "Case studies", text: "The case studies, with the numbers behind them.", go: "View selected work", href: "#/work" },
-    { id: "resume", code: "KeyR", key: "R", label: "Résumé", icon: "doc", title: "Résumé", sub: "One page", text: "Download my résumé.", go: "Download résumé", act: "resume" },
-    { id: "connect", code: "Enter", key: "Enter", label: "Let's connect", icon: "arrow", title: "Let's connect", sub: "Email, phone or LinkedIn", text: "The quickest ways to reach me.", go: "Get in touch", href: "#/contact" },
-    { id: "ask", code: "Slash", key: "/", label: "Ask", icon: "spark", title: "Ask this portfolio", sub: "Answers come from this site", text: "Type a question in the bar below the keyboard.", go: "Ask a question", act: "ask" },
-    { id: "p1", code: "Numpad1", key: "1", label: "Tragenie", logo: "images/logos/tragenie.webp", project: 0 },
-    { id: "p2", code: "Numpad2", key: "2", label: "BlankStore", logo: "images/logos/blankstore.webp", project: 1 },
-    { id: "p3", code: "Numpad3", key: "3", label: "Courier AI", icon: "bolt", project: 2 },
-    { id: "p4", code: "Numpad4", key: "4", label: "Workforce", icon: "team", project: 3 }
-  ];
-  function kbItem(id) {
-    for (var i = 0; i < KB_ROLES.length; i++) if (KB_ROLES[i].id === id) return { role: KB_ROLES[i], i: i };
-    for (var j = 0; j < KB_EXTRAS.length; j++) if (KB_EXTRAS[j].id === id) return { extra: KB_EXTRAS[j] };
-    return null;
+  /* the scroll stops, in the order the site reads; where two keys do the
+     same thing (Résumé, Let's connect) the stop is the one the order needs */
+  var KB_ORDER = ["about", "story", "fest", "aiesec", "yapita", "cordelia", "chat360", "nosh", "ef", "mu",
+    "p1", "p2", "p3", "p4", "lab", "beyond", "trip", "thinking", "caps", "connect"];
+  var KB_ROLE_IDS = KB_KEYS.filter(function (k) { return k.kind === "role"; }).map(function (k) { return k.id; });
+  var KB_BY_ID = {}, KB_BY_CODE = {};
+  KB_KEYS.forEach(function (k) { KB_BY_ID[k.id] = k; KB_BY_CODE[k.code] = k; });
+  // roles open their case study when there is one, else the experience page
+  KB_KEYS.forEach(function (k) {
+    if (k.kind === "role") { var w = kbWork(k.org); k.act = w ? "#/work/" + w.slug : "#/experience"; }
+    if (k.kind === "project") k.act = "#/lab/" + k.project;
+  });
+  function kbKeyName(k) {
+    if (k.kind === "role") return k.org === "Masters' Union" ? "Masters’ Union" : k.org;
+    if (k.kind === "project") return EXPERIMENTS[k.project].title;
+    return k.title;
   }
-  function kbRoleInfo(r) {
-    var j = kbJourney(r.org), w = kbWork(r.org);
+  /* the key a visitor presses for it, as it is printed */
+  function kbKeyCap(k) {
+    var c = k.code;
+    if (/^Key/.test(c)) return c.slice(3);
+    if (/^Numpad\d$/.test(c)) return c.slice(6);
+    return { VolumeRoller: "Roller", NumpadDecimal: ".", NumpadEnter: "Enter", Escape: "Esc", Tab: "Tab", CapsLock: "Caps", ShiftLeft: "Shift", ControlLeft: "Ctrl", AltLeft: "Alt" }[c] || c;
+  }
+  function kbRoleInfo(k) {
+    var j = kbJourney(k.org), w = kbWork(k.org);
     var meta = j ? j.meta.split(" / ") : [w ? w.when : "", w ? w.where : ""];
     return {
       role: j ? j.role : (w ? w.role : ""),
       when: meta[0], where: meta[1] || "",
       points: j ? j.points : (w ? [w.line] : []),
-      href: w ? "#/work/" + w.slug : "#/experience",
       go: w ? "Open the case study" : "See every role"
     };
   }
-  function kbLogoHtml(x) {
-    var dark = x.dark ? " is-dark" : "";
-    if (x.logo) return '<span class="kb-card-logo' + dark + '"><img src="' + x.logo + '" alt="" width="40" height="40" decoding="async"></span>';
-    if (x.icon) return '<span class="kb-card-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KB_ICONS[x.icon] + '"/></svg></span>';
-    return '<span class="kb-card-logo"><b>' + esc(x.mark || "") + '</b></span>';
+  function kbLogoHtml(k, size) {
+    if (k.logo) return '<span class="kb-logo' + (k.tile ? " is-tile" : "") + '"><img src="' + k.logo + '" alt="" width="' + size + '" height="' + size + '" decoding="async"' +
+      (k.crop ? ' style="object-position:0 50%"' : "") + '></span>';
+    if (k.icon) return '<span class="kb-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + KB_ICONS[k.icon] + '"/></svg></span>';
+    return '<span class="kb-logo"><b>' + esc(k.mark || "") + '</b></span>';
   }
   function kbCardHtml(id) {
-    var it = kbItem(id); if (!it) return "";
-    var k, head, sub, pts, href, go, key;
-    if (it.role) {
-      var r = it.role, info = kbRoleInfo(r);
-      k = r.year + " · Step " + (it.i + 1) + " of " + KB_ROLES.length;
-      head = info.role; sub = r.org + (info.where ? " · " + info.where : "") + " · " + info.when;
-      pts = info.points; href = info.href; go = info.go; key = r.key;
+    var k = KB_BY_ID[id]; if (!k) return "";
+    var kick, head, sub, pts, go, cp = KB_ORDER.indexOf(id);
+    if (k.kind === "role") {
+      var info = kbRoleInfo(k), ri = KB_ROLE_IDS.indexOf(id);
+      kick = k.year + " · Role " + (ri + 1) + " of " + KB_ROLE_IDS.length;
+      head = info.role; sub = kbKeyName(k) + (info.where ? " · " + info.where : "") + " · " + info.when;
+      pts = info.points; go = info.go;
+    } else if (k.kind === "project") {
+      var p = EXPERIMENTS[k.project];
+      kick = "Project · " + p.status; head = p.title; sub = "Built on my own time";
+      pts = [p.problem]; go = "Open the project";
     } else {
-      var x = it.extra;
-      if (x.project != null) {
-        var p = EXPERIMENTS[x.project];
-        k = "Project · " + p.status; head = p.title; sub = "Built on my own time";
-        pts = [p.problem]; href = "#/lab"; go = "See the experiments";
-      } else {
-        k = "Shortcut"; head = x.title; sub = x.sub; pts = [x.text]; href = x.href || "#"; go = x.go;
-      }
-      key = x.key;
+      kick = k.kind === "nav" ? "Go to" : k.kind === "story" ? "Story" : "Action";
+      head = k.title; sub = k.sub; pts = k.text ? [k.text] : []; go = k.go;
     }
-    var logoSrc = it.role || it.extra;
-    return '<p class="kb-card-k">' + esc(k) + '</p>' +
-      '<div class="kb-card-h">' + kbLogoHtml(logoSrc) + '<div><h3>' + esc(head) + '</h3><p class="kb-card-sub">' + esc(sub) + '</p></div></div>' +
+    var href = /^#/.test(k.act) ? k.act : k.act === "linkedin" ? PROFILE.linkedin : "#/";
+    return '<p class="kb-card-k">' + esc(kick) + (cp >= 0 ? '<span>' + (cp + 1) + ' / ' + KB_ORDER.length + '</span>' : "") + '</p>' +
+      '<div class="kb-card-h">' + kbLogoHtml(k, 40) + '<div><h3>' + esc(head) + '</h3><p class="kb-card-sub">' + esc(sub) + '</p></div></div>' +
       (pts && pts.length ? '<ul>' + pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : "") +
-      '<div class="kb-card-foot"><a class="kb-card-go" href="' + esc(href) + '" data-kb-go="' + esc(id) + '">' + esc(go) + '</a>' +
-      '<p class="kb-card-key">Key <kbd class="kb-kbd">' + esc(key) + '</kbd></p></div>';
+      '<div class="kb-card-foot"><a class="kb-card-go" href="' + esc(href) + '" data-kb-go="' + esc(id) + '"' +
+        (k.act === "linkedin" ? ' target="_blank" rel="noreferrer"' : "") + '>' + esc(go) + '</a>' +
+      '<p class="kb-card-key">Key <kbd class="kb-kbd">' + esc(kbKeyCap(k)) + '</kbd></p></div>';
   }
-  function kbMarkup() {
-    var steps = KB_ROLES.map(function (r, i) {
-      var info = kbRoleInfo(r);
-      return '<li><button class="kb-step" type="button" data-kb="' + r.id + '" aria-label="' + esc(r.year + ", " + info.role + ", " + r.org) + '">' +
-        '<b>' + esc(r.org === "Masters' Union" ? "Masters’ Union" : r.org) + '</b><span>' + esc(r.year) + '</span></button>' +
-        '<div class="kb-card kb-static-card" hidden>' + kbCardHtml(r.id) + '</div></li>';
-    }).join("");
-    var keys = KB_ROLES.map(function (r) { return '<kbd class="kb-kbd">' + r.key + '</kbd>'; }).join("");
-    // a div, not a section: every section is a scroll scene the motion engine
-    // transforms, and a transformed ancestor breaks the pin
-    return '<div class="kb" id="kb" role="region" aria-labelledby="kbTitle">' +
-      '<div class="kb-pin" id="kbPin">' +
-        '<div class="kb-poster" aria-hidden="true"></div>' +
-        '<canvas class="kb-canvas" id="kbCanvas" aria-hidden="true"></canvas>' +
-        '<div class="kb-intro" id="kbIntro">' +
-          '<p class="kb-kicker">AI product manager · Avinash Garudapalli</p>' +
-          '<h2 id="kbTitle">My career, one key at a time</h2>' +
-          '<p class="kb-intro-live">Scroll to sit down at my desk. Each role lights a key and gets pressed, oldest first.</p>' +
-          '<p class="kb-intro-static">Every role so far, oldest first. Open any one for the details.</p>' +
-          '<p class="kb-cue"><i aria-hidden="true"></i>Scroll</p>' +
-        '</div>' +
-        '<a class="kb-skip" href="#kbAfter" id="kbSkip">Skip the keyboard</a>' +
-        '<div class="kb-card" id="kbCard" aria-live="polite"></div>' +
-        '<div class="kb-dock">' +
-          '<ol class="kb-steps" id="kbSteps" aria-label="Career steps">' + steps + '</ol>' +
-          '<p class="kb-hint" id="kbHint"><span class="kb-hint-keys">Press ' + keys + ' on your keyboard, or <kbd class="kb-kbd">Space</kbd> for my story</span><span class="kb-hint-touch">Tap a lit key, or a step above</span></p>' +
-          askBar() +
-        '</div>' +
+  /* the keyboard as buttons: screen readers and keyboard users always have
+     it, and it is what everyone sees without the 3D scene */
+  function kbDomKeys() {
+    var groups = [
+      ["My career, oldest first", KB_KEYS.filter(function (k) { return k.kind === "role"; })],
+      ["Story and projects", KB_KEYS.filter(function (k) { return k.kind === "story" || k.kind === "project"; })],
+      ["Go to", KB_KEYS.filter(function (k) { return k.kind === "nav"; })],
+      ["Actions", KB_KEYS.filter(function (k) { return k.kind === "action"; })]
+    ];
+    return '<nav class="kbd" id="kbDom" aria-label="The keyboard: every part of this portfolio">' + groups.map(function (g) {
+      return '<div class="kbd-group"><h2 class="kbd-h">' + esc(g[0]) + '</h2><ul class="kbd-keys">' + g[1].map(function (k) {
+        var sub = k.kind === "role" ? k.year : k.kind === "project" ? EXPERIMENTS[k.project].status : k.sub;
+        return '<li><button class="kbd-key" type="button" data-kb="' + k.id + '">' + kbLogoHtml(k, 36) +
+          '<span class="kbd-name"><b>' + esc(kbKeyName(k)) + '</b><span>' + esc(sub) + '</span></span>' +
+          '<kbd class="kb-kbd" aria-hidden="true">' + esc(kbKeyCap(k)) + '</kbd></button></li>';
+      }).join("") + '</ul></div>';
+    }).join("") + '</nav>';
+  }
+  function kbHomeHtml() {
+    return '<div class="kbh" id="kbHome">' +
+      '<div class="kbh-intro" id="kbIntro">' +
+        '<p class="kb-kicker">AI product manager</p>' +
+        '<h1 id="kbTitle">Avinash Garudapalli</h1>' +
+        '<p class="kbh-live">My whole portfolio lives on this keyboard. Scroll to sit down, then keep scrolling: it moves key by key.</p>' +
+        '<p class="kbh-flat">My whole portfolio, as a keyboard. Each key opens one part of it.</p>' +
+        '<p class="kb-cue"><i aria-hidden="true"></i>Scroll</p>' +
       '</div>' +
-    '</div><div id="kbAfter" tabindex="-1"></div>';
+      '<div class="kbh-runway" id="kbRunway" aria-hidden="true"></div>' +
+      kbDomKeys() +
+    '</div>';
   }
 
-  var kbApi = null, kbST = null, kbLoad = null, kbStep = -2, kbHover = null, kbJump = null, kbKeysBound = false, kbResizeBound = false;
-  var KB_ZOOM = 1.1, KB_TAIL = 0.45;
-  function kbSeg() { return window.innerWidth <= 760 ? 0.7 : 0.8; }
+  /* ---------- state ---------- */
+  var kbApi = null, kbLoad = null, kbFlatMode = false, kbHover = null, kbFocusKey = null, kbCp = -1, kbS = 0;
+  var kbLast = null, kbPrevRoute = null, kbEscAt = 0, kbCapsAt = 0, kbMod = null, kbBooted = false, kbFocusTimer = 0, kbFocusY = 0;
+  var KB_ZOOM = 1, KB_SEG = 0.85;
   // asked once: every probe is a WebGL context of its own, and browsers drop
   // the oldest live one past their limit, which may be a scene on screen
   var kbGL = null;
@@ -6677,134 +6778,215 @@ function bootPortfolio() {
     }
     return kbGL;
   }
-  function kbStatic(sec) {
-    sec.classList.add("is-static");
-    Array.prototype.forEach.call(sec.querySelectorAll(".kb-static-card"), function (c) { c.hidden = false; });
+  function kbHome() { return (window.location.hash || "#/") === "#/"; }
+  function kbVh() { return window.innerHeight; }
+  // scroll position of a stop: 0 the desk, 1 the top view, 2 + i checkpoint i
+  function kbStopY(s) { return Math.round((s <= 1 ? s * KB_ZOOM : KB_ZOOM + (s - 1) * KB_SEG) * kbVh()); }
+  function kbPathAt(y) { var v = y / kbVh(); return v <= KB_ZOOM ? v / KB_ZOOM : 1 + (v - KB_ZOOM) / KB_SEG; }
+
+  /* the runway the page scrolls over, with a snap point on every stop */
+  function kbLayout() {
+    var run = el("kbRunway");
+    if (!run) return;
+    if (kbFlatMode) { run.style.height = ""; run.innerHTML = ""; return; }
+    var n = KB_ORDER.length, html = "";
+    for (var s = 0; s <= n + 1; s++) html += '<i class="kbh-stop" style="top:' + kbStopY(s) + 'px"></i>';
+    run.innerHTML = html;
+    run.style.height = (kbStopY(n + 1) + kbVh()) + "px";
+  }
+  function kbScreenFor(cp) {
+    if (cp < 0) return { kicker: "AI product manager", title: "Avinash Garudapalli", sub: "My whole portfolio lives on this keyboard. Scroll to sit down.", big: true };
+    var k = KB_BY_ID[KB_ORDER[cp]];
+    return { kicker: k.kind === "role" ? k.year : k.kind === "project" ? "Project" : k.sub, title: kbKeyName(k), sub: k.kind === "role" ? kbRoleInfo(k).role : (k.kind === "project" ? EXPERIMENTS[k.project].status : k.text || ""), of: KB_ORDER.length, at: cp };
   }
   function kbShowCard(id) {
     var card = el("kbCard"); if (!card) return;
-    if (!id) { card.classList.remove("on"); card.removeAttribute("data-id"); return; }
+    if (!id || kbFlatMode || !kbHome()) { card.classList.remove("on"); card.removeAttribute("data-id"); return; }
     if (card.getAttribute("data-id") !== id) { card.innerHTML = kbCardHtml(id); card.setAttribute("data-id", id); }
     card.classList.add("on");
   }
-  function kbScreenFor(i) {
-    if (i < 0) return { kicker: "AI product manager", title: "Avinash Garudapalli", sub: "Scroll, or press a lit key.", big: true };
-    var r = KB_ROLES[i], info = kbRoleInfo(r);
-    return { kicker: info.when, title: r.org === "Masters' Union" ? "Masters’ Union" : r.org, sub: info.role, of: KB_ROLES.length, at: i };
-  }
-  function kbSetStep(i, fromJump) {
-    if (i === kbStep) return;
-    kbStep = i;
-    Array.prototype.forEach.call(document.querySelectorAll("#kbSteps .kb-step"), function (b, j) {
-      b.classList.toggle("on", j === i); b.classList.toggle("done", j < i);
-      if (j === i) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
-    });
-    var on = el("kbSteps") && el("kbSteps").querySelector(".kb-step.on");
-    if (on && on.scrollIntoView && window.innerWidth <= 760) {
-      var list = el("kbSteps"); list.scrollTo({ left: on.offsetLeft - list.clientWidth / 2 + on.offsetWidth / 2, behavior: "smooth" });
-    }
-    if (!kbHover) kbShowCard(i >= 0 ? KB_ROLES[i].id : null);
-    if (kbApi) {
-      kbApi.setActive(i >= 0 ? KB_ROLES[i].id : null, i >= 0);
-      kbApi.setScreen(kbScreenFor(i));
+  function kbCardFor() { return kbHover || kbFocusKey || (kbCp >= 0 ? KB_ORDER[kbCp] : null); }
+  function kbSetCp(cp) {
+    if (cp === kbCp) return;
+    kbCp = cp;
+    if (kbApi) { kbApi.setActive(cp >= 0 ? KB_ORDER[cp] : null); kbApi.setScreen(kbScreenFor(cp)); }
+    kbShowCard(kbCardFor());
+    var prog = el("kbProgress");
+    if (prog) {
+      prog.classList.toggle("on", cp >= 0);
+      if (cp >= 0) {
+        el("kbProgressN").textContent = (cp + 1) + " / " + KB_ORDER.length + " · " + kbKeyName(KB_BY_ID[KB_ORDER[cp]]);
+        el("kbProgressBar").style.transform = "scaleX(" + ((cp + 1) / KB_ORDER.length) + ")";
+      }
     }
   }
-  function kbUpdate(progress) {
-    if (!kbST) return;
-    var vh = window.innerHeight, total = (kbST.end - kbST.start) / vh;
-    var pos = progress * total;
-    var view = Math.min(1, Math.max(0, pos / KB_ZOOM));
+  function kbOnScroll() {
+    if (!kbHome() || kbFlatMode) return;
+    // scrolling on lets the path lead again, whichever key held the camera
+    if (kbFocusKey && Math.abs(window.scrollY - kbFocusY) > kbVh() * 0.4) kbHoldFocus(null);
+    kbS = kbPathAt(window.scrollY);
+    if (kbApi) kbApi.setPath(kbS);
     var intro = el("kbIntro");
-    if (intro) { intro.style.opacity = String(Math.max(0, 1 - view * 2.2)); intro.style.transform = "translateY(" + (-view * 30) + "px)"; }
-    if (kbApi) kbApi.setView(view);
-    var i = pos < KB_ZOOM * 0.92 ? -1 : Math.min(KB_ROLES.length - 1, Math.max(0, Math.floor((pos - KB_ZOOM) / kbSeg())));
-    // during a jump the hand has already gone to the key: ignore the steps
-    // the scroll passes on the way
-    if (kbJump) { if (Date.now() < kbJump.until && i !== kbJump.i) return; kbJump = null; }
-    kbSetStep(i);
+    if (intro) { var f = Math.min(1, kbS); intro.style.opacity = String(Math.max(0, 1 - f * 2.4)); intro.style.transform = "translateY(" + (-f * 24) + "px)"; }
+    var r = Math.round(kbS);
+    kbSetCp(r >= 2 && Math.abs(kbS - r) < 0.34 ? Math.min(KB_ORDER.length - 1, r - 2) : -1);
   }
-  function kbScrollTo(i) {
-    if (!kbST) return;
-    var vh = window.innerHeight;
-    var top = kbST.start + (KB_ZOOM + (i + 0.4) * kbSeg()) * vh;
-    kbJump = { i: i, until: Date.now() + 1600 };
-    // the hand goes straight to the key, without visiting every step between
-    kbStep = -3; kbSetStep(i, true);
-    window.scrollTo({ top: Math.round(top), behavior: "smooth" });
+  function kbScrollToCp(cp) {
+    var y = kbStopY(cp + 2);
+    window.scrollTo({ top: y, behavior: "instant" });
+    routeScrollPositions["#/"] = y;
+    kbOnScroll();
   }
-  function kbDo(id) {
-    var it = kbItem(id); if (!it) return;
-    if (it.role) { kbScrollTo(it.i); return; }
-    var x = it.extra;
-    if (kbApi) kbApi.press(id);
-    kbHover = null;
+
+  /* ---------- pressing a key ---------- */
+  function kbAct(k) {
+    var a = k.act;
+    if (/^#/.test(a)) { location.hash = a; return; }
+    if (a === "film") { var b = el("storyLaunch"); if (b) b.click(); }
+    else if (a === "ask") { var inp = el("askInput"); if (inp) inp.focus(); }
+    else if (a === "top") { window.scrollTo({ top: 0, behavior: reduceMotion ? "instant" : "smooth" }); }
+    else if (a === "linkedin") { window.open(PROFILE.linkedin, "_blank", "noopener"); }
+    kbHoldFocus(null, 1200);
+  }
+  function kbHoldFocus(id, ms) {
+    clearTimeout(kbFocusTimer);
+    if (ms) { kbFocusTimer = setTimeout(function () { kbHoldFocus(null); }, ms); return; }
+    kbFocusKey = id;
+    kbFocusY = window.scrollY;
+    if (kbApi) kbApi.focus(id);
+    kbShowCard(kbCardFor());
+  }
+  /* what a click, a tap, a button or the visitor's own key does: the hand
+     presses the key, and its action runs as the key goes down */
+  function kbDo(id, opts) {
+    var k = KB_BY_ID[id]; if (!k) return;
+    opts = opts || {};
+    kbLast = id;
+    // a click opens LinkedIn at once: a new tab must come from the click itself
+    var now = opts.direct && k.act === "linkedin";
+    if (now) kbAct(k);
+    var cp = KB_ORDER.indexOf(id);
+    if (!kbHome() || kbFlatMode || !kbApi) { if (!now) kbAct(k); return; }
+    // the scroll moves to the key first, so closing a page lands back on it
+    if (cp >= 0) { kbHoldFocus(null); kbScrollToCp(cp); }
+    else { kbHoldFocus(id); kbFocusTimer = setTimeout(function () { kbHoldFocus(null); }, 8000); }
     kbShowCard(id);
-    setTimeout(function () {
-      if (x.act === "story") { var b = el("storyLaunch"); if (b) b.click(); }
-      else if (x.act === "ask") { var inp = el("askInput"); if (inp) inp.focus(); }
-      else if (x.act === "resume") { window.open(PROFILE.resume, "_blank", "noopener"); }
-      else if (x.project != null) { location.hash = "#/lab"; }
-      else if (x.href) { location.hash = x.href; }
-    }, 420);
+    kbApi.press(id, function () { if (!now) kbAct(k); else kbHoldFocus(null, 1200); });
   }
+
+  /* ---------- the visitor's own keyboard ---------- */
+  function kbDialogOpen() {
+    var dialogs = document.querySelectorAll('[aria-modal="true"]');
+    for (var d = 0; d < dialogs.length; d++) if (dialogs[d].getClientRects().length) return true;
+    return false;
+  }
+  function kbTyping(t) {
+    var tag = t && t.tagName;
+    return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || !!(t && t.isContentEditable);
+  }
+  // the key a physical key means: letters by the character they type, so
+  // other layouts work; the number pad by position, mirrored on the digits
+  function kbKeyFor(e) {
+    var c = e.code;
+    if (/^Digit\d$/.test(c)) c = "Numpad" + c.slice(5);
+    if (c === "Period" || c === "NumpadComma") c = "NumpadDecimal";
+    if (/^Numpad|^F[1-4]$/.test(c)) return KB_BY_CODE[c] || null;
+    var ch = (e.key || "").toLowerCase();
+    if (ch.length === 1 && /[a-z]/.test(ch)) return KB_BY_CODE["Key" + ch.toUpperCase()] || null;
+    return null;
+  }
+  var KB_MODS = { Shift: "ShiftLeft", Control: "ControlLeft", Alt: "AltLeft" };
   function kbBindKeys() {
-    if (kbKeysBound) return;
-    kbKeysBound = true;
+    // capture: this runs before a dialog's own Esc closes it, so that Esc is
+    // the dialog's alone
     document.addEventListener("keydown", function (e) {
-      var sec = el("kb");
-      if (!sec || sec.classList.contains("is-static")) return;
-      var box = sec.getBoundingClientRect(), mid = window.innerHeight / 2;
-      if (box.top > mid || box.bottom < mid) return; // only while the keyboard fills the screen
-      if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
-      var t = e.target, tag = t && t.tagName;
-      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable)) return;
-      // a dialog (the story player, the chat) owns the keyboard while it is open
-      var dialogs = document.querySelectorAll('[aria-modal="true"]');
-      for (var d = 0; d < dialogs.length; d++) if (dialogs[d].getClientRects().length) return;
-      var code = e.code;
-      if (code === "Space" || (code === "Enter" && tag && tag !== "BODY")) return; // keep scrolling and buttons working
-      if (/^Digit[1-4]$/.test(code)) code = "Numpad" + code.slice(5);
-      var match = null;
-      KB_ROLES.concat(KB_EXTRAS).forEach(function (x) { if (x.code === code) match = x; });
-      if (!match) return;
+      if (kbMod && !KB_MODS[e.key]) kbMod.clean = false;
+      if (kbDialogOpen() || kbTyping(e.target)) return;
+      // Esc: closes an open page first; on the keyboard it goes to the top,
+      // but not straight after a close
+      if (e.key === "Escape") {
+        if (!kbHome()) { e.preventDefault(); kbClose(); kbEscAt = Date.now(); return; }
+        if (Date.now() - kbEscAt < 600 || e.repeat) return;
+        kbDo("top");
+        return;
+      }
+      if (!kbHome() || e.repeat) return;
+      if (KB_MODS[e.key]) { kbMod = { key: e.key, clean: true }; return; }
+      if (e.key === "CapsLock") { kbCaps(); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+      if (e.code === "Slash" || e.code === "NumpadDivide") { e.preventDefault(); kbDo("ask"); return; }
+      // Enter and Space keep working on buttons, links and the page scroll
+      if (e.code === "Space" || (e.code === "Enter" && e.target && e.target.tagName !== "BODY")) return;
+      var k = kbKeyFor(e);
+      if (!k) return;
       e.preventDefault();
-      kbDo(match.id);
-    });
-  }
-  function kbSetup() {
-    if (kbST) { kbST.kill(); kbST = null; }
-    if (kbApi) { kbApi.destroy(); kbApi = null; }
-    kbStep = -2; kbHover = null; kbJump = null;
-    var sec = el("kb");
-    if (!sec) return;
-    Array.prototype.forEach.call(sec.querySelectorAll("[data-kb]"), function (b) {
-      b.addEventListener("click", function () { kbDo(b.getAttribute("data-kb")); });
-    });
-    // the hash router would read #kbAfter as a page, so skip by hand
-    el("kbSkip").addEventListener("click", function (e) {
+      kbDo(k.id);
+    }, true);
+    document.addEventListener("keyup", function (e) {
+      // macOS sends caps lock's keydown when it turns on and its keyup when
+      // it turns off, so either one counts, once
+      if (e.key === "CapsLock") { if (kbHome() && !kbDialogOpen() && !kbTyping(e.target)) kbCaps(); return; }
+      var m = kbMod; kbMod = null;
+      if (!m || m.key !== e.key || !m.clean) return;
+      if (kbDialogOpen() || kbTyping(e.target) || !kbHome()) return;
+      // Alt on its own would open the window menu in some browsers
       e.preventDefault();
-      var after = el("kbAfter");
-      window.scrollTo({ top: kbST ? kbST.end + 1 : after.getBoundingClientRect().top + window.scrollY, behavior: "auto" });
-      after.focus({ preventScroll: true });
+      if (e.key === "Control") { kbShowLinkedIn(); return; }
+      kbDo(KB_BY_CODE[KB_MODS[e.key]].id);
     });
-    sec.addEventListener("click", function (e) {
-      var go = e.target.closest && e.target.closest("[data-kb-go]");
-      if (!go) return;
-      var it = kbItem(go.getAttribute("data-kb-go"));
-      if (it && it.extra && it.extra.act) { e.preventDefault(); kbDo(it.extra.id); }
-    });
-    if (!hasGsap() || staticIntro || !kbCanWebGL()) { kbStatic(sec); return; }
-    kbBindKeys();
-    kbST = window.ScrollTrigger.create({
-      id: "kb", trigger: sec, start: "top top",
-      end: function () { return "+=" + Math.round(window.innerHeight * (KB_ZOOM + KB_ROLES.length * kbSeg() + KB_TAIL)); },
-      pin: el("kbPin"), pinSpacing: true, anticipatePin: 1, invalidateOnRefresh: true, refreshPriority: 10,
-      onUpdate: function (self) { kbUpdate(self.progress); },
-      onRefresh: function (self) { kbUpdate(self.progress); }
-    });
-    kbSetStep(-1);
-    kbMount(sec);
+    // a modifier used with the mouse, the wheel or another window is not a shortcut
+    ["pointerdown", "wheel"].forEach(function (t) { window.addEventListener(t, function () { kbMod = null; }, { passive: true, capture: true }); });
+    window.addEventListener("blur", function () { kbMod = null; });
+    document.addEventListener("visibilitychange", function () { kbMod = null; });
   }
+  function kbCaps() {
+    if (Date.now() - kbCapsAt < 400) return;
+    kbCapsAt = Date.now();
+    kbDo("caps");
+  }
+  // a key released on its own cannot open a tab, so Ctrl shows the link
+  function kbShowLinkedIn() {
+    kbLast = "linkedin";
+    if (kbApi && !kbFlatMode) { kbHoldFocus("linkedin"); kbApi.press("linkedin"); kbFocusTimer = setTimeout(function () { kbHoldFocus(null); }, 6000); }
+    kbShowCard("linkedin");
+    if (kbFlatMode) { var b = document.querySelector('[data-kb="linkedin"]'); if (b) b.focus(); }
+  }
+
+  /* ---------- panels ---------- */
+  function kbClose() {
+    if (kbPrevRoute === "#/" && history.length > 1) history.back();
+    else location.hash = "#/";
+  }
+  function kbRoute(route) {
+    var home = route === "#/";
+    document.body.classList.toggle("kb-panel", !home);
+    document.body.classList.toggle("kb-at-home", home);
+    el("panelClose").hidden = home;
+    document.documentElement.classList.toggle("kb-snap", home && !kbFlatMode);
+    if (kbApi) kbApi.freeze(!home);
+    if (!home) { kbHover = null; kbShowCard(null); return; }
+    kbHoldFocus(null);
+    kbLayout();
+    kbCp = -2;
+    kbOnScroll();
+  }
+  /* after a page closes, the key it came from has the focus again */
+  function kbRefocus() {
+    if (!kbLast) return;
+    var b = document.querySelector('#kbDom [data-kb="' + kbLast + '"]');
+    if (b) b.focus({ preventScroll: true });
+  }
+
+  /* ---------- the flat keyboard: no WebGL, reduced motion, or a lost context ---------- */
+  function kbFlat() {
+    kbFlatMode = true;
+    document.body.classList.add("kb-flat");
+    document.documentElement.classList.remove("kb-snap");
+    if (kbApi) { var a = kbApi; kbApi = null; try { a.destroy(); } catch (e) { /* the context is already gone */ } }
+    kbShowCard(null);
+    kbLayout();
+  }
+
   function v2SceneLoad() {
     if (!kbLoad) {
       kbLoad = new Promise(function (res, rej) {
@@ -6817,123 +6999,89 @@ function bootPortfolio() {
     }
     return kbLoad;
   }
-  function kbMount(sec) {
-    v2SceneLoad();
-    var specs = KB_ROLES.map(function (r) {
-      return { id: r.id, code: r.code, kind: "role", logo: r.logo ? r.logo.replace(/^images\//, "") : null, crop: r.crop, dark: r.dark, mark: r.mark, label: r.year };
-    }).concat(KB_EXTRAS.map(function (x) {
-      return { id: x.id, code: x.code, kind: x.project != null ? "project" : "action", logo: x.logo ? x.logo.replace(/^images\//, "") : null, icon: x.icon ? KB_ICONS[x.icon] : null, label: x.label };
-    }));
-    kbLoad.then(function () {
-      if (!el("kb") || el("kb") !== sec) return;
+  function kbMount() {
+    var specs = KB_KEYS.map(function (k) {
+      return { id: k.id, code: k.code, kind: k.kind, logo: k.logo ? k.logo.replace(/^images\//, "") : null, crop: k.crop, tile: k.tile, mark: k.mark,
+        icon: k.icon ? KB_ICONS[k.icon] : null, label: k.kind === "nav" || k.kind === "action" ? k.label : null };
+    });
+    v2SceneLoad().then(function () {
       return window.V2Scene.mount({
-        canvas: el("kbCanvas"), base: "images/", keys: specs, screen: kbScreenFor(-1),
+        canvas: el("kbCanvas"), base: "images/", keys: specs, checkpoints: KB_ORDER, screen: kbScreenFor(-1),
         maxDpr: window.innerWidth <= 760 ? 1.5 : 1.75,
-        onHover: function (id) {
-          kbHover = id;
-          if (id) kbShowCard(id); else kbShowCard(kbStep >= 0 ? KB_ROLES[kbStep].id : null);
+        onHover: function (id) { kbHover = id; kbShowCard(kbCardFor()); },
+        onPick: function (id, e) {
+          // touch has no hover: a tap shows the card and opens the key together
+          kbHover = null;
+          kbDo(id, { direct: true, touch: e && e.pointerType === "touch" });
         },
-        onPick: function (id) { kbDo(id); }
-      }).then(function (api) {
-        if (el("kb") !== sec) { api.destroy(); return; }
-        kbApi = api;
-        window.__kb = api; // for the QA scripts
-        sec.classList.add("is-ready");
-        var s = kbStep; kbStep = -2; kbUpdate(kbST ? kbST.progress : 0); if (kbStep === -2) kbSetStep(s);
-        if (!kbResizeBound) { kbResizeBound = true; window.addEventListener("resize", function () { if (kbApi) kbApi.resize(); }); }
+        onLost: function () { kbFlat(); }
       });
-    }).catch(function () { kbStatic(sec); if (kbST) { kbST.kill(); kbST = null; } });
+    }).then(function (api) {
+      if (kbFlatMode) { api.destroy(); return; }
+      kbApi = api;
+      window.__kb = api; // for the QA scripts
+      document.body.classList.add("kb-ready");
+      kbRoute(window.location.hash || "#/");
+      window.addEventListener("resize", function () { if (kbApi) kbApi.resize(); if (kbHome()) { kbLayout(); kbOnScroll(); } });
+    }).catch(function (err) {
+      if (window.console) console.warn("3D keyboard unavailable, showing the flat one", err);
+      kbFlat();
+    });
+  }
+  /* once, at start: the stage outlives every page */
+  function kbBoot() {
+    if (kbBooted) return;
+    kbBooted = true;
+    var dock = el("kbDock");
+    // the Ask bar, fixed at the bottom; not a scroll scene, so nothing moves it
+    dock.innerHTML = askBar().replace(" data-scene", "").replace('<div class="rv">', "<div>");
+    askBind();
+    el("panelClose").addEventListener("click", kbClose);
+    document.addEventListener("click", function (e) {
+      var go = e.target.closest && e.target.closest("[data-kb-go]");
+      if (go) {
+        var k = KB_BY_ID[go.getAttribute("data-kb-go")];
+        if (k && k.act === "linkedin") return; // a real link, to a new tab
+        e.preventDefault(); kbDo(go.getAttribute("data-kb-go"));
+        return;
+      }
+      var b = e.target.closest && e.target.closest("#kbDom [data-kb]");
+      if (b) kbDo(b.getAttribute("data-kb"), { direct: true });
+    });
+    // a key button with the focus: the camera goes to that key, and its card shows
+    document.addEventListener("focusin", function (e) {
+      var b = e.target.closest && e.target.closest("#kbDom [data-kb]");
+      if (!b || kbFlatMode || !kbHome()) return;
+      kbHoldFocus(b.getAttribute("data-kb"));
+    });
+    document.addEventListener("focusout", function (e) {
+      if (e.target.closest && e.target.closest("#kbDom [data-kb]") && kbFocusKey === e.target.getAttribute("data-kb")) kbHoldFocus(null);
+    });
+    // for the QA scripts: the key map as data, the same in 3D and flat
+    window.__kbMap = { order: KB_ORDER.slice(), keys: KB_KEYS.map(function (k) { return { id: k.id, code: k.code, kind: k.kind, act: k.act }; }) };
+    window.addEventListener("scroll", kbOnScroll, { passive: true });
+    kbBindKeys();
+    if (staticIntro || !kbCanWebGL()) { kbFlat(); return; }
+    kbMount();
   }
 
-  function viewHome() {
-    var results = resultCards();
-
-    var recent = tripJourney(RECENT[0]);
-
-    var caps = Object.keys(CAPS).map(function (k, i) {
-      return '<div class="cap rv" style="--i:' + i + '"><h3>' + esc(CAPS[k].label) + '</h3>' +
-        '<p>' + esc(CAPS[k].d) + '</p></div>';
-    }).join("");
-
-    var doors = [
-      { n: "01", t: "Story", d: "How I think, why I travel alone, and what either has to do with building product.", h: "#/story", go: "Read the story" },
-      { n: "02", t: "Experience", d: "Roles and responsibilities, from sponsorship head at a college fest to owning a P&L.", h: "#/experience", go: "See every role" },
-      { n: "03", t: "Beyond", d: "The Himalayas, the abacus, and everything nobody paid me to do.", h: "#/beyond", go: "Look around" }
-    ].map(function (x, i) {
-      return '<a class="door rv" style="--i:' + i + '" href="' + x.h + '">' +
-        '<span class="door-n">' + x.n + '</span>' +
-        '<h3>' + esc(x.t) + '</h3><p>' + esc(x.d) + '</p>' +
-        '<span class="door-go">' + esc(x.go) + '</span></a>';
-    }).join("");
-
-    // Recruiter order: who and what first, then the case studies, then the
-    // proof, and the personal side last. Nothing here is new content - the
-    // hero actions only point at pages that already exist.
-    return '' + kbMarkup() +
-      '<section class="hero portrait-layout" data-scene><div class="portrait-copy">' +
-        '<p class="hero-kicker rv">// AI Product Manager · Open to product roles</p>' +
-        '<h1 class="rv">I take AI products from zero to one.</h1>' +
-        '<p class="lede rv" style="--i:1">Associate Product Manager behind Chat360’s enterprise Voice AI launch, ' +
-          'and the founder who owns every line of Nosh House Cafe’s P&amp;L. ' +
-          'Currently studying for an MBA in Technology and Business Management at Masters’ Union.</p>' +
-        '<div class="hero-acts rv" style="--i:2">' +
-          '<a class="hero-act primary" href="#/work">View selected work</a>' +
-          '<a class="hero-act" href="' + esc(PROFILE.resume) + '">Download résumé</a>' +
-          '<a class="hero-act" href="#/contact">Let’s talk</a>' +
-          '<a class="hero-act quiet" href="#/experience">All experience</a>' +
-        '</div>' +
-      '</div>' + portraitMarkup(true) + '</section>' +
-
-      storyVideo() +
-
-      '<section data-scene>' +
-        secHead("Case studies", "Three businesses. The numbers that moved.",
-          "Enterprise Voice AI, a cruise line’s app rebuilt, and a family cafe taken to break-even. " +
-          "Read the responsibility, result and full case study for each project.") +
-        '<div class="results" id="selectedResults">' + results + '</div>' +
+  /* v2 has no overview page, so the work it carried lives here: the case
+     studies, the figures, the live products and the capability map. */
+  function viewWork() {
+    return '<section>' + secHead("Case studies", "Three businesses. The numbers that moved.",
+        "Enterprise Voice AI, a cruise line’s app rebuilt, and a family cafe taken to break-even. " +
+        "Read the responsibility, result and full case study for each project.") +
+        '<div class="results" id="selectedResults">' + resultCards() + '</div>' +
         '<button class="hero-act work-more" type="button" id="workMore" aria-expanded="false" aria-controls="selectedResults">View more case studies</button>' +
       '</section>' +
-
-      // The tile field, built from the real IMPACT figures and the real
-      // SKILLS_TECH list. Every label and number here already existed in the
-      // site's data; nothing is written for the layout.
-      '<section data-scene class="band">' +
-        bentoCells() +
-      '</section>' +
-
-      '<section data-scene>' +
-        secHead("Live", "Don’t take my word for it. Open them.",
-          "Working products, not screenshots. Every one of them is live right now.") +
-        liveCards() +
-      '</section>' +
-
-      '<section data-scene>' +
-        secHead("Capability", "One thread runs through every project",
-          "Optional: pick a project to trace the skills it put to work, " +
-          "then open its case study with the button underneath.") +
-        '<div class="rv rv-scale">' + buildMap() + '</div>' +
-      '</section>' +
-
-      '<section data-scene>' +
-        secHead("Go deeper", "Pick your way in",
-          "Whatever you came to find out, it has one obvious home.") +
-        '<div class="doors">' + doors + '</div>' +
-      '</section>' +
-
-      '<section data-scene>' +
-        secHead("Lately", "What I’ve been up to",
-          "One trip, stop by stop: how each stretch went, and what it changed in how I work.") +
-        recent +
-      '</section>' +
-
-      '<section data-scene>' +
-        secHead("Contact", "Open to AI and product roles. Let’s talk.") +
-        '<div class="rv">' + contactGrid() + '</div>' +
-      '</section>';
-  }
-
-  function viewWork() {
-    return '<section>' + secHead("Work", "Selected work. Real decisions and outcomes.",
+      '<section class="band">' + bentoCells() + '</section>' +
+      '<section>' + secHead("Live", "Don’t take my word for it. Open them.",
+        "Working products, not screenshots. Every one of them is live right now.") + liveCards() + '</section>' +
+      '<section>' + secHead("Capability", "One thread runs through every project",
+        "Optional: pick a project to trace the skills it put to work, " +
+        "then open its case study with the button underneath.") +
+        '<div class="rv rv-scale">' + buildMap() + '</div></section>' +
+      '<section>' + secHead("Work", "Every case study",
       "Enterprise Voice AI, digital customer experiences and end-to-end business ownership.") +
       '<div class="results work-index">' + WORK.map(function (w) {
         return '<a class="rcard rv" href="#/work/' + w.slug + '"><span class="rcard-label">' + esc(w.org + " · " + w.role) +
@@ -7125,8 +7273,9 @@ function bootPortfolio() {
       '</section>';
   }
 
-  function viewLab() {
-    var exps = EXPERIMENTS.map(function (e, i) {
+  function viewLab(only) {
+    var one = only != null && EXPERIMENTS[only];
+    var exps = (one ? [one] : EXPERIMENTS).map(function (e, i) {
       var parts = e.parts.map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join("");
       return '<div class="exp rv rv-scale tilt" style="--i:' + i + '">' +
         '<div class="exp-top"><h3>' + esc(e.title) + '</h3><span class="status">' + esc(e.status) + '</span></div>' +
@@ -7142,8 +7291,9 @@ function bootPortfolio() {
     }).join("");
 
     return '<section>' +
-      secHead("lab", "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, operating business, prototype or concept.") +
+      secHead("lab", one ? one.title : "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, operating business, prototype or concept.") +
       '<div data-par="0.05">' + exps + '</div>' +
+      (one ? '<p class="lede rv"><a href="#/lab">See every experiment</a></p>' : "") +
     '</section>';
   }
 
@@ -7695,8 +7845,10 @@ function bootPortfolio() {
     var map = {
       "#/story": "story", "#/experience": "experience", "#/lab": "Experiments",
       "#/thinking": "Product Thinking", "#/beyond": "beyond", "#/about": "About",
-      "#/resume": "résumé", "#/contact": "contact"
+      "#/resume": "résumé", "#/contact": "contact",
+      "#/trip": "trip", "#/youtube": "video", "#/rate": "rate this portfolio"
     };
+    if (/^#\/lab\/\d+$/.test(route)) return "Experiments";
     return map[route] || "not found";
   }
 
@@ -7717,7 +7869,11 @@ function bootPortfolio() {
     var view = el("view");
     var html;
     var isHome = route === "#/";
-    rideShow(isHome);
+    kbPrevRoute = activeRoute;
+    // the ride is one live scene: it waits in the footer between visits
+    var ride = el("ride"), foot = el("siteFooter");
+    if (ride && ride.parentNode !== foot) foot.insertBefore(ride, foot.firstChild);
+    rideShow(route === "#/rate");
     if (activeEntry) scrollPositions[activeEntry] = window.scrollY;
     if (activeRoute) routeScrollPositions[activeRoute] = window.scrollY;
     var entry = history.state && history.state.agPortfolioEntry;
@@ -7733,7 +7889,12 @@ function bootPortfolio() {
     var restoreY = returning ? (scrollPositions[entry] != null ? scrollPositions[entry] : routeScrollPositions[route] || 0) : 0;
     view.style.translate = "";
 
-    if (isHome) html = viewHome();
+    if (isHome) html = kbHomeHtml();
+    else if (route === "#/trip") html = '<section>' + secHead("Lately", "What I’ve been up to",
+      "One trip, stop by stop: how each stretch went, and what it changed in how I work.") + tripJourney(RECENT[0]) + '</section>';
+    else if (route === "#/youtube") html = storyVideo();
+    else if (route === "#/rate") html = "";
+    else if (/^#\/lab\/\d+$/.test(route) && EXPERIMENTS[+route.slice(6)]) html = viewLab(+route.slice(6));
     else if (route === "#/story") html = viewStory();
     else if (route === "#/work") html = viewWork();
     else if (route === "#/experience" || route === "#/journey") html = viewExperience();
@@ -7747,6 +7908,7 @@ function bootPortfolio() {
     else html = viewMissing();
 
     view.innerHTML = html;
+    if (route === "#/rate" && ride) view.appendChild(ride);
     if (!view.querySelector("h1")) {
       var firstHeading = view.querySelector("h2");
       if (firstHeading) firstHeading.outerHTML = firstHeading.outerHTML.replace(/h2/g, "h1");
@@ -7796,7 +7958,7 @@ function bootPortfolio() {
     }
     closeMenu();
 
-    if (isHome) { bindMap(); askBind(); bindRails(); bindSkillDisclosures(); }
+    if (route === "#/work") { bindMap(); bindRails(); bindSkillDisclosures(); }
     preparePageLinks();
     // the lab now lives on the Chat360 case study, so bind it wherever it rendered
     if (el("lab")) labBind();
@@ -7804,9 +7966,11 @@ function bootPortfolio() {
     if (el("journey")) { requestAnimationFrame(journeyLayout); setTimeout(journeyLayout, 900); }
 
     motionRoute(isHome && DESK_INTRO);
+    kbRoute(route);
     countUp();
     requestAnimationFrame(function () {
-      if (pageHeading && (!isHome || restoreY > 0)) pageHeading.focus({ preventScroll: true });
+      if (isHome && returning) kbRefocus();
+      else if (pageHeading && !isHome) pageHeading.focus({ preventScroll: true });
       if (returning) {
         window.scrollTo({ top: restoreY, behavior: "instant" });
         M.sy = restoreY;
@@ -8385,7 +8549,7 @@ function bootPortfolio() {
       '</div>' +
       '<p class="foot-credit">3D hands: the WebXR generic hand model, © 2019 Amazon, used under the MIT licence.</p>' +
     '</div>';
-    rideShow((window.location.hash || "#/") === "#/");
+    rideShow((window.location.hash || "#/") === "#/rate");
   }
 
   /* =========================================================
@@ -9343,7 +9507,6 @@ function bootPortfolio() {
     setupReveals();
     setupMapDraw();
     bindTilt();
-    kbSetup();
     setupHScroll();
     setupDust();
     setupIntroST(isHome);
@@ -9657,6 +9820,7 @@ function bootPortfolio() {
 
   window.addEventListener("hashchange", render);
   renderFooter();
+  kbBoot();
   render();
   if (window.__vload) window.__vload.ready = true;
   if (window.__vload && window.__vload.skipRequested && (window.location.hash || "#/") === "#/") {

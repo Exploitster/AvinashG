@@ -9,6 +9,10 @@ export function loadHands(base) {
   const loader = new GLTFLoader();
   return Promise.all([loader.loadAsync(base + "v2/hand-right.glb"), loader.loadAsync(base + "v2/hand-left.glb")]);
 }
+/* one hand only, for a scene that never shows the other */
+export function loadHand(base, side) {
+  return new GLTFLoader().loadAsync(base + "v2/hand-" + side + ".glb");
+}
 
 /* ---------- hands ---------- */
 /* The WebXR hand's joints are all children of one root (each joint is

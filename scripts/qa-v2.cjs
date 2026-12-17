@@ -1,25 +1,20 @@
 /**
- * The laptop version (/v2.html): its 3D keyboard career walk and the
- * first-person bike ride, tested in a real browser over HTTP, so the hand
- * models and the scene bundle load as they do for visitors.
+ * The keyboard version (/v2.html): the whole site on one 3D desktop keyboard,
+ * tested in a real browser over HTTP, so the hand model and the scene bundle
+ * load as they do for visitors.
  *
- * Headless Chromium draws WebGL in software (SwiftShader), so every wait is on
- * the page's own signals (#kb.is-ready, window.__kb, #rideStage.is-3d), never a
- * fixed sleep, and the camera is given time to come to rest before pointing at
- * a key.
+ * Headless Chromium draws WebGL in software (SwiftShader), slowly, so every
+ * wait is on the page's own signals (body.kb-ready, window.__kb, the route,
+ * the hand going away), never a fixed sleep standing in for an animation.
  *
  *   node scripts/build-site.mjs && node scripts/qa-v2.cjs
  */
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 
-const SRC = fs.readFileSync(path.resolve(__dirname, "../design/v2/avinash-laptop.html"), "utf8");
-const ROLES = eval(/var KB_ROLES = (\[[\s\S]*?\n {2}\]);/.exec(SRC)[1]);
 const PAGE = "v2.html";
 
-/* Counts the WebGL contexts the page creates, and how many are still live. */
+/* Counts the WebGL contexts the page creates, how many are live, and draws. */
 function countContexts() {
   const made = [];
   const orig = HTMLCanvasElement.prototype.getContext;
@@ -30,7 +25,7 @@ function countContexts() {
   };
   window.__glLive = () => made.filter(c => !c.isContextLost()).length;
   window.__glMade = () => made.length;
-  // every draw call, to tell whether a scene is still rendering
+  window.__glOf = canvas => made.find(c => c.canvas === canvas);
   let draws = 0;
   for (const P of [window.WebGL2RenderingContext, window.WebGLRenderingContext]) {
     if (!P) continue;
@@ -61,30 +56,43 @@ async function open(browser, base, opts) {
   return { context, page, errors, warnings, requests };
 }
 
-async function kbBounds(page) {
-  return page.evaluate(() => { const t = ScrollTrigger.getById("kb"); return { start: t.start, end: t.end }; });
+const hash = page => page.evaluate(() => location.hash.replace(/^#?\/?$/, ""));
+const atHome = page => page.waitForFunction(() => /^#?\/?$/.test(location.hash) && document.body.classList.contains("kb-at-home"), null, { timeout: 30000 });
+const routeIs = (page, h) => page.waitForFunction(x => location.hash === x, h, { timeout: 30000 });
+/* a press has finished once the hand has gone again */
+async function pressDone(page) {
+  await page.waitForTimeout(120);
+  await page.waitForFunction(() => !window.__kb || !window.__kb.handVisible(), null, { timeout: 30000 });
 }
-
-/* Scroll into the board and wait for the camera to stop moving. */
-async function settleOn(page, frac, probe) {
-  const st = await kbBounds(page);
-  await page.evaluate(([s, e, f]) => scrollTo(0, s + (e - s) * f), [st.start, st.end, frac]);
+/* the scroll position of checkpoint i: the page's own runway stop */
+const stopY = (page, i) => page.evaluate(n => document.querySelectorAll("#kbRunway .kbh-stop")[n + 2].offsetTop, i);
+async function toCheckpoint(page, i) {
+  const y = await stopY(page, i);
+  await page.evaluate(v => scrollTo({ top: v, behavior: "instant" }), y);
+  const want = (await page.evaluate(() => __kbMap.order))[i];
+  await page.waitForFunction(id => document.getElementById("kbCard").getAttribute("data-id") === id, want, { timeout: 15000 }).catch(async e => {
+    const st = await page.evaluate(() => ({ y: scrollY, card: document.getElementById("kbCard").getAttribute("data-id"), focus: document.activeElement && (document.activeElement.id || document.activeElement.getAttribute("data-kb")), body: document.body.className }));
+    throw new Error("checkpoint " + i + " (" + want + ") never showed: " + JSON.stringify(st) + "\n" + e.message);
+  });
+}
+/* wait for the camera to stop moving, measured on a key's place on screen */
+async function camRest(page, probe) {
   let last = "";
   for (let i = 0; i < 60; i++) {
-    await page.waitForTimeout(400);
+    await page.waitForTimeout(350);
     const now = JSON.stringify(await page.evaluate(id => { const q = __kb.screenOf(id); return [Math.round(q.x), Math.round(q.y)]; }, probe));
     if (now === last) return;
     last = now;
   }
 }
 async function keyPoint(page, id) {
-  return page.evaluate(k => { const r = document.getElementById("kbCanvas").getBoundingClientRect(); const q = __kb.screenOf(k); return { x: r.left + q.x, y: r.top + q.y }; }, id);
+  return page.evaluate(k => { const r = document.getElementById("kbCanvas").getBoundingClientRect(); const q = __kb.screenOf(k); return { x: r.left + q.x, y: r.top + q.y, w: q.w }; }, id);
 }
-const onStep = page => page.evaluate(() => { const b = document.querySelector(".kb-step.on"); return b && b.getAttribute("data-kb"); });
-async function scrollRest(page) {
-  for (let i = 0, last = -1; i < 40; i++) { const y = await page.evaluate(() => Math.round(scrollY)); if (y === last) return; last = y; await page.waitForTimeout(250); }
+async function idleDraws(page) {
+  let idle = -1;
+  for (let i = 0; i < 20 && idle !== 0; i++) idle = await page.evaluate(() => new Promise(res => { const t0 = __glDraws(); setTimeout(() => res(__glDraws() - t0), 2000); }));
+  return idle;
 }
-const waitStep = (page, id) => page.waitForFunction(k => { const b = document.querySelector(".kb-step.on"); return b && b.getAttribute("data-kb") === k; }, id, { timeout: 15000 });
 
 (async () => {
   const { server, base } = await serveDocs();
@@ -93,139 +101,223 @@ const waitStep = (page, id) => page.waitForFunction(k => { const b = document.qu
     /* ---- desktop: the 3D keyboard ---- */
     {
       const { context, page, errors, warnings } = await open(browser, base, {});
-      await page.waitForSelector("#kb.is-ready", { timeout: 90000 });
-      await settleOn(page, 0.2, "chat360");
+      await page.waitForSelector("body.kb-ready", { timeout: 90000 });
+      const map = await page.evaluate(() => __kbMap);
+      const act = id => map.keys.find(k => k.id === id).act;
+      assert.equal(map.order.length, 20, "twenty checkpoints");
+      assert.deepEqual(map.order.slice(0, 2), ["about", "story"]);
+      assert.deepEqual(map.order.slice(-2), ["caps", "connect"]);
+      assert.equal(await page.evaluate(() => document.querySelectorAll("#kbRunway .kbh-stop").length), 22, "a snap point for the desk, the top view and each checkpoint");
+      assert.ok(await page.evaluate(() => document.documentElement.classList.contains("kb-snap")), "the home route snaps stop to stop");
+      console.log("PASS the desk opens the page, then the top view and 20 checkpoints, each a snap point");
 
-      for (const r of ROLES) {
-        const p = await keyPoint(page, r.id);
-        await page.mouse.move(p.x, p.y);
-        await page.waitForFunction(id => document.getElementById("kbCard").getAttribute("data-id") === id, r.id, { timeout: 10000 });
+      for (let i = 0; i < map.order.length; i++) await toCheckpoint(page, i);
+      console.log("PASS scrolling reaches every checkpoint in the site's order, each with its card");
+
+      // the crisp keys: every face texture is mipmapped at the GPU's best anisotropy
+      const tex = await page.evaluate(() => __kb.textureInfo());
+      assert.ok(tex.length >= 30, "a face texture per content key");
+      for (const t of tex) assert.ok(t.mipmaps && t.anisotropy === t.max && t.w >= 512, "face " + t.id + ": " + JSON.stringify(t));
+      console.log("PASS every content key face is 512px a unit or more, mipmapped, at full anisotropy");
+
+      // hover a key: its card; the story roller offers the film
+      await toCheckpoint(page, map.order.indexOf("fest"));
+      await camRest(page, "fest");
+      for (const id of ["fest", "aiesec", "ef"]) {
+        const q = await keyPoint(page, id);
+        await page.mouse.move(q.x, q.y);
+        await page.waitForFunction(k => document.getElementById("kbCard").getAttribute("data-id") === k, id, { timeout: 15000 });
       }
-      console.log("PASS every career key lights its card on hover (" + ROLES.length + " keys)");
-
-      const c = await keyPoint(page, "chat360");
-      await page.mouse.move(c.x, c.y);
-      await page.mouse.down(); await page.mouse.up();
-      await waitStep(page, "chat360");
-      const go = await page.locator("#kbCard .kb-card-go").getAttribute("href");
-      assert.match(go, /^#\/(work\/|experience)/, "the checkpoint card links to the details");
-      console.log("PASS a key click goes to its checkpoint, whose card opens the case study");
-
       await page.mouse.move(4, 450);
-      await page.keyboard.press("KeyM");
-      await waitStep(page, "mu");
-      console.log("PASS the visitor's own M key jumps to the Masters' Union checkpoint");
+      await toCheckpoint(page, map.order.indexOf("story"));
+      assert.match(await page.locator("#kbCard .kb-card-go").textContent(), /Hear my story/);
+      console.log("PASS hovering a key shows its card; the volume roller's card offers Hear my story");
 
-      // the story player is open over the keyboard: its keys are its own
-      await scrollRest(page);
-      const before = await page.evaluate(() => ({ y: Math.round(scrollY), hash: location.hash }));
-      await page.evaluate(() => document.getElementById("storyLaunch").click());
-      await page.waitForFunction(() => !document.getElementById("storyScrim").hidden);
-      await page.keyboard.press("KeyA"); await page.keyboard.press("Digit2");
-      await page.waitForTimeout(1200);
-      const during = await page.evaluate(() => ({ y: Math.round(scrollY), hash: location.hash }));
-      assert.deepEqual(during, before, "keys pressed in the story player leave the page alone");
+      // AE1: click a key, the hand presses it, the panel opens; Esc lands back on that key
+      const i = map.order.indexOf("chat360");
+      await toCheckpoint(page, i);
+      await camRest(page, "chat360");
+      const y0 = await page.evaluate(() => Math.round(scrollY));
+      const q = await keyPoint(page, "chat360");
+      await page.mouse.move(q.x, q.y);
+      await page.mouse.down(); await page.mouse.up();
+      await page.waitForFunction(() => __kb.handVisible(), null, { timeout: 15000 });
+      await routeIs(page, act("chat360"));
+      await pressDone(page);
+      assert.ok(await page.evaluate(() => document.body.classList.contains("kb-panel") && !document.getElementById("panelClose").hidden));
+      assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector(".kbs-veil")).visibility === "visible"), "the keyboard dims behind the panel");
       await page.keyboard.press("Escape");
-      await page.waitForFunction(() => document.getElementById("storyScrim").hidden);
-      assert.equal(await onStep(page), "mu");
-      console.log("PASS keyboard shortcuts stand down while the story player is open");
+      await atHome(page);
+      await page.waitForFunction(() => document.activeElement && document.activeElement.getAttribute("data-kb") === "chat360", null, { timeout: 10000 });
+      assert.equal(await page.evaluate(() => Math.round(scrollY)), y0, "back on the same key");
+      console.log("PASS a click brings the hand, which presses the key and opens its panel; Esc returns to that key with its focus");
 
-      await page.locator("#askInput").click();
+      // the visitor's own keys
+      await page.mouse.move(4, 450);
+      const press = async (keys, expect) => {
+        for (const k of keys) await page.keyboard.press(k);
+        if (expect) await routeIs(page, expect);
+        await pressDone(page);
+        if (expect) { await page.keyboard.press("Escape"); await atHome(page); await page.waitForTimeout(650); }
+      };
+      await press(["KeyV"], act("chat360"));
+      await press(["Numpad7"], "#/about");
+      await press(["Digit7"], "#/about");
+      await press(["F1"], "#/lab/0");
+      await press(["Numpad0"], "#/resume");
+      await page.keyboard.down("Shift"); await page.keyboard.up("Shift");
+      await routeIs(page, "#/contact"); await pressDone(page); await page.keyboard.press("Escape"); await atHome(page); await page.waitForTimeout(650);
+      console.log("PASS V, Numpad 7, the digit 7, F1, Numpad 0 and Shift alone open their pages");
+
+      // AE3: a modifier used for something else is not a shortcut
+      await page.keyboard.down("Shift"); await page.keyboard.press("KeyA"); await page.keyboard.up("Shift");
+      await page.waitForTimeout(800);
+      assert.equal(await hash(page), "", "Shift+A opens nothing");
+      await page.keyboard.down("Control"); await page.mouse.wheel(0, 120); await page.keyboard.up("Control");
+      await page.waitForTimeout(600);
+      assert.notEqual(await page.locator("#kbCard").getAttribute("data-id"), "linkedin", "Ctrl with the wheel is a zoom, not a key");
+      await page.keyboard.down("Control"); await page.keyboard.up("Control");
+      await page.waitForFunction(() => document.getElementById("kbCard").getAttribute("data-id") === "linkedin", null, { timeout: 10000 });
+      assert.match(await page.locator("#kbCard .kb-card-go").getAttribute("href"), /linkedin\.com/);
+      assert.equal(await hash(page), "", "Ctrl alone shows LinkedIn and leaves the route");
+      await pressDone(page);
+      console.log("PASS Shift+A and Ctrl+wheel open nothing; Ctrl alone shows the LinkedIn link");
+
+      await page.keyboard.down("Alt"); await page.keyboard.up("Alt");
+      await routeIs(page, "#/rate"); await pressDone(page);
+      await page.waitForSelector("#rideStage.is-3d", { timeout: 90000 });
+      await page.keyboard.press("Escape"); await atHome(page); await page.waitForTimeout(650);
+      await page.keyboard.press("CapsLock");
+      await routeIs(page, "#/resume"); await pressDone(page);
+      // in a panel only Esc and the panel answer
+      await page.keyboard.press("KeyV");
+      await page.waitForTimeout(800);
+      assert.equal(await hash(page), "#/resume", "letters do nothing over a panel");
+      await page.keyboard.press("Escape"); await atHome(page);
+      console.log("PASS Alt opens the ride, Caps the résumé, and letters stand down while a panel is open");
+
+      await page.keyboard.press("Slash");
+      await page.waitForFunction(() => document.activeElement && document.activeElement.id === "askInput", null, { timeout: 15000 });
       await page.keyboard.type("xm");
       await page.waitForTimeout(600);
       assert.equal(await page.inputValue("#askInput"), "xm");
-      assert.equal(await onStep(page), "mu");
-      console.log("PASS typing in the ask bar does not press keys");
+      assert.equal(await hash(page), "", "typing in the Ask bar presses no keys");
+      await page.evaluate(() => { const a = document.getElementById("askInput"); a.value = ""; a.blur(); });
+      assert.ok(await page.locator("#kbDock #askForm").isVisible(), "the Ask bar is docked");
+      console.log("PASS / focuses the fixed Ask bar, and typing there presses no keys");
 
-      // skip link: past the keyboard, not to the not-found page
-      await page.evaluate(() => { document.getElementById("askInput").value = ""; scrollTo(0, ScrollTrigger.getById("kb").start + 40); });
-      await page.locator("#kbSkip").focus();
-      await page.keyboard.press("Enter");
-      await page.waitForFunction(() => document.activeElement && document.activeElement.id === "kbAfter", null, { timeout: 5000 });
-      const after = await page.evaluate(() => ({ hash: location.hash, h1: document.querySelector("#view h1") && document.querySelector("#view h1").textContent, y: scrollY, end: ScrollTrigger.getById("kb").end }));
-      assert.ok(after.hash === "" || after.hash === "#/", "the route is unchanged: " + after.hash);
-      assert.ok(!/Nothing at that address/.test(after.h1 || ""), "the home page is still showing");
-      assert.ok(after.y >= after.end - 2, "the page is scrolled past the keyboard");
-      console.log("PASS skip link moves past the keyboard without changing the route");
+      // Esc on the keyboard goes back to the desk, but not straight after a close
+      await toCheckpoint(page, 4);
+      await page.keyboard.press("Numpad7"); await routeIs(page, "#/about"); await pressDone(page);
+      await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+      await atHome(page); await page.waitForTimeout(900);
+      assert.ok(await page.evaluate(() => scrollY) > 100, "a second Esc right after closing stays put");
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => scrollY < 5, null, { timeout: 30000 });
+      await pressDone(page);
+      console.log("PASS Esc returns to the desk, with a guard straight after a panel closes");
 
-      // leaving home and coming back must not pile up WebGL contexts
-      for (let i = 0; i < 12; i++) {
-        await page.evaluate(() => { location.hash = "#/work"; });
-        await page.waitForFunction(() => !document.getElementById("kb"));
-        await page.evaluate(() => { location.hash = "#/"; });
-        await page.waitForSelector("#kb.is-ready", { timeout: 90000 });
-      }
-      const live = await page.evaluate(() => ({ live: __glLive(), made: __glMade() }));
-      assert.ok(live.live <= 3, "live WebGL contexts after 12 round trips: " + JSON.stringify(live));
-      assert.deepEqual(warnings, [], "the browser never had to drop a context");
-      console.log("PASS 12 round trips leave " + live.live + " live WebGL contexts (" + live.made + " made)");
+      // the story film from the roller, and its keys are its own
+      await page.locator('#kbDom [data-kb="story"]').evaluate(b => b.click());
+      await page.waitForFunction(() => !document.getElementById("storyScrim").hidden, null, { timeout: 30000 });
+      await pressDone(page);
+      await page.keyboard.press("KeyA");
+      await page.waitForTimeout(800);
+      assert.equal(await hash(page), "", "keys pressed in the story player leave the page alone");
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => document.getElementById("storyScrim").hidden);
+      console.log("PASS the volume roller plays the story film, whose keys are its own");
 
-      // the keyboard stops drawing once nothing moves, and wakes on hover
-      await settleOn(page, 0.2, "chat360");
+      // the keyboard sleeps when nothing moves, and wakes on scroll
+      await toCheckpoint(page, 3);
       await page.mouse.move(4, 450);
-      // software rendering is slow, so the hand may take a while to arrive;
-      // once everything is at rest a two-second window must draw nothing
-      let idle = -1;
-      for (let i = 0; i < 20 && idle !== 0; i++) idle = await page.evaluate(() => new Promise(res => { const t0 = __glDraws(); setTimeout(() => res(__glDraws() - t0), 2000); }));
-      assert.equal(idle, 0, "draw calls while idle");
+      assert.equal(await idleDraws(page), 0, "draw calls while idle");
       const d0 = await page.evaluate(() => __glDraws());
-      const y = await keyPoint(page, "yapita");
-      await page.mouse.move(y.x, y.y);
-      await page.waitForFunction(() => document.getElementById("kbCard").getAttribute("data-id") === "yapita", null, { timeout: 10000 });
+      await toCheckpoint(page, 4);
       assert.ok(await page.evaluate(() => __glDraws()) > d0);
-      console.log("PASS the keyboard sleeps when idle and wakes on hover");
+      console.log("PASS the keyboard draws nothing while idle and wakes on scroll");
 
-      /* ---- the ride ---- */
-      await page.evaluate(() => document.getElementById("ride").scrollIntoView());
+      // panels open and close without piling up WebGL contexts; the ride is made once
+      const before = await page.evaluate(() => __glMade());
+      for (let n = 0; n < 12; n++) {
+        await page.evaluate(r => { location.hash = r; }, n % 3 ? "#/work" : "#/rate");
+        await page.waitForFunction(() => document.body.classList.contains("kb-panel"));
+        await page.keyboard.press("Escape"); await atHome(page);
+      }
+      await page.evaluate(() => { location.hash = "#/rate"; });
       await page.waitForSelector("#rideStage.is-3d", { timeout: 90000 });
-      assert.ok(await page.evaluate(() => !!window.__ride));
+      assert.ok(await page.evaluate(() => !!window.__ride), "the ride reopens");
+      const live = await page.evaluate(() => ({ live: __glLive(), made: __glMade() }));
+      assert.ok(live.made === before && live.live <= 2, "contexts after 12 panels: " + JSON.stringify(live) + ", before " + before);
+      assert.deepEqual(warnings, [], "the browser never had to drop a context");
       await page.locator('.ride-pick[data-rate="6"]').click();
       await page.waitForFunction(() => !document.getElementById("rideThanks").hidden, null, { timeout: 90000 });
       assert.equal(await page.locator("#rideLevel").textContent(), "Loved it");
-      console.log("PASS the 3D ride mounts near the screen and a top rating rides the wheelie through");
+      console.log("PASS 12 panels leave " + live.live + " live WebGL contexts; the ride reopens and takes a rating");
+
+      // the trip's pinned horizontal journey still runs inside its panel
+      await page.evaluate(() => { location.hash = "#/trip"; });
+      await page.waitForSelector(".jr-track", { timeout: 30000 });
+      const x0 = await page.evaluate(() => document.querySelector(".jr-track").getBoundingClientRect().left);
+      const top = await page.evaluate(() => document.querySelector(".jr-track").getBoundingClientRect().top + scrollY);
+      await page.evaluate(t => scrollTo({ top: t + innerHeight * 1.2, behavior: "instant" }), top);
+      await page.waitForTimeout(1200);
+      const x1 = await page.evaluate(() => document.querySelector(".jr-track").getBoundingClientRect().left);
+      assert.ok(x1 < x0 - 50, "the trip moves sideways as the page scrolls: " + x0 + " -> " + x1);
+      await page.keyboard.press("Escape"); await atHome(page);
+      console.log("PASS the trip's horizontal journey pins and moves inside its panel");
+
+      // a lost context drops to the flat keyboard
+      await page.evaluate(() => __glOf(document.getElementById("kbCanvas")).getExtension("WEBGL_lose_context").loseContext());
+      await page.waitForSelector("body.kb-flat", { timeout: 15000 });
+      assert.ok(await page.locator('#kbDom [data-kb="about"]').isVisible());
+      console.log("PASS a lost WebGL context falls back to the flat keyboard");
 
       assert.deepEqual(errors, []);
       await context.close();
     }
 
-    /* ---- phone: tap the keys and the steps ---- */
+    /* ---- phone: the same keyboard, zoomed to one area at a time ---- */
     {
       const { context, page, errors } = await open(browser, base, { context: { viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true } });
-      await page.waitForSelector("#kb.is-ready", { timeout: 90000 });
-      await settleOn(page, 0.2, "chat360");
-      await page.locator('.kb-step[data-kb="yapita"]').tap();
-      await waitStep(page, "yapita");
-      await settleOn(page, 0.2, "chat360");
-      // tap a key other than the current step's, so a dead touch path fails here
-      const here = await onStep(page);
-      let target = null, p = null;
-      for (const { id } of ROLES) {
-        if (id === here) continue;
-        const q = await keyPoint(page, id);
-        const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return !!el && el.id === "kbCanvas"; }, [q.x, q.y]);
-        if (hit) { target = id; p = q; break; }
-      }
-      assert.ok(target, "a key other than the current step's is tappable on the phone");
-      await page.touchscreen.tap(p.x, p.y);
-      await waitStep(page, target);
+      await page.waitForSelector("body.kb-ready", { timeout: 90000 });
+      const map = await page.evaluate(() => __kbMap);
+      const i = map.order.indexOf("yapita");
+      await toCheckpoint(page, i);
+      await camRest(page, "yapita");
+      const q = await keyPoint(page, "yapita");
+      assert.ok(q.w >= 44, "the key is a 44px target: " + q.w);
+      const hit = await page.evaluate(([x, y]) => { const el = document.elementFromPoint(x, y); return !!el && el.id === "kbCanvas"; }, [q.x, q.y]);
+      assert.ok(hit, "nothing covers the key");
+      await page.touchscreen.tap(q.x, q.y);
+      await routeIs(page, map.keys.find(k => k.id === "yapita").act);
+      await pressDone(page);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no sideways scroll");
+      await page.locator("#panelClose").tap();
+      await atHome(page);
       assert.deepEqual(errors, []);
-      console.log("PASS on a phone, steps and keys answer taps");
+      console.log("PASS on a phone, the zoomed key is " + Math.round(q.w) + "px wide and a tap opens it");
       await context.close();
     }
 
-    /* ---- fallbacks: reduced motion, and no WebGL ---- */
+    /* ---- AE2 fallbacks: reduced motion, and no WebGL ---- */
     for (const [name, opts] of [["reduced motion", { context: { reducedMotion: "reduce" } }], ["no WebGL", { init: noWebGL }]]) {
       const { context, page, errors, requests } = await open(browser, base, opts);
-      await page.waitForSelector("#kb.is-static");
-      const shown = await page.evaluate(() => [...document.querySelectorAll(".kb-static-card")].filter(c => !c.hidden && c.offsetHeight).length);
-      assert.equal(shown, ROLES.length, "every role is listed");
-      await page.evaluate(() => document.getElementById("ride").scrollIntoView());
+      await page.waitForSelector("body.kb-flat");
+      const map = await page.evaluate(() => __kbMap);
+      const shown = await page.evaluate(() => [...document.querySelectorAll("#kbDom .kbd-key")].filter(b => b.offsetHeight >= 44).length);
+      assert.equal(shown, map.keys.length, "every key is a tile");
+      await page.locator('#kbDom [data-kb="about"]').click();
+      await routeIs(page, "#/about");
+      await page.keyboard.press("Escape");
+      await atHome(page);
+      await page.waitForFunction(() => document.activeElement && document.activeElement.getAttribute("data-kb") === "about");
+      await page.evaluate(() => { location.hash = "#/rate"; });
       await page.waitForTimeout(1500);
       assert.equal(await page.evaluate(() => document.getElementById("rideStage").classList.contains("is-3d")), false, "the drawn ride stays");
       assert.equal(requests.some(u => /v2-scene\.js|\.glb/.test(u)), false, "the 3D files are never fetched");
       assert.deepEqual(errors, []);
-      console.log("PASS " + name + ": every role as a list, the drawn ride, no 3D download");
+      console.log("PASS " + name + ": every key as a tile that opens its page, the drawn ride, no 3D download");
       await context.close();
     }
   } finally {
