@@ -88,7 +88,7 @@ Top right on the keyboard (`#kbTools`) are the view options:
   no loader, and no desk intro on any visit to the homepage (the stage and its
   scroll spacer stay off), so it opens on the hero. In `body.normal-view` the
   header's "Hear my story" button gives way to a Normal / Interactive switch
-  (`.mode-switch`, Interactive goes back to `v2.html`), and "Hear my story"
+  (`.mode-switch`, Interactive goes back to `v2.html` in the same tab), and "Hear my story"
   moves into the menu drawer (`#drawerStory`). The nav folds into the menu
   button up to 1120px in that view. Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
 - **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
@@ -97,8 +97,16 @@ Top right on the keyboard (`#kbTools`) are the view options:
   legends and underglow. It is still under reduced motion.
 - **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
   so every page follows. The mint bands keep their own tokens, and the story
-  player stays dark. The choice is kept in `localStorage` (`v2-theme`), and
-  `kbApi.theme(light)` lights the desk.
+  player stays dark. The choice is shared by both versions: one
+  `localStorage` key, `site-theme`, read by an identical pre-paint script in
+  each source's head (it carries over an old `v2-theme` once). The normal
+  view has the same switch in its header (`#themeToggle`, in the menu drawer
+  as `#drawerTheme` under 420px). Light mode is a soft paper (`#E6E3DC`), not
+  white, with dark green text that passes AA. `kbApi.theme(light)` changes
+  only the room: the air, wall, floor, daylight and a lower bloom. The walnut,
+  the felt mat, the keycaps, the monitor and the mouse keep their own
+  materials, as real ones would in a brighter room. Audit either page in
+  light mode with `QA_THEME=light`.
 
 Run any colour change through a contrast check in both themes.
 
@@ -110,11 +118,29 @@ bloom pass (`EffectComposer`, `UnrealBloomPass`). Keep bump maps off large flat
 surfaces: seen straight down from the top view they can give NaN pixels, and
 the bloom spreads a NaN over the whole frame, which renders black.
 
-The monitor shows the homepage hero: the headshot
-(`avinash-portrait-768.webp`), the headline typed letter by letter, a caret
-and two short glitch bursts (`setScreen` and `drawHero` in `kb-scene.mjs`,
-text from `KB_HERO` in the page). A checkpoint's screen replaces it while the
-camera is on that key.
+The monitor shows the headshot (`avinash-portrait-768.webp`), the headline
+typed letter by letter, then the name and role (`setScreen` and `drawHero` in
+`kb-scene.mjs`, text from `KB_HERO` in the page). It has no buttons or small
+text, since nothing on it can be clicked. Phones and tablets get a larger
+layout (`HERO_LAYOUT.compact`); `qa-v2` keeps its smallest type at 11.5 CSS
+px or more on screen. A checkpoint's screen replaces it while the camera is
+on that key.
+
+The checkpoint key is marked by its backlight alone (the ring under it, the
+green on its sides and the light it spills). Its logo stays at the resting
+brightness every key has: a brighter face plus the bloom washes logos out.
+The small light that follows the active key sits at plate height for the
+same reason. Party mode colours the backlight, never the logos.
+
+On phones the checkpoint card shows the title, stats and link; the
+highlights sit behind a See more button (`.kb-card-more`), so the card stays
+under 40% of the screen and the visitor has room to scroll. Desktop shows
+everything.
+
+The mouse is modelled in code (`buildMouse`): an ergonomic right-handed
+shell about 120 mm long, button seams, rubber side grips, a ribbed wheel that
+turns a notch each time the page steps a checkpoint, and a thin light strip
+at the back. No free model was realistic enough and unbranded.
 
 The header HUD no longer says "Open to work" in either source; it shows only
 above 1480px.
@@ -135,6 +161,10 @@ reports the preview's dimensions rather than the layout's. The audit already
 scrolls past it; new checks must too.
 
 ## Content
+
+`planning/reports/2026-12-19-content-audit.md` checks every claim on both
+pages against résumé v3 and the owner's other material; what only the owner
+can settle is listed there.
 
 Do not invent portfolio content — metrics, companies, projects, achievements,
 or technologies. Where something is genuinely not written yet, the page says
