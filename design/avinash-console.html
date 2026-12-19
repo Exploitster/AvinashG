@@ -1,4 +1,5 @@
 <title>Avinash Garudapalli</title>
+<script>try { var t = localStorage.getItem("site-theme"); if (t === null) { t = localStorage.getItem("v2-theme"); if (t) localStorage.setItem("site-theme", t); } if (t === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { /* storage blocked: dark */ }</script>
 
 <!-- GSAP drives the scroll-linked motion. Pinned to an exact version: this is
      loaded as a plain script, not bundled, so there is nothing to lock a range
@@ -438,28 +439,10 @@
      nav items, a CTA and the menu button before any of this. Rather than
      hiding the whole block on anything but a wide desktop - which left the
      phone with none of the reference's character - the cells drop one at a
-     time as room runs out, and the status light survives everywhere. */
-  @media (max-width: 1480px) { .hud-geo { display: none; } }
-  @media (max-width: 1480px) { .hud-place { display: none; } }
-  /* Below this the label goes and the lamp stands alone. */
-  @media (max-width: 560px) {
-    .hud-status { font-size: 0; gap: 0; }
-    .hud { margin-left: 10px; }
-  }
+     time as room runs out. */
+  /* both readouts go below this, and the empty block would still take room */
+  @media (max-width: 1480px) { .hud { display: none; } }
   .hud-sub { color: var(--signal-deep); }
-  .hud-status { display: flex; align-items: center; gap: 7px; }
-  .hud-led {
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--signal);
-    box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .16);
-  }
-  .hud-led { position:relative; }
-  .hud-led::after { content:""; position:absolute; inset:-6px; border-radius:50%; background:rgba(var(--signal-rgb),.12); opacity:.35; transform:scale(.6); }
-  body.anim .hud-led::after { animation:hudPulse 2.4s var(--md-ease) infinite; }
-  @keyframes hudPulse {
-    0%, 100% { opacity:.35; transform:scale(.6); }
-    50% { opacity:.08; transform:scale(1); }
-  }
 
   .edge-rail {
     position: fixed;
@@ -663,6 +646,9 @@
     background: rgba(var(--signal-rgb), .09);
   }
   .drawer-cta:hover { background: rgba(var(--signal-rgb), .16); }
+  /* in the normal view the header has the version switch, so the story lives here */
+  .drawer-story { display: none; width: calc(100% - 36px); cursor: pointer; }
+  body.normal-view .drawer-story { display: block; }
 
   /* ---------- layout ---------- */
   .wrap {
@@ -1493,6 +1479,14 @@
   .ride-world { transition: opacity .2s linear; }
   .ride-bike { opacity: 0; pointer-events: none; }
   .ride-cockpit { pointer-events: none; }
+  .ride-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; pointer-events: none; }
+  .ride-stage.is-3d .ride-canvas { opacity: 1; }
+  .ride-stage.is-3d .ride-world, .ride-stage.is-3d .ride-cockpit, .ride-stage.is-3d .ride-bike { visibility: hidden; }
+  /* while the 3D ride loads, the valley's photograph and a quiet note stand
+     in, never the drawn bike (it would flash up, then swap) */
+  .ride-stage.is-loading .ride-world, .ride-stage.is-loading .ride-cockpit, .ride-stage.is-loading .ride-bike { visibility: hidden; }
+  .ride-stage.is-loading { background: #0b0d10 url("images/places/himalaya-trek-640.webp") center 30% / cover no-repeat; }
+  .ride-stage.is-loading::after { content: "Starting the engine\2026"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 999px; background: rgba(7, 8, 10, .72); border: 1px solid rgba(255, 255, 255, .16); color: #f3f5f6; font: 600 .95rem var(--f-mono, monospace); letter-spacing: .02em; }
   .rc-seg { fill: #1c2226; stroke: #2c353b; stroke-width: 1.5; transition: fill .12s; }
   .rc-seg.on { fill: #79B397; }
   .rc-seg.red.on { fill: #ff4d3d; }
@@ -1574,6 +1568,7 @@
   .reach:hover .rlabel { color: var(--signal); }
 
   .foot-bottom {
+  .foot-credit { margin: 14px 0 0; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
     display: flex;
     justify-content: space-between;
     gap: 18px;
@@ -1848,25 +1843,130 @@
     text-transform: uppercase;
     color: var(--signal);
   }
-  .trip { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 28px; background: var(--panel); border: 1px solid var(--rule); padding: 24px; border-radius: var(--md-r-m); }
-  @media (max-width: 760px) { .trip { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px; } }
-  .trip-media .plate { aspect-ratio: 4 / 3; border: 0; }
-  .trip-route { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-  .trip-stop { font-family: var(--f-mono); font-size: .8rem; color: var(--paper); border: 1px solid var(--rule); padding: 4px 8px; }
-  .trip-stop.end { color: var(--signal); border-color: var(--signal-deep); }
-  .trip-leg { font-size: .78rem; color: var(--dim); }
-  .trip-leg::before { content: "→ "; color: var(--signal); }
-  .trip-trek { margin-top: 12px; font-size: .88rem; color: var(--dim); }
-  .trip-body h3 { margin-top: 10px; font-size: 1.3rem; font-weight: 600; }
+  /* The trip as a journey: the page scrolls down, the route moves sideways.
+     Stops are full cards with a photo; the legs between them are smaller
+     sub-parts on the dashed route line, and the two legs that changed how I
+     work (the truck, the trail) open into cards of their own. */
+  /* Full-bleed out of the centred column (the band's 50vw trick), so cards
+     slide in from the screen edge instead of being cut at the column. The
+     bleed sits on a wrapper: a pinned element hands its margins to the pin
+     spacer and would shrink back to the column. */
+  .jr-bleed { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+  .jr-viewport {
+    position: relative;
+    overflow: hidden;
+    /* pinned at the very top, so the cards centre below the top rail */
+    min-height: 100vh;
+    padding-top: var(--topbar-h);
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .jr-track {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2.6vw, 36px);
+    padding: 64px clamp(20px, 6vw, 96px) 24px;
+    width: max-content;
+    will-change: transform;
+  }
+  /* the road itself, travelling with the track */
+  .jr-track::before {
+    content: "";
+    position: absolute;
+    left: 0; right: 0; top: calc(50% + 20px);
+    border-top: 2px dashed rgba(var(--signal-rgb), .38);
+  }
+  .jr-panel { position: relative; flex: 0 0 auto; }
+
+  .jr-intro { width: min(84vw, 440px); }
   .trip-draft { margin-top: 10px; display: inline-block; font-family: var(--f-mono); font-size: .78rem; letter-spacing: .04em; color: var(--signal); border: 1px dashed var(--signal-deep); padding: 5px 10px; }
-  .trip-star { margin: 18px 0 0; display: grid; gap: 14px; }
-  .trip-star dt { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
-  .trip-star dd { margin: 4px 0 0; color: var(--dim); font-size: .95rem; line-height: 1.6; }
-  .trip-now-h { margin-top: 24px; font-size: 1rem; font-weight: 600; }
-  .trip-now { margin: 10px 0 0; padding: 0; list-style: none; display: grid; gap: 10px; }
-  .trip-now li { color: var(--dim); font-size: .95rem; line-height: 1.6; padding-left: 16px; border-left: 2px solid var(--signal-deep); }
-  .trip-now strong { color: var(--paper); font-weight: 600; }
-  @media (max-width: 860px) { .trip { grid-template-columns: 1fr; padding: 18px; } }
+  .jr-intro h3 { margin: 10px 0 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; font-weight: 700; }
+  .jr-intro p { margin: 12px 0 0; color: var(--dim); line-height: 1.6; }
+  .jr-facts { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+  .jr-facts li { display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--paper); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px 6px 8px; }
+  .jr-facts svg { width: 18px; height: 18px; color: var(--signal); flex: none; }
+  .jr-cue { margin-top: 20px; font-family: var(--f-mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+  .jr-cue span { display: inline-block; animation: jrNudge 1.6s ease-in-out infinite; }
+  @keyframes jrNudge { 50% { transform: translateX(6px); } }
+
+  .jr-stop {
+    width: min(86vw, 900px);
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    background: var(--panel);
+    border: 1px solid var(--rule);
+    border-radius: var(--md-r-m);
+    overflow: hidden;
+  }
+  .jr-photo { position: relative; overflow: hidden; min-height: clamp(280px, 50vh, 470px); background: var(--ground-2); }
+  /* wider than its frame, so the parallax has room to drift */
+  .jr-photo img { position: absolute; top: 0; left: -8%; width: 116%; height: 100%; object-fit: cover; will-change: transform; }
+  .jr-text { padding: clamp(20px, 2.4vw, 32px); display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+  .jr-k { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .12em; text-transform: uppercase; color: var(--signal); }
+  .jr-place { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.7rem); line-height: 1.05; font-weight: 700; }
+  .jr-sub { display: block; margin-top: 4px; font-size: .95rem; font-weight: 500; color: var(--dim); }
+  .jr-note { margin: 0; color: var(--dim); line-height: 1.6; }
+  .jr-lesson { margin: 4px 0 0; padding: 12px 14px; border-left: 2px solid var(--signal); background: rgba(var(--signal-rgb), .06); border-radius: 0 var(--md-r-xs, 8px) var(--md-r-xs, 8px) 0; }
+  .jr-lesson strong { display: block; color: var(--paper); font-weight: 600; }
+  .jr-lesson span { display: block; margin-top: 4px; color: var(--dim); font-size: .92rem; line-height: 1.55; }
+  .jr-lesson span b { font-family: var(--f-mono); font-weight: 500; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); margin-right: 6px; }
+
+  /* a leg: an icon on the road, with how and where */
+  .jr-leg { width: clamp(132px, 15vw, 176px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 40px; }
+  .jr-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--ground); border: 1.5px solid var(--signal-deep); color: var(--signal); }
+  .jr-icon svg { width: 26px; height: 26px; }
+  .jr-how { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--paper); }
+  .jr-ft { font-size: .82rem; color: var(--dim); }
+
+  /* a leg that opens into its own card: smaller than a stop, dashed like
+     the road, and labelled as a part of the stretch it belongs to */
+  .jr-feature { width: min(80vw, 420px); padding: 18px; border: 1.5px dashed var(--signal-deep); border-radius: var(--md-r-m); background: var(--ground); display: flex; flex-direction: column; gap: 10px; }
+  .jr-feature .jr-icon { width: 64px; height: 64px; background: rgba(var(--signal-rgb), .1); }
+  .jr-feature .jr-icon svg { width: 32px; height: 32px; }
+  .jr-feature h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+  .jr-feature .jr-photo { min-height: 0; aspect-ratio: 16 / 9; border-radius: var(--md-r-xs, 8px); }
+
+  /* passing through: a waypoint, not a stop */
+  .jr-way { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 40px; }
+  .jr-way i { width: 14px; height: 14px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 6px rgba(var(--signal-rgb), .18); }
+  .jr-way span { font-weight: 600; }
+
+  .jr-end { width: min(88vw, 760px); }
+  .jr-end h4 { margin: 8px 0 14px; font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-weight: 700; }
+  .jr-end ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jr-end li { padding: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--md-r-xs, 8px); }
+  .jr-end li strong { display: block; font-weight: 600; }
+  .jr-end li em { display: block; margin-top: 2px; font-style: normal; font-family: var(--f-mono); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--signal); }
+  .jr-end li span { display: block; margin-top: 6px; color: var(--dim); font-size: .9rem; line-height: 1.5; }
+
+  /* where you are on the route: fixed in the pinned frame while the road moves */
+  .jr-hud { position: absolute; top: calc(var(--topbar-h) + 14px); left: clamp(20px, 6vw, 96px); right: clamp(20px, 6vw, 96px); z-index: 2; display: flex; align-items: center; gap: 14px; pointer-events: none; }
+  .jr-bar { position: relative; flex: 1; height: 2px; background: var(--rule); }
+  .jr-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--signal); }
+  .jr-now { font-family: var(--f-mono); font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); min-width: 9ch; text-align: right; }
+
+  @media (max-width: 760px) {
+    .jr-stop { grid-template-columns: minmax(0, 1fr); width: 84vw; }
+    .jr-photo { min-height: 0; aspect-ratio: 16 / 10; }
+    .jr-text { padding: 16px 16px 18px; gap: 10px; }
+    .jr-note, .jr-lesson span { font-size: .9rem; line-height: 1.5; }
+    .jr-lesson { padding: 10px 12px; }
+    .jr-feature { padding: 14px; gap: 8px; }
+    .jr-end ol { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+    .jr-end li { padding: 10px 12px; }
+    .jr-end li span { font-size: .86rem; }
+    .jr-track { padding-top: 56px; }
+  }
+
+  /* Without the scroll engine, or under reduced motion, the road is an
+     ordinary swipeable row that snaps from card to card. */
+  .jr-viewport.no-pin { overflow-x: auto; scroll-snap-type: x mandatory; }
+  .jr-viewport.no-pin .jr-panel { scroll-snap-align: center; }
+  .jr-viewport.no-pin .jr-hud { display: none; }
+  @media (prefers-reduced-motion: reduce) { .jr-cue span { animation: none; } }
 
   /* ---------- wayfinding: three doors ---------- */
   .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
@@ -2468,7 +2568,6 @@
   .yt-btn svg { width: 28px; height: 28px; margin-left: 4px; }
   .yt-play:hover .yt-btn, .yt-play:focus-visible .yt-btn { transform: scale(1.08); }
   .yt-meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; color: var(--dim); font-size: .9rem; }
-  .yt-meta a { color: var(--signal); min-height: 40px; display: inline-flex; align-items: center; }
   @media (prefers-reduced-motion: reduce) { .yt-play img, .yt-btn { transition: none; } }
   @media print { .yt { display: none; } }
 
@@ -2954,6 +3053,17 @@
 
 
   /* ---------- story mode: header launcher ---------- */
+  /* the version switch: only in the normal view, where it takes the story
+     button's place (the story moves into the menu) */
+  .mode-switch { display: none; flex: none; padding: 2px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .35); background: rgba(6, 8, 7, .6); }
+  .ms-seg { display: inline-flex; align-items: center; min-height: 40px; padding: 0 13px; border-radius: 999px; font: 600 .82rem var(--f-body); color: var(--dim); text-decoration: none; white-space: nowrap; transition: color .2s, box-shadow .2s; }
+  .ms-seg.is-on { background: var(--signal); color: #04150E; }
+  a.ms-seg:hover, a.ms-seg:focus-visible { color: var(--paper); outline: none; box-shadow: inset 0 0 0 2px rgba(var(--signal-rgb), .55); }
+  body.normal-view .mode-switch { display: flex; }
+  body.normal-view .story-launch { display: none; }
+  @media (max-width: 1120px) { body.normal-view .nav { display: none; } }
+  @media (max-width: 420px) { .ms-seg { padding: 0 9px; font-size: .76rem; } }
+  @media (max-width: 360px) { .ms-seg { padding: 0 7px; font-size: .72rem; } }
   .story-launch {
     position: relative;
     isolation: isolate;
@@ -3217,6 +3327,80 @@
   .story-jump-lines { margin: 4px 6px 0; font-size: .9rem; line-height: 1.6; color: var(--dim); }
   @media (prefers-reduced-motion: reduce) { .story { animation: none; } }
 
+  /* ---------- light theme ----------
+     The same site by day, shared with the keyboard version through one stored
+     choice (site-theme), applied before first paint. The tokens flip, so every
+     page follows; the mint bands keep their own tokens. Surfaces are a soft
+     warm stone, never white, so nothing glares. The accent darkens to a deep
+     green so text in it clears WCAG AA on every surface, and anything filled
+     with it takes white text. The story film's player and the desk intro are
+     scenes of their own and stay dark. */
+  html[data-theme="light"] {
+    color-scheme: light;
+    --ground: #E6E3DC;
+    --ground-2: #DDD9D1;
+    --panel: #F1EEE8;
+    --panel-2: #E8E4DC;
+    --rule: #CBC5BA;
+    --rule-2: #ADA699;
+    --paper: #17201B;
+    --dim: #3F4A44;
+    --dim-2: #4F5953;
+    --signal: #24654A;
+    --signal-deep: #1B4E38;
+    --data: #255F47;
+    --data-deep: #24654A;
+    --good: #24654A;
+    --signal-rgb: 36, 101, 74;
+    --data-rgb: 37, 95, 71;
+    --md-e1: 0 1px 2px rgba(16, 24, 20, .08), 0 1px 3px 1px rgba(16, 24, 20, .05);
+    --md-e2: 0 1px 2px rgba(16, 24, 20, .08), 0 2px 6px 2px rgba(16, 24, 20, .06);
+    --md-e3: 0 4px 8px 3px rgba(16, 24, 20, .07), 0 1px 3px rgba(16, 24, 20, .1);
+  }
+  html[data-theme="light"], html[data-theme="light"] body { background: var(--ground); color: var(--paper); }
+  html[data-theme="light"] .story-scrim {
+    color-scheme: dark;
+    --ground: #000000; --ground-2: #0A0C0B; --panel: #0E1110; --panel-2: #151917; --rule: #232927; --rule-2: #38413D;
+    --paper: #F5F5F7; --dim: #A9B1AD; --dim-2: #8E9793; --signal: #79B397; --signal-deep: #4E8A6B; --data: #B3D7C4; --data-deep: #5F9E83;
+    --signal-rgb: 121, 179, 151; --data-rgb: 169, 227, 200;
+  }
+  /* filled with the accent: white text */
+  html[data-theme="light"] .hero-act.primary, html[data-theme="light"] .skip-link, html[data-theme="light"] .cta-top,
+  html[data-theme="light"] .ms-seg.is-on, html[data-theme="light"] .sl-orb { color: #fff; }
+  html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
+  html[data-theme="light"] .mode-switch { background: rgba(241, 238, 232, .7); }
+  html[data-theme="light"] .drawer-scrim { background: rgba(23, 32, 27, .32); }
+  html[data-theme="light"] .sysnode, html[data-theme="light"] .syscap { background: var(--panel); border-color: var(--rule); }
+  html[data-theme="light"] .sysmap-wires .wire { stroke: var(--rule-2); }
+  html[data-theme="light"] .topbar { background: rgba(230, 227, 220, .86); border-bottom-color: var(--rule); }
+  @media (pointer: coarse) { html[data-theme="light"] .topbar { background: rgba(230, 227, 220, .97); } }
+  html[data-theme="light"] .hs-tag { background: var(--panel); }
+  html[data-theme="light"] .seg { border-right-color: rgba(230, 227, 220, .85); }
+  html[data-theme="light"] .seg.s-net, html[data-theme="light"] .budget-legend i.s-net { background: #5d6661; }
+  html[data-theme="light"] .ro { box-shadow: 0 10px 24px -14px rgba(16, 24, 20, .28), 0 1px 3px rgba(16, 24, 20, .1); }
+  html[data-theme="light"] .ro.hot { box-shadow: 0 14px 30px -14px rgba(16, 24, 20, .32), 0 0 0 1px rgba(var(--signal-rgb), .2); }
+
+  /* the light or dark switch: a night track with the moon on the thumb, a day
+     track with the sun. In the header beside the menu; on narrow phones it
+     moves into the menu, labelled */
+  .theme-switch { display: inline-flex; align-items: center; justify-content: center; gap: 10px; flex: none; min-width: 48px; min-height: 40px; padding: 0 6px;
+    border: 1px solid var(--rule); border-radius: 999px; background: var(--panel-2); color: var(--paper); font: 500 .88rem var(--f-body); cursor: pointer; transition: border-color .16s; }
+  .theme-switch:hover, .theme-switch:focus-visible { border-color: var(--signal); outline: none; box-shadow: 0 0 0 3px rgba(var(--signal-rgb), .25); }
+  .ts-track { position: relative; flex: none; width: 36px; height: 20px; border-radius: 999px; background: #1d2a44; transition: background .25s; }
+  .ts-thumb { position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #e9eeec; color: #1d2a44; box-shadow: 0 1px 3px rgba(0, 0, 0, .45);
+    display: grid; place-items: center; transition: transform .25s cubic-bezier(.3, .7, .3, 1), background .25s; }
+  .ts-thumb svg { width: 11px; height: 11px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  .ts-sun { display: none; }
+  .theme-switch[aria-checked="true"] .ts-thumb { transform: translateX(16px); background: #ffd36b; color: #8a5a00; }
+  .theme-switch[aria-checked="true"] .ts-track { background: #8fc8ec; }
+  .theme-switch[aria-checked="true"] .ts-sun { display: block; }
+  .theme-switch[aria-checked="true"] .ts-moon { display: none; }
+  .drawer-theme { display: none; width: calc(100% - 36px); margin: 0 18px 12px; justify-content: space-between; padding: 0 14px; min-height: 48px; border-radius: 0; }
+  @media (max-width: 420px) {
+    .topbar .theme-switch { display: none; }
+    .drawer-theme { display: flex; }
+  }
+  @media (prefers-reduced-motion: reduce) { .ts-thumb, .ts-track { transition: none; } }
 </style>
 
 <div class="vload" id="vload" aria-label="Opening animation">
@@ -3315,6 +3499,8 @@
       window.addEventListener("keydown", hold, active);
     }
 
+    // ?view=normal, from the keyboard version's "Normal" switch: no loader
+    if (/[?&]view=normal(&|$)/.test(location.search)) { finish(); return; }
     if (!node) { finish(); return; }
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Personal learning and principles already described in About, ten words each.
@@ -3647,17 +3833,22 @@
        The values are real: Mumbai's coordinates and the visitor's own clock,
        not invented telemetry dressed up as data. -->
   <div class="hud" aria-hidden="true">
-    <span class="hud-cell hud-status"><i class="hud-led"></i>OPEN&nbsp;·&nbsp;TO&nbsp;WORK</span>
     <span class="hud-cell hud-place">MUMBAI,&nbsp;IN<br><span class="hud-sub" id="hudClock">--:--</span></span>
     <span class="hud-cell hud-geo">19°04'34.0"N<br><span class="hud-sub">72°52'39.0"E</span></span>
   </div>
 
   <nav class="nav" id="nav" aria-label="Sections"></nav>
+  <!-- the normal view's way back to the 3D keyboard version, in the story button's place -->
+  <div class="mode-switch" role="group" aria-label="Version of the site">
+    <span class="ms-seg is-on" aria-current="page">Normal</span>
+    <a class="ms-seg" id="toInteractive" href="v2.html" data-same-tab>Interactive</a>
+  </div>
   <button class="story-launch" id="storyLaunch" type="button" aria-haspopup="dialog">
     <span class="sl-orb" aria-hidden="true"><span class="sl-eq"><i></i><i></i><i></i><i></i></span></span>
     <span class="sl-text"><span class="sl-kicker">No scrolling</span><span class="sl-label">Hear my story</span></span>
   </button>
   <a class="cta-top" href="#/contact">Let's connect</a>
+  <button class="theme-switch" id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Light mode"><span class="ts-track" aria-hidden="true"><span class="ts-thumb"><svg class="ts-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ts-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></span></button>
   <button class="nav-toggle" id="navToggle" aria-label="Menu" aria-expanded="false" aria-controls="navDrawer">
     <span class="bars" aria-hidden="true"><i></i><i></i><i></i></span>
     <span class="nav-toggle-label">Menu</span>
@@ -3674,6 +3865,8 @@
     <button class="drawer-close" id="navClose" aria-label="Close menu">✕</button>
   </div>
   <div class="drawer-body" id="navBody"></div>
+  <button class="theme-switch drawer-theme" id="drawerTheme" type="button" role="switch" aria-checked="false"><span>Light mode</span><span class="ts-track" aria-hidden="true"><span class="ts-thumb"><svg class="ts-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="ts-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></span></span></button>
+  <button class="drawer-cta drawer-story" id="drawerStory" type="button" aria-haspopup="dialog">Hear my story</button>
   <a class="drawer-cta" href="#/contact">Let's connect</a>
 </nav>
 
@@ -3773,6 +3966,11 @@
 function bootPortfolio() {
   "use strict";
 
+  /* ?view=normal: the keyboard version's "Normal" switch. The site opens on
+     the hero with no desk and no zoom; a button in the top bar goes back. */
+  var normalView = /[?&]view=normal(&|$)/.test(window.location.search);
+  if (normalView) document.body.classList.add("normal-view");
+
   /* =========================================================
      CONTENT - sourced from the resume and the supplied sitemap.
      ========================================================= */
@@ -3784,15 +3982,15 @@ function bootPortfolio() {
     linkedin: "https://www.linkedin.com/in/avinashdevg/",
     // Defined once, in the loader script above; the on-site page is the fallback.
     resume: (window.__vload && window.__vload.resume) || "#/resume",
-    summary: "Associate Product Manager with 2+ years building 0-to-1 AI and SaaS products, including Voice AI and Generative AI solutions. Track record of measurable outcomes through product strategy, automation and data-driven execution, plus end-to-end business ownership as a founder."
+    summary: "Product strategist with 2+ years building 0-to-1 AI products and enterprise digital transformations across travel, Voice AI SaaS and F&B. Led platform revamps that cut churn and grew revenue, launched an omnichannel Voice AI product from scratch, and founded a cafe that broke even within its first year."
   };
 
   var IMPACT = [
-    { v: "50%", k: "Voice latency cut", d: "AI workflow optimization and noise suppression on the Chat360 Voice AI platform" },
+    { v: "50%", k: "Voice latency cut", d: "Workflow and TTS/STT pipeline optimization on the Chat360 Voice AI platform" },
     { v: "50%", k: "MRR growth", d: "Scaled monthly recurring revenue at Nosh House Cafe as founder" },
     { v: "9 mo", k: "To operational break-even", d: "Nosh House Cafe, from taking over the business" },
-    { v: "20%", k: "Support queries removed", d: "Voice AI across support and sales at Cordelia Cruises" },
-    { v: "15%", k: "Operational cost cut", d: "Automating customer interactions with Voice AI at Cordelia Cruises" },
+    { v: "50%", k: "Lower churn", d: "Redesigning the end-to-end UI/UX across the Cordelia Cruises app and web, with 10-12% top-line growth" },
+    { v: "20%", k: "Fewer support tickets", d: "Voice AI integrated across customer touchpoints at Cordelia Cruises" },
     { v: "5", k: "Channels shipped", d: "Voice, WhatsApp, SMS, Email and RCS on one omnichannel platform" }
   ];
 
@@ -3802,7 +4000,7 @@ function bootPortfolio() {
     { stage: "UX and design", role: "UI/UX Designer, Yapita Health", when: "Jun 2023 - Aug 2023" },
     { stage: "Product management", role: "Product Analyst, Cordelia Cruises", when: "Nov 2023 - Jan 2025" },
     { stage: "AI product management", role: "Associate Product Manager, Chat360", when: "Jan 2025 - Jun 2025" },
-    { stage: "Business ownership", role: "Founder, Nosh House Cafe", when: "May 2025 - present" }
+    { stage: "Business ownership", role: "Founder, Nosh House Cafe", when: "May 2025 - Jul 2026" }
   ];
 
   var CAPS = {
@@ -3825,15 +4023,15 @@ function bootPortfolio() {
       title: "Enterprise Voice AI, from zero to one - then twice as fast",
       line: "Owned the 0-to-1 Voice AI launch, from architecture through to the analytics customers run their contact centres on.",
       overview: "Chat360 builds conversational AI infrastructure for enterprise customer engagement. I owned the Voice AI platform end to end: the real-time pipeline, the flow builder enterprises use to design their own conversations, how AI usage gets billed, and the analytics that tell a customer whether any of it is working.",
-      myRole: "Owned Voice AI, Bot Builder, GenAI billing, omnichannel expansion, enterprise RBAC and product analytics.",
-      team: "8–10 member cross-functional team across engineering, design and QA.",
+      myRole: "Owned Voice AI, Bot Builder, GenAI billing, omnichannel expansion, enterprise RBAC, product analytics and the go-to-market strategy.",
+      team: "10-member cross-functional team across engineering, design and QA.",
       problem: "Enterprises running high-volume calling needed a Voice AI layer that sits on top of their existing telephony and dialer stack without breaking latency, tone or turn-taking, the things that make a phone call feel human instead of robotic.",
       why: "Voice is the highest-trust, highest-friction channel in enterprise support and sales. Laggy responses, talking over the customer or robotic speech cost conversions directly, so the platform's credibility rested on this launch.",
       users: "Enterprise contact-centre teams, their agents, and the customers on the other end of the call.",
       metrics: [
         { v: "50%", k: "Voice latency reduction" },
         { v: "5", k: "Channels live" },
-        { v: "8–10", k: "People coordinated" }
+        { v: "30%", k: "Faster design-to-build" }
       ],
       caps: ["ai-product", "technical-product", "ux", "analytics", "product-strategy"],
       inits: [
@@ -3856,7 +4054,7 @@ function bootPortfolio() {
           detail: [
             "The symptom: callers noticed the pause before the AI replied. End-to-end response was too slow for the rhythm of a real phone conversation.",
             "Root cause analysis traced delay across the whole STT → LLM → TTS chain rather than assuming a single vendor was at fault.",
-            "The fix combined AI workflow tuning with noise suppression, which stopped wasted processing on noisy audio before it ever reached the model.",
+            "The fix combined workflow tuning and TTS/STT pipeline optimization with noise suppression, which stopped wasted processing on noisy audio before it ever reached the model.",
             "Result: a 50% reduction in end-to-end voice latency, which is what made conversations feel natural."
           ]
         },
@@ -3914,17 +4112,17 @@ function bootPortfolio() {
           name: "UX strategy",
           sum: "Directed research, wireframes and prototypes across the platform.",
           tags: ["UX", "Research"],
-          detail: ["Delivered wireframes and prototypes through Figma, Lovable and Claude AI, iterating quickly alongside engineering."]
+          detail: ["Shipped high-fidelity wireframes and prototypes with Figma, Lovable and Claude AI, iterating alongside engineering, which made the design-to-build cycle 30% faster."]
         },
         {
           name: "Roadmap and strategy",
-          sum: "Defined the one-year product roadmap.",
-          tags: ["Strategy"],
-          detail: ["Balanced prioritization, MVP scoping, API integrations and cross-functional execution against business impact."]
+          sum: "A 12-month product roadmap, agreed with leadership.",
+          tags: ["Strategy", "Analytics"],
+          detail: ["Balanced prioritization, MVP scoping, API integrations and cross-functional execution against business impact.", "Backed the roadmap with BI dashboards tracking 40–50 KPIs for executive decisions."]
         }
       ],
       challenges: [
-        "Coordinating 8–10 people across a platform with many moving technical parts (dialers, models, billing, access control) all landing at once.",
+        "Coordinating a 10-member team across a platform with many moving technical parts (dialers, models, billing, access control) all landing at once.",
         "Diagnosing latency that could have originated in any one of five pipeline stages, where the obvious suspect was usually wrong."
       ],
       learnings: [
@@ -3944,14 +4142,16 @@ function bootPortfolio() {
       line: "A ground-up revamp of the customer app, a centralized CMS, Voice AI across support and sales, and Convin Auto QA.",
       overview: "Cordelia needed a modern digital layer: a customer app rebuilt around how guests actually book and travel, a way to manage content across every channel without duplicating work, and AI to take load off support and sharpen the sales funnel. Our team worked across all of it, from discovery through launch.",
       myRole: "Led the app revamp from zero to one; owned the CMS, the Voice AI rollout across support and sales, and Convin Auto QA.",
-      team: "A team effort throughout: engineering and design built the app with me, the content team shaped the CMS, and the support and sales teams helped tune Voice AI and QA on live calls.",
-      problem: "The existing app did not carry customers through a high-consideration purchase, content across digital channels was managed inconsistently, support queries were eating disproportionate operational time, and sales spent hours on leads that were never going to book.",
+      team: "A team effort throughout: engineering and design built the app with me, and the CMS aligned 5–6 stakeholder teams on content operations.",
+      problem: "The existing app did not carry customers through a high-consideration purchase, content across digital channels was managed inconsistently, support queries were eating disproportionate operational time, and the sales funnel needed better lead filtering.",
       why: "A cruise booking spans months and many touchpoints. Customers need something reliable before and during the trip, and the business needed to serve that without scaling support headcount linearly.",
       users: "Cruise customers booking, managing and travelling, plus the internal content, support and sales teams behind them.",
       metrics: [
-        { v: "20%", k: "Fewer support queries" },
-        { v: "15%", k: "Lower operational cost" },
-        { v: "20%", k: "Faster QA turnaround" }
+        { v: "50%", k: "Lower churn" },
+        { v: "10–12%", k: "Top-line growth" },
+        { v: "20%", k: "Fewer support tickets" },
+        { v: "15%", k: "Lower OPEX" },
+        { v: "20%", k: "Support TAT efficiency" }
       ],
       caps: ["technical-product", "ux", "ai-product", "business-growth"],
       inits: [
@@ -3962,7 +4162,8 @@ function bootPortfolio() {
           detail: [
             "Discovery mapped the end-to-end journey from booking through the onboard experience.",
             "Translated those insights into new features, user flows and product requirements alongside engineering and design.",
-            "Connected the app to more of the systems behind a booking, so guests could do more in one place."
+            "Connected the app to more of the systems behind a booking, so guests could do more in one place.",
+            "Redesigning the end-to-end UI/UX across the app and web platforms cut churn 50% and drove 10–12% top-line growth."
           ]
         },
         {
@@ -3971,7 +4172,7 @@ function bootPortfolio() {
           tags: ["Platform", "Operations"],
           detail: [
             "Content for the app, web and marketing channels was previously managed separately, producing inconsistency and duplicated work.",
-            "Designed a workflow letting the content team publish once and distribute everywhere.",
+            "Designed a workflow letting the content team publish once and distribute everywhere, aligning 5–6 stakeholder teams on content operations.",
             "Cut the operational overhead of maintaining multi-channel content."
           ]
         },
@@ -3982,7 +4183,7 @@ function bootPortfolio() {
           detail: [
             "In support, Voice AI handled the common interactions that previously required a human agent.",
             "In sales, it filtered incoming leads, so the team spent its time on the people most likely to book.",
-            "Cut operational costs by 15% by shifting routine contact to Voice AI."
+            "Cut OPEX 15% by automating high-frequency customer queries through Conversational AI across all support channels."
           ]
         },
         {
@@ -3991,7 +4192,7 @@ function bootPortfolio() {
           tags: ["AI", "Process"],
           detail: [
             "The existing QA process relied on manual review of calls, which became the constraint as volume grew.",
-            "Brought in Convin's Auto QA to score calls automatically, cutting turnaround 20% without giving up quality."
+            "Brought in Convin's Auto QA to audit every support call automatically, a 20% gain in support TAT efficiency without giving up quality."
           ]
         }
       ],
@@ -4009,8 +4210,8 @@ function bootPortfolio() {
       slug: "nosh-house",
       org: "Nosh House Cafe",
       role: "Founder",
-      context: "Family business",
-      when: "May 2025 - present",
+      context: "Startup",
+      when: "May 2025 - Jul 2026",
       where: "Mumbai",
       title: "Owning the whole P&L, not just the product layer",
       line: "Took a family cafe to 50% MRR growth and operational break-even in nine months.",
@@ -4022,7 +4223,9 @@ function bootPortfolio() {
       users: "Walk-in and delivery customers, and repeat customers reached through loyalty and WhatsApp campaigns.",
       metrics: [
         { v: "50%", k: "MRR growth" },
-        { v: "9 mo", k: "To break-even" }
+        { v: "9 mo", k: "To break-even" },
+        { v: "30%", k: "Weekly customer acquisition" },
+        { v: "1,200+", k: "High-LTV customers retained" }
       ],
       caps: ["business-growth", "product-strategy", "technical-product"],
       inits: [
@@ -4030,7 +4233,7 @@ function bootPortfolio() {
           name: "Getting to break-even",
           sum: "Operational break-even within nine months of taking over.",
           tags: ["Business impact"],
-          detail: ["Customer acquisition cost, average order value, margin, service speed and capital efficiency all had to move together; improving one at the expense of another would not have got there."]
+          detail: ["Customer acquisition cost, average order value, margin, service speed and capital efficiency all had to move together; improving one at the expense of another would not have got there.", "The levers were unit economics, menu pricing and the monthly burn rate."]
         },
         {
           name: "Digital ordering",
@@ -4046,7 +4249,8 @@ function bootPortfolio() {
           sum: "Reelo automating WhatsApp campaigns, paired with loyalty.",
           tags: ["Growth", "Automation"],
           detail: [
-            "Combined WhatsApp automation with loyalty programmes to lift retention.",
+            "Deployed Reelo CRM with data-driven WhatsApp loyalty campaigns, retaining 1,200+ high-LTV customers.",
+            "Restructuring the end-to-end customer funnel lifted weekly customer acquisition 30%.",
             "Treated acquisition, campaigns, loyalty and retention as one connected loop rather than a series of one-off promotions."
           ]
         },
@@ -4082,31 +4286,33 @@ function bootPortfolio() {
       overview: "My UX foundation: taking an AI healthcare chatbot from a rough concept through research, journey mapping and prototypes to something real and tested.",
       myRole: "Research, journey mapping, wireframes and prototypes.",
       team: "Internship inside Yapita Health's product team.",
-      problem: "Patients needed an approachable way to use an AI healthcare chatbot, and early concepts had never been validated with real users.",
+      problem: "Patients needed an approachable way to use an AI healthcare chatbot, and the product had to go from value proposition to MVP.",
       why: "Healthcare interfaces carry higher trust and clarity requirements than most products. Getting onboarding or comprehension wrong has real consequences.",
       users: "Patients meeting an AI healthcare chatbot for the first time.",
       metrics: [
-        { v: "↑", k: "Engagement and inbound leads" }
+        { v: "10%", k: "Patient queries resolved by AI" },
+        { v: "20%", k: "Onboarding conversion lift" },
+        { v: "7–8%", k: "Inbound lead growth" }
       ],
       caps: ["ux", "ai-product"],
       inits: [
         {
           name: "Chatbot experience",
-          sum: "Designed the product from concept through to something working.",
+          sum: "Took an AI healthcare conversational agent from concept to MVP; it resolved 10% of all inbound patient queries.",
           tags: ["UX design"],
-          detail: ["Built user journeys, wireframes and prototypes aimed at onboarding and overall experience."]
+          detail: ["Built user journeys, wireframes and prototypes aimed at onboarding and overall experience, which lifted onboarding conversion 20%."]
         },
         {
           name: "Research and usability",
           sum: "Ran research and usability analysis to find where the experience broke.",
           tags: ["Research"],
-          detail: ["Findings fed directly into iteration on onboarding and the chatbot's interaction patterns."]
+          detail: ["Primary research and usability testing prioritized the fixes that improved task success across core flows."]
         },
         {
           name: "Landing page",
           sum: "Optimized landing pages from customer feedback and interaction analytics.",
           tags: ["Growth"],
-          detail: ["Increased engagement and inbound leads as a direct result."]
+          detail: ["Data-backed optimizations lifted engagement and enquiry rates, growing inbound leads 7–8%."]
         }
       ],
       challenges: ["Designing trust and clarity into an AI healthcare product for users with no existing mental model for it."],
@@ -4117,7 +4323,7 @@ function bootPortfolio() {
       slug: "events-fusion",
       org: "Events Fusion",
       role: "UI/UX Designer",
-      context: "Project",
+      context: "Freelance project",
       when: "Sep 2025 - Mar 2026",
       where: "Remote",
       title: "Pitch decks that survive an executive room",
@@ -4125,18 +4331,18 @@ function bootPortfolio() {
       overview: "A design and operations project: building pitch decks that hold up in front of enterprise stakeholders, then tightening the process around them.",
       myRole: "Deck design and sales operations improvements.",
       team: "Worked directly with sales stakeholders across industries.",
-      problem: "Generic decks were slowing enterprise deal cycles and weakening client engagement.",
+      problem: "The sales team needed shorter deal cycles, and pitch decks that worked for clients spanning 7–8 industry verticals.",
       why: "In enterprise sales the deck is often the first artifact a stakeholder judges you by. Its clarity and structure affect deal velocity directly.",
       users: "Enterprise stakeholders evaluating a pitch, and the sales team presenting it.",
       metrics: [
-        { v: "↑", k: "Client engagement" },
-        { v: "↓", k: "Time to close" }
+        { v: "50%", k: "Faster pitch conversion" },
+        { v: "7–8", k: "Industry verticals" }
       ],
       caps: ["ux", "business-growth"],
       inits: [
         {
           name: "B2B pitch decks",
-          sum: "Executive-ready decks tailored per industry.",
+          sum: "Executive-ready decks for clients across 7–8 industry verticals, converting 50% faster.",
           tags: ["Storytelling"],
           detail: ["Applied information architecture to structure decks around how executives actually skim and decide."]
         },
@@ -4144,7 +4350,7 @@ function bootPortfolio() {
           name: "Sales operations",
           sum: "Streamlined how a delivered deck turns into a follow-up.",
           tags: ["Operations"],
-          detail: ["Tightened stakeholder communication to accelerate enterprise deal closures."]
+          detail: ["Streamlined GTM sales operations and cross-stakeholder communication, shortening deal cycles for the sales team."]
         }
       ],
       challenges: ["Carrying one core narrative credibly across industries with very different buying criteria."],
@@ -4159,12 +4365,12 @@ function bootPortfolio() {
       when: "2018 - 2020",
       entries: [
         { org: "College Fest", role: "Sponsorship Head", meta: "Jan 2018 - Mar 2018 / Pune", points: [
-          "Secured 7–8 sponsors and onboarded 20 stalls for the university's first engineering fest",
-          "Stakeholder management and end-to-end event execution"
+          "Secured 8 key corporate sponsorships and onboarded 20 commercial vendors for a flagship fest with 4,000+ footfall",
+          "Directed end-to-end stakeholder management and the cross-functional teams behind the event"
         ]},
         { org: "AIESEC", role: "Business Development Manager", meta: "Mar 2020 - Aug 2020 / Pune", points: [
-          "Ranked #2 in Pune driving digital customer acquisition through data-driven outreach during COVID-19",
-          "Built corporate partnerships, gathering requirements and running cross-functional execution"
+          "Ranked #2 in Pune through digital acquisition campaigns and remote lead generation drives during COVID-19",
+          "Negotiated corporate partnerships and managed key B2B relationships while keeping cross-functional teams aligned"
         ]}
       ]
     },
@@ -4174,8 +4380,9 @@ function bootPortfolio() {
       link: "#/work/yapita-health",
       entries: [
         { org: "Yapita Health", role: "UI/UX Designer", meta: "Jun 2023 - Aug 2023 / Gurugram", points: [
-          "Designed an AI healthcare chatbot from concept to working product",
-          "Built user journeys, wireframes and prototypes to improve onboarding"
+          "Took an AI healthcare conversational agent from concept to MVP; it resolved 10% of all inbound patient queries",
+          "Lifted onboarding conversion 20% by mapping user journeys and building prototypes that cut friction",
+          "Grew inbound leads 7–8% through data-backed landing page optimizations"
         ]}
       ]
     },
@@ -4185,8 +4392,9 @@ function bootPortfolio() {
       link: "#/work/cordelia-cruises",
       entries: [
         { org: "Cordelia Cruises", role: "Product Analyst", meta: "Nov 2023 - Jan 2025 / Mumbai", points: [
-          "Led a zero-to-one revamp of the customer mobile app",
-          "Built a centralized CMS, Voice AI across support and sales, and Convin Auto QA"
+          "Cut churn 50% and drove 10–12% top-line growth by redesigning the end-to-end UI/UX across app and web",
+          "Built a CMS that aligned 5–6 stakeholder teams on content, and Voice AI that cut support tickets 20%",
+          "Lowered OPEX 15% with Conversational AI, and lifted support TAT efficiency 20% with Convin Auto QA"
         ]}
       ]
     },
@@ -4196,19 +4404,21 @@ function bootPortfolio() {
       link: "#/work/chat360",
       entries: [
         { org: "Chat360", role: "Associate Product Manager", meta: "Jan 2025 - Jun 2025 / Pune", points: [
-          "Led the 0-to-1 launch of an enterprise Voice AI platform with an 8–10 member team",
-          "Cut voice latency 50% and scaled omnichannel support to five channels"
+          "Led the 0-to-1 launch of an enterprise Voice AI product, owning go-to-market with a 10-member team",
+          "Cut voice latency 50% through workflow and TTS/STT pipeline optimization; unified five channels",
+          "30% faster design-to-build cycle; a 12-month roadmap backed by dashboards tracking 40–50 KPIs"
         ]}
       ]
     },
     {
       title: "Business ownership",
-      when: "2025 - present",
+      when: "2025 - 2026",
       link: "#/work/nosh-house",
       entries: [
-        { org: "Nosh House Cafe", role: "Founder", meta: "May 2025 - present / Mumbai", points: [
-          "Operational break-even in nine months, MRR up 50%",
-          "Automated WhatsApp marketing through Reelo and rebuilt delivery operations"
+        { org: "Nosh House Cafe", role: "Founder", meta: "May 2025 - Jul 2026 / Mumbai", points: [
+          "Operational break-even in nine months by optimizing unit economics, menu pricing and burn rate",
+          "MRR up 50% and weekly customer acquisition up 30% after restructuring the customer funnel",
+          "Retained 1,200+ high-LTV customers with Reelo CRM and data-driven WhatsApp loyalty campaigns"
         ]}
       ]
     },
@@ -4216,8 +4426,9 @@ function bootPortfolio() {
       title: "Where this is going",
       when: "2026 - present",
       entries: [
-        { org: "Masters' Union", role: "MBA, Technology and Business Management", meta: "2026 - present / Gurugram", points: [
-          "Studying technology and business management, side by side"
+        { org: "Masters' Union", role: "Post Graduate Program in Technology and Business Management", meta: "2026 - present / Gurugram", points: [
+          "Studying technology and business management, side by side",
+          "Core member of the AI & Analytics Club"
         ]}
       ]
     }
@@ -4234,17 +4445,17 @@ function bootPortfolio() {
     },
     {
       title: "BlankStore - dropshipping storefront",
-      status: "operating business",
+      status: "live demo",
       site: "blankstore",
-      problem: "Standing up a commerce brand end to end, including storefront, catalogue, checkout and fulfilment, without a team.",
-      approach: "Built and shipped the whole thing solo, then ran it: brand and catalogue decisions, checkout flow, and the fulfilment loop behind the orders.",
+      problem: "Standing up a commerce brand end to end, including storefront, catalogue, checkout and fulfilment.",
+      approach: "A dropshipping storefront built end to end: brand, catalogue, checkout and fulfilment.",
       parts: ["Brand", "Catalogue", "Checkout", "Fulfilment", "Dropshipping"]
     },
     {
       title: "Courier AI",
       status: "concept",
       problem: "Estimating package dimensions and weight by hand is slow and error-prone for courier and logistics work.",
-      approach: "Took an image as the only input and used computer vision to estimate dimensions and weight, feeding a shipping recommendation.",
+      approach: "The concept: an image as the only input, with computer vision estimating dimensions and weight to feed a shipping recommendation.",
       parts: ["Image input", "Computer vision", "Dimension estimation", "Weight estimation", "Shipping recommendation"]
     },
     {
@@ -4267,9 +4478,9 @@ function bootPortfolio() {
   ];
 
   var EDUCATION = [
-    { t: "Masters' Union", s: "MBA, Technology and Business Management", m: "2026 - present / Gurugram" },
+    { t: "Masters' Union", s: "Post Graduate Program in Technology and Business Management · Core member, AI & Analytics Club", m: "2026 - present / Gurugram" },
     { t: "MIT Art, Design and Technology University", s: "B.Tech, Computer Science", m: "2017 - 2022 / Pune" },
-    { t: "Sri Chaitanya", s: "Telangana State Board, Class 12", m: "2015 - 2017 / Hyderabad" }
+    { t: "Sri Chaitanya", s: "Telangana State Board · Class 12: 77.7% · Class 10: 70%", m: "2015 - 2017 / Hyderabad" }
   ];
 
   var CERTS = [
@@ -4293,30 +4504,46 @@ function bootPortfolio() {
      ========================================================= */
 
 
-  /* "What I've been up to": one trip, told properly. The account below is a
-     DRAFT written from what the rest of the site and the story film say;
+  /* "What I've been up to": one trip, told as the route it took. The account
+     is a DRAFT written from what the rest of the site and the story film say;
      the owner is correcting it, and the page labels it as a draft until then.
-     Legs are how each stretch was actually travelled. */
+     Every leg is how that stretch was actually travelled. Lessons sit on the
+     stop or leg where the account says they came from. */
   var RECENT = [
     {
       id: "kasol",
       kind: "Travel",
       title: "Solo: Mumbai to Kasol, the long way round",
-      stops: ["Mumbai", "Udaipur", "Jaipur", "Gurugram", "Delhi", "Kasol", "Mumbai"],
-      legs: ["Train", "Hitchhiked, in a truck", "Train", "Train", "Overnight bus", "Home"],
-      trek: "Then four days on foot, to 14,000 ft, carrying 20–25 kg",
       draft: true,
-      story: [
-        { k: "Context", p: "I wanted to see how I travel when nobody else is deciding. No group, no fixed itinerary, no bike, no flights: Mumbai to Kasol, alone, the long way round." },
-        { k: "Situation", p: "Seven stops and every ordinary way of moving: a train to Udaipur, a truck I hitchhiked in to Jaipur, trains on through Gurugram and Delhi, and an overnight bus up into the Parvati valley. Then four days on foot to 14,000 feet with 20–25 kg on my back." },
-        { k: "Action", p: "I planned the shape of the trip and decided each leg on the spot, with what I knew that day. When a plan stopped making sense, I changed it. On the trail the plan got smaller: the next stretch, then the one after that." },
-        { k: "Outcome", p: "I made it up, and back home, with a much clearer sense of how I decide when the only person to defer to is me." }
+      intro: "I wanted to see how I travel when nobody else is deciding.",
+      facts: [
+        ["pin", "7 stops"],
+        ["train", "3 trains, a truck, a bus"],
+        ["foot", "4 days on foot"],
+        ["mountain", "14,000 ft"],
+        ["weight", "20–25 kg carried"]
+      ],
+      journey: [
+        { stop: "Mumbai", photo: "mumbai", k: "Start", note: "No group, no fixed itinerary, no bike, no flights: Mumbai to Kasol, alone, the long way round." },
+        { leg: "train", how: "Train", ft: "Mumbai → Udaipur" },
+        { stop: "Udaipur", photo: "udaipur", note: "I planned the shape of the trip and decided each leg on the spot, with what I knew that day. When a plan stopped making sense, I changed it.", lesson: 0 },
+        { leg: "truck", how: "Hitchhiked, in a truck", ft: "Udaipur → Jaipur", feature: true, note: "No ticket for this leg. I flagged down a truck and rode it to Jaipur.", lesson: 1 },
+        { stop: "Jaipur", photo: "jaipur", note: "In by truck, out by train." },
+        { leg: "train", how: "Train", ft: "Jaipur → Gurugram" },
+        { way: "Gurugram" },
+        { leg: "train", how: "Train", ft: "Gurugram → Delhi" },
+        { stop: "Delhi", photo: "delhi", note: "The last city and the last train. From here the route turns north, into the hills." },
+        { leg: "bus", how: "Overnight bus", ft: "Delhi → Kasol" },
+        { stop: "Kasol", sub: "Parvati valley, Himachal Pradesh", photo: "kasol", note: "The end of the road, and the start of the walk." },
+        { leg: "foot", how: "Four days on foot", ft: "To 14,000 ft, with 20–25 kg", feature: true, photo: "himalaya", note: "On the trail the plan got smaller: the next stretch, then the one after that.", lesson: 2 },
+        { leg: "home", how: "Home", ft: "Kasol → Mumbai" },
+        { stop: "Mumbai", photo: "mumbai", k: "Back home", note: "I made it up, and back home, with a much clearer sense of how I decide when the only person to defer to is me.", lesson: 3 }
       ],
       now: [
-        { k: "Plan the shape, decide the step.", p: "A roadmap sets the direction; the next call gets made with the freshest information, not last month's." },
-        { k: "Ask plainly.", p: "Flagging down a truck works because you ask clearly and early. So does asking a user, an engineer or a customer." },
-        { k: "Carry what earns its place.", p: "Twenty-odd kilos teaches you to cut. I scope features the same way." },
-        { k: "Be wrong early, then better.", p: "Going alone means being wrong alone until the decisions improve. I would rather find that out in week one than at launch." }
+        { k: "Plan the shape, decide the step.", from: "Udaipur", p: "A roadmap sets the direction; the next call gets made with the freshest information, not last month's." },
+        { k: "Ask plainly.", from: "The truck", p: "Flagging down a truck works because you ask clearly and early. So does asking a user, an engineer or a customer." },
+        { k: "Carry what earns its place.", from: "The trail", p: "Twenty-odd kilos teaches you to cut. I scope features the same way." },
+        { k: "Be wrong early, then better.", from: "The whole trip", p: "Going alone means being wrong alone until the decisions improve. I would rather find that out in week one than at launch." }
       ]
     }
   ];
@@ -4332,7 +4559,7 @@ function bootPortfolio() {
         { v: "5", k: "Channels shipped" }
       ],
       snapshot: [
-        "Led the 0-to-1 launch coordinating an 8-10 person cross-functional team.",
+        "Led the 0-to-1 launch and its go-to-market with a 10-member cross-functional team.",
         "Found the real latency bottleneck across STT, the model and TTS instead of blaming a vendor.",
         "Bot Builder: a visual flow builder enterprises use without writing code.",
         "GenAI billing, enterprise RBAC and the analytics customers run their contact centres on."
@@ -4343,14 +4570,14 @@ function bootPortfolio() {
       label: "Product Analyst \u00b7 Cordelia Cruises",
       head: "A cruise line\u2019s app, rebuilt, and AI across support and sales",
       figures: [
-        { v: "-20%", k: "Support queries" },
-        { v: "-15%", k: "Operational cost" }
+        { v: "-50%", k: "Churn" },
+        { v: "-20%", k: "Support tickets" }
       ],
       snapshot: [
-        "Led a zero-to-one revamp of the customer app, with new features and integrations.",
+        "Redesigned the app and web UI/UX end to end: churn down 50%, top line up 10–12%.",
         "Built a centralized CMS so content is published once and distributed everywhere.",
         "Voice AI in support removed a fifth of inbound queries, and in sales it filtered leads before they reached the team.",
-        "Convin Auto QA cut call-review turnaround by 20% without giving up quality."
+        "Conversational AI cut OPEX 15%; Convin Auto QA lifted support TAT efficiency 20%."
       ]
     },
     {
@@ -4390,7 +4617,7 @@ function bootPortfolio() {
       name: "Nosh House",
       url: "https://noshhouse.lovable.app",
       logo: "images/logos/nosh-house.webp",
-      kind: "Cafe I own",
+      kind: "Cafe I founded",
       blurb: "The digital front of the cafe: menu, QR ordering and the loyalty loop behind it.",
       related: "#/work/nosh-house"
     },
@@ -5023,8 +5250,7 @@ function bootPortfolio() {
               '<span class="yt-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L20 12z"/></svg></span>' +
             '</button>' +
           '</div>' +
-          '<div class="yt-meta"><span>5 min · plays from YouTube</span>' +
-            '<a href="https://youtu.be/' + STORY_YT + '" target="_blank" rel="noopener">Open on YouTube ↗</a></div>' +
+          '<p class="yt-meta">5 min · plays right here</p>' +
         '</div>' +
       '</section>';
   }
@@ -5083,9 +5309,9 @@ function bootPortfolio() {
       ]
     },
     {
-      id: "fest", title: "No budget, no mandate", when: "Jan - Mar 2018 · Pune", frame: "stats",
+      id: "fest", title: "A flagship fest", when: "Jan - Mar 2018 · Pune", frame: "stats",
       head: "College Fest", sub: "Sponsorship Head",
-      stats: [{ v: "7–8", k: "Sponsors secured" }, { v: "20", k: "Stalls onboarded" }],
+      stats: [{ v: "8", k: "Corporate sponsorships" }, { v: "20", k: "Commercial vendors" }, { v: "4,000+", k: "Footfall" }],
       lines: [
         "My first real test was our university's first engineering fest. No precedent, no budget, no authority. Just a small team of us, walking into rooms where nobody owed us anything.",
         { t: "We came out with seven, then eight sponsors, and twenty stalls.", m: "lift", s: [0, 1] },
@@ -5143,7 +5369,7 @@ function bootPortfolio() {
     {
       id: "chat360", title: "Make the machine sound human", when: "Jan - Jun 2025 · Pune", frame: "logo", org: "Chat360",
       head: "Chat360", sub: "Associate Product Manager",
-      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "8–10", k: "People, one team" }],
+      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "10", k: "People, one team" }],
       lines: [
         "So I went to Chat360, to build exactly that. Enterprises placing calls at huge volume, and every one of them wanted a voice that didn't sound like a robot.",
         { t: "Our brief: launch a Voice AI platform from zero. Eight to ten of us, across engineering, design and QA, all moving at once.", s: [2] },
@@ -5156,7 +5382,7 @@ function bootPortfolio() {
       ]
     },
     {
-      id: "nosh", title: "Every metric is personal", when: "May 2025 - present · Mumbai", frame: "logo", org: "Nosh House Cafe",
+      id: "nosh", title: "Every metric is personal", when: "May 2025 - Jul 2026 · Mumbai", frame: "logo", org: "Nosh House Cafe",
       head: "Nosh House Cafe", sub: "Founder",
       stats: [{ v: "50%", k: "MRR growth" }, { v: "9 mo", k: "To break-even" }],
       lines: [
@@ -5191,10 +5417,10 @@ function bootPortfolio() {
     },
     {
       id: "now", title: "The next chapter", when: "2026 - present · Gurugram", frame: "logo", org: "Masters' Union",
-      head: "Masters' Union", sub: "MBA, Technology and Business Management",
-      stats: [{ v: "MBA", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
+      head: "Masters' Union", sub: "Post Graduate Program, Technology and Business Management",
+      stats: [{ v: "PGP", k: "Technology and Business Management" }, { v: "Live", k: "Tragenie, travel discovery" }],
       lines: [
-        { t: "Which brings me to now. Gurugram, twenty twenty-six, and an MBA in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
+        { t: "Which brings me to now. Gurugram, twenty twenty-six, and the Post Graduate Program in Technology and Business Management at Masters' Union.", m: "hush", s: [0] },
         "Technology on one side, business on the other. The two halves of every product call I've made.",
         { t: "And on the side, I've already shipped Tragenie. Travel discovery that pulls honest signal out of Instagram, Reddit and Google Reviews. A traveller, building for travellers.", m: "warm", s: [1] }
       ]
@@ -5214,7 +5440,7 @@ function bootPortfolio() {
   /* The rendered film: its length in seconds, and the second each chapter
      starts, in STORY order. Written by scripts/render-story-film.cjs from
      the render itself; do not edit by hand. */
-  var STORY_FILM = {"dur":318.36,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.21],"v":"8716e153cf"};
+  var STORY_FILM = {"dur":318.79,"ch":[0,15.79,25.11,44.07,60.06,78.98,99.26,146.77,196.35,230.49,246.41,278.54,300.64],"v":"c071410933"};
 
   function storyLineText(l) { return typeof l === "string" ? l : l.t; }
 
@@ -5636,6 +5862,7 @@ function bootPortfolio() {
     svScrubBind();
 
     el("storyLaunch").addEventListener("click", storyOpen);
+    el("drawerStory").addEventListener("click", function () { closeMenu(); storyOpen(); });
     el("storyClose").addEventListener("click", storyClose);
     el("storyScript").addEventListener("click", function (e) {
       var b = e.target.closest("[data-jump]");
@@ -5949,6 +6176,13 @@ function bootPortfolio() {
       code: '<path d="M8 5l-6 7 6 7m8-14l6 7-6 7m-3-16l-2 18"/>',
       ai: '<rect x="5" y="5" width="14" height="14" rx="3"/><path d="M9 1v4m6-4v4M9 19v4m6-4v4M1 9h4m-4 6h4m14-6h4m-4 6h4M9 10h1m4 0h1m-6 5h6"/>',
       map: '<path d="M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3zm7-3v17m6-14v17"/>',
+      train: '<rect x="5" y="2" width="14" height="15" rx="3"/><path d="M5 10h14M9 13.5h.01M15 13.5h.01M8 17l-3 5m11-5l3 5M6.5 20h11"/>',
+      truck: '<path d="M1 5h13v11H1zM14 9h4l3 4v3h-7z"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/>',
+      bus: '<rect x="4" y="2" width="16" height="16" rx="3"/><path d="M4 11h16M4 6h16M8 14.5h.01M16 14.5h.01M6 18v3h3v-3m6 0v3h3v-3"/>',
+      foot: '<path d="M4 16v-2.4C4 11.5 3 10.5 3 8c0-2.7 1.5-6 4.5-6C9.4 2 10 3.8 10 5.5c0 3.1-2 5.7-2 8.7V16a2 2 0 11-4 0zM20 20v-2.4c0-2.1 1-3.1 1-5.6 0-2.7-1.5-6-4.5-6C14.6 6 14 7.8 14 9.5c0 3.1 2 5.7 2 8.7V20a2 2 0 104 0zM16 17h4M4 13h4"/>',
+      home: '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/>',
+      pin: '<path d="M12 22s7-7.5 7-13a7 7 0 10-14 0c0 5.5 7 13 7 13z"/><circle cx="12" cy="9" r="2.5"/>',
+      weight: '<path d="M6 8h12l2 13H4zM9 8a3 3 0 116 0"/>',
       store: '<path d="M3 10v12h18V10M2 10l3-8h14l3 8M2 10h20M9 22v-8h6v8"/>',
       workflow: '<rect x="8" y="2" width="8" height="5" rx="1"/><rect x="1" y="17" width="8" height="5" rx="1"/><rect x="15" y="17" width="8" height="5" rx="1"/><path d="M12 7v5M5 17v-5h14v5"/>'
     };
@@ -5976,6 +6210,21 @@ function bootPortfolio() {
       alt: "A trail on the Hampta Pass trek in the Himalayas, Himachal Pradesh",
       license: "CC0"
     },
+    mumbai: {
+      file: "mumbai-taj-colaba",
+      alt: "The Taj Mahal Palace hotel lit up at dusk, seen from the water at Colaba, Mumbai",
+      license: "CC0"
+    },
+    jaipur: {
+      file: "jaipur-hawa-mahal",
+      alt: "The pink sandstone face of the Hawa Mahal, Jaipur",
+      license: "Public domain"
+    },
+    delhi: {
+      file: "delhi-india-gate",
+      alt: "India Gate, New Delhi, with visitors on the avenue in front of it",
+      license: "CC0"
+    },
     udaipur: {
       file: "udaipur-lake-pichola",
       alt: "Sunset over Lake Pichola and the hills around Udaipur",
@@ -5995,6 +6244,55 @@ function bootPortfolio() {
       'alt="' + esc(ph.alt) + '" width="640" height="360" loading="lazy" decoding="async">' +
       (caption ? '<figcaption>' + esc(caption) + '</figcaption>' : "") +
       '</figure>';
+  }
+
+  /* The trip, as the route it took: an intro, then each stop and each leg in
+     order on one horizontal road, ending with what it changed at work. */
+  function tripJourney(trip) {
+    var stops = trip.journey.filter(function (j) { return j.stop; }).length, n = 0;
+    function lesson(i) {
+      var l = trip.now[i];
+      return '<p class="jr-lesson"><strong>' + esc(l.k) + '</strong><span><b>At work</b>' + esc(l.p) + '</span></p>';
+    }
+    function photo(key) {
+      var ph = PHOTOS[key], base = "images/places/" + ph.file;
+      return '<div class="jr-photo"><img src="' + base + '-640.webp" srcset="' + base + '-640.webp 640w, ' + base + '.webp 1280w" ' +
+        'sizes="(min-width: 900px) 520px, 84vw" alt="' + esc(ph.alt) + '" width="640" height="360" loading="lazy" decoding="async"></div>';
+    }
+    var panels = trip.journey.map(function (j) {
+      if (j.stop) {
+        n++;
+        return '<article class="jr-panel jr-stop" data-place="' + esc(j.stop) + '">' + photo(j.photo) +
+          '<div class="jr-text"><span class="jr-k">Stop ' + n + ' of ' + stops + (j.k ? ' · ' + esc(j.k) : '') + '</span>' +
+          '<h4 class="jr-place">' + esc(j.stop) + (j.sub ? '<span class="jr-sub">' + esc(j.sub) + '</span>' : '') + '</h4>' +
+          '<p class="jr-note">' + esc(j.note) + '</p>' + (j.lesson != null ? lesson(j.lesson) : '') + '</div></article>';
+      }
+      if (j.way) {
+        return '<div class="jr-panel jr-way" data-place="' + esc(j.way) + '"><i></i><span>' + esc(j.way) + '</span><span class="jr-ft">Passing through</span></div>';
+      }
+      var icon = '<span class="jr-icon">' + depictionIcon(j.leg) + '</span>';
+      if (j.feature) {
+        return '<article class="jr-panel jr-feature" data-place="' + esc(j.how) + '">' +
+          '<span class="jr-k">Part of the road · ' + esc(j.ft) + '</span>' + icon +
+          '<h4>' + esc(j.how) + '</h4>' + (j.photo ? photo(j.photo) : '') +
+          '<p class="jr-note">' + esc(j.note) + '</p>' + lesson(j.lesson) + '</article>';
+      }
+      return '<div class="jr-panel jr-leg">' + icon + '<span class="jr-how">' + esc(j.how) + '</span><span class="jr-ft">' + esc(j.ft) + '</span></div>';
+    }).join("");
+    var facts = trip.facts.map(function (f) { return '<li>' + depictionIcon(f[0]) + esc(f[1]) + '</li>'; }).join("");
+    var end = '<div class="jr-panel jr-end"><span class="jr-k">What it changed</span><h4>How it shapes the way I work now</h4><ol>' +
+      trip.now.map(function (l) {
+        return '<li><strong>' + esc(l.k) + '</strong><em>From: ' + esc(l.from) + '</em><span>' + esc(l.p) + '</span></li>';
+      }).join("") + '</ol></div>';
+    return '<div class="jr-bleed"><div class="jr-viewport" id="tripStory" role="region" aria-label="' + esc(trip.title) + ', stop by stop">' +
+      '<div class="jr-hud" aria-hidden="true"><div class="jr-bar"><i class="jr-fill"></i></div><span class="jr-now">Mumbai</span></div>' +
+      '<div class="jr-track">' +
+        '<div class="jr-panel jr-intro"><span class="rec-kind">' + esc(trip.kind) + '</span><h3>' + esc(trip.title) + '</h3>' +
+          (trip.draft ? '<p class="trip-draft">Draft: I am still putting this in my own words.</p>' : '') +
+          '<p>' + esc(trip.intro) + '</p><ul class="jr-facts">' + facts + '</ul>' +
+          '<div class="jr-cue">Keep scrolling <span>→</span></div></div>' +
+        panels + end +
+      '</div></div></div>';
   }
 
   function bentoCells() {
@@ -6126,6 +6424,8 @@ function bootPortfolio() {
   function preparePageLink(anchor) {
     var href = anchor.getAttribute("href") || "";
     if (!/^https?:/i.test(anchor.href) || (href.charAt(0) === "#" && href.indexOf("#/") !== 0)) return;
+    // the switch to the other version of this same site stays in this tab
+    if (anchor.hasAttribute("data-same-tab")) return;
     anchor.target = "_blank";
     anchor.rel = "noopener noreferrer";
     anchor.setAttribute("aria-description", "Opens in a new tab");
@@ -6229,27 +6529,7 @@ function bootPortfolio() {
   function viewHome() {
     var results = resultCards();
 
-    var trip = RECENT[0];
-    var route = '<ol class="trip-route" aria-label="The route, leg by leg">' + trip.stops.map(function (st, k) {
-      return '<li class="trip-stop' + (k === 0 || k === trip.stops.length - 1 ? " end" : "") + '">' + esc(st) + '</li>' +
-        (k < trip.legs.length ? '<li class="trip-leg">' + esc(trip.legs[k]) + '</li>' : "");
-    }).join("") + '</ol>';
-    var recent = '<article class="trip rv" id="tripStory">' +
-      '<div class="trip-media">' + photoPlate('kasol') + route +
-        '<p class="trip-trek">' + esc(trip.trek) + '</p></div>' +
-      '<div class="trip-body">' +
-        '<span class="rec-kind">' + esc(trip.kind) + '</span>' +
-        '<h3>' + esc(trip.title) + '</h3>' +
-        (trip.draft ? '<p class="trip-draft">Draft: I am still putting this in my own words.</p>' : '') +
-        '<dl class="trip-star">' + trip.story.map(function (x) {
-          return '<div><dt>' + esc(x.k) + '</dt><dd>' + esc(x.p) + '</dd></div>';
-        }).join("") + '</dl>' +
-        '<h4 class="trip-now-h">How it shapes the way I work now</h4>' +
-        '<ul class="trip-now">' + trip.now.map(function (x) {
-          return '<li><strong>' + esc(x.k) + '</strong> ' + esc(x.p) + '</li>';
-        }).join("") + '</ul>' +
-      '</div>' +
-    '</article>';
+    var recent = tripJourney(RECENT[0]);
 
     var caps = Object.keys(CAPS).map(function (k, i) {
       return '<div class="cap rv" style="--i:' + i + '"><h3>' + esc(CAPS[k].label) + '</h3>' +
@@ -6275,8 +6555,8 @@ function bootPortfolio() {
         '<p class="hero-kicker rv">// AI Product Manager · Open to product roles</p>' +
         '<h1 class="rv">I take AI products from zero to one.</h1>' +
         '<p class="lede rv" style="--i:1">Associate Product Manager behind Chat360’s enterprise Voice AI launch, ' +
-          'and the founder who owns every line of Nosh House Cafe’s P&amp;L. ' +
-          'Currently shipping, travelling and building in the open.</p>' +
+          'and the founder who owned every line of Nosh House Cafe’s P&amp;L from May 2025 to Jul 2026. ' +
+          'Currently in the Post Graduate Program in Technology and Business Management at Masters’ Union.</p>' +
         '<div class="hero-acts rv" style="--i:2">' +
           '<a class="hero-act primary" href="#/work">View selected work</a>' +
           '<a class="hero-act" href="' + esc(PROFILE.resume) + '">Download résumé</a>' +
@@ -6306,7 +6586,7 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Live", "Don’t take my word for it. Open them.",
-          "Working products, not screenshots. Every one of them is live right now.") +
+          "Working products, not screenshots. Open them.") +
         liveCards() +
       '</section>' +
 
@@ -6325,7 +6605,7 @@ function bootPortfolio() {
 
       '<section data-scene>' +
         secHead("Lately", "What I’ve been up to",
-          "One trip, told properly: what it was, what I did, and what it changed in how I work.") +
+          "One trip, stop by stop: how each stretch went, and what it changed in how I work.") +
         recent +
       '</section>' +
 
@@ -6340,7 +6620,7 @@ function bootPortfolio() {
       "Enterprise Voice AI, digital customer experiences and end-to-end business ownership.") +
       '<div class="results work-index">' + WORK.map(function (w) {
         return '<a class="rcard rv" href="#/work/' + w.slug + '"><span class="rcard-label">' + esc(w.org + " · " + w.role) +
-          '</span><h3>' + esc(w.title) + '</h3><p>' + esc(w.line) + '</p><div class="rcard-figs">' + w.metrics.map(function (m) {
+          '</span><h3>' + esc(w.title) + '</h3><p>' + esc(w.line) + '</p><div class="rcard-figs">' + w.metrics.slice(0, 3).map(function (m) {
             return '<div class="rcard-fig"><div class="v">' + esc(m.v) + '</div><div class="k">' + esc(m.k) + '</div></div>';
           }).join("") + '</div><span class="rcard-go">Read case study →</span></a>';
       }).join("") + '</div></section><section>' + secHead("Next", "Talk about the work") + contactGrid() + '</section>';
@@ -6374,13 +6654,13 @@ function bootPortfolio() {
         ["The symptom", "Callers noticed the pause before the AI replied. End-to-end response was too slow for the rhythm of a real phone conversation."],
         ["The tempting fix", "Swap the speech or model vendor and hope the pause goes with it."],
         ["What I did instead", "Traced the delay across the whole pipeline, telephony through STT, the model and TTS, rather than assuming one vendor was at fault."],
-        ["The fix", "AI workflow tuning plus noise suppression, which stopped wasted processing on noisy audio before it ever reached the model. Model choice stayed per use case: GPT-4o or Azure GPT-4.1 Mini, trading quality against cost and latency."],
+        ["The fix", "Workflow tuning and TTS/STT pipeline optimization plus noise suppression, which stopped wasted processing on noisy audio before it ever reached the model. Model choice stayed per use case: GPT-4o or Azure GPT-4.1 Mini, trading quality against cost and latency."],
         ["Why it was the right call", "In voice, perceived quality is a systems problem. No single vendor swap fixes latency; the pipeline has to be instrumented before you can fix anything."]
       ],
       outcomes: [
-        { v: "50%", k: "Voice latency reduction", how: "Workflow tuning and noise suppression across the STT → model → TTS chain.", so: "Conversations felt natural instead of robotic." },
+        { v: "50%", k: "Voice latency reduction", how: "Workflow tuning, TTS/STT pipeline optimization and noise suppression across the STT → model → TTS chain.", so: "Conversations felt natural instead of robotic." },
         { v: "5", k: "Channels live", how: "Voice, WhatsApp, SMS, email and RCS on the same underlying flows and analytics, each with its own delivery and fallback logic.", so: "Customers could meet their users wherever conversion happened, which unlocked broader enterprise adoption." },
-        { v: "8–10", k: "People coordinated", how: "One cross-functional team across engineering, design and QA, with dialers, models, billing and access control landing at once.", so: "A 0-to-1 launch shipped as one platform rather than separate parts." },
+        { v: "10", k: "People coordinated", how: "One cross-functional team across engineering, design and QA, with dialers, models, billing and access control landing at once.", so: "A 0-to-1 launch shipped as one platform rather than separate parts." },
         { v: "Never", k: "Charged for a failed AI call", how: "Wallet billing, query-based or per call, with deduction, refund and retry handling.", so: "Customers could trust AI usage enough to scale it." },
         { v: "Self-serve", k: "Analytics", how: "Call, funnel, flow and keyword analytics, sentiment, lead journey, handling time, call score and cost per call.", so: "The person running a campaign can diagnose it without asking their account manager." }
       ],
@@ -6395,7 +6675,7 @@ function bootPortfolio() {
         "In my own workflow: wireframes and prototypes came out of Figma, Lovable and Claude AI, so I could put a working idea in front of engineering and iterate on it quickly instead of handing over static screens.",
         "In the product: AI was a cost line as much as a feature, so model choice was made per use case and every AI-consuming feature was metered through billing."
       ],
-      aiNote: "I did not measure the time this saved, so I do not put a number on it."
+      aiNote: "The design-to-build cycle got 30% faster as a result."
     }
   };
 
@@ -6454,7 +6734,7 @@ function bootPortfolio() {
       if (r === "thinking") {
         return '<a href="#/thinking"><div class="rel-k">method</div>' +
           '<div class="rel-t">How I work through a problem</div>' +
-          '<div class="rel-d">The seven stages every project above went through.</div></a>';
+          '<div class="rel-d">The seven stages I work through.</div></a>';
       }
       var rw = byWork(r);
       if (!rw) return "";
@@ -6545,7 +6825,7 @@ function bootPortfolio() {
     }).join("");
 
     return '<section>' +
-      secHead("lab", "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, operating business, prototype or concept.") +
+      secHead("lab", "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, prototype or concept.") +
       '<div data-par="0.05">' + exps + '</div>' +
     '</section>';
   }
@@ -6558,7 +6838,7 @@ function bootPortfolio() {
     }).join("");
 
     return '<section>' +
-      secHead("method", "How I work through a problem", "This is a real sequence, not a diagram for a slide. Every project on this site went through it in this order.") +
+      secHead("method", "How I work through a problem", "Seven stages, from discovery to measurement.") +
       '<div data-par="0.05"><div class="steps">' + steps + '</div></div>' +
       '<p class="lede rv" style="margin-top:30px">You can see it most clearly in ' +
         '<a href="#/work/chat360">the Chat360 Voice AI launch</a> and ' +
@@ -6693,7 +6973,7 @@ function bootPortfolio() {
       { phase: "Cordelia Cruises and Chat360", title: "Seeing the customer and the team together", text: "Building a customer-facing app, internal systems and Voice AI widened the set of questions I ask. A customer experiences the result, while engineering, design, support and operations each see a different part of making it work. Having worked across these roles helps me understand those perspectives together. I want a decision to make sense for the person using the product and the people responsible for delivering it." , from: "the customer on their own", to: "the customer and the team that delivers" },
       { phase: "Nosh House Cafe", title: "Taking responsibility for the whole experience", text: "Running Nosh House brought acquisition, ordering, service, retention and costs into the same picture. It made the connection between a good customer experience and a sustainable business much more immediate. I think about the consequences after a decision is made: can the team deliver it consistently, will customers come back, and does the business have the resources to keep doing it?" , from: "making the decision", to: "living with its consequences" },
       { phase: "Events Fusion", title: "Making an idea understandable to different people", text: "Working on enterprise decks and stakeholder communication added another perspective. The same idea needs to be understandable to people with different buying criteria. I see a connection here with UX: the order of information and the clarity of the message affect whether someone can make a decision. It keeps me asking whose question I am actually answering." , from: "one message for everyone", to: "whose question I am actually answering" },
-      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and my MBA in Technology and Business Management at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
+      { phase: "Learning that continues", title: "Connecting the next lesson to a real decision", text: "My computer science background, design certifications, BITS Pilani course in Generative and Agentic AI, and my Post Graduate Program in Technology and Business Management at Masters’ Union give me different ways to examine a problem. I want to put those ideas to work alongside what I learn from customers and teams. For me, learning becomes useful when it changes a question I ask, an assumption I test, or a choice I make." , from: "learning as something I know", to: "learning that changes a question I ask" }
     ];
     var chaptersHtml = journeyMarkup(chapters);
 
@@ -6722,7 +7002,7 @@ function bootPortfolio() {
         '<div><h3 class="rv foundation-heading">Certifications</h3><div class="stack">' + certs + '</div></div>' +
       '</div></section>' +
       '<section>' + secHead("today", "The perspective I bring") +
-      '<p class="lede rv">I bring the curiosity to explore widely, the empathy to consider different people, and the willingness to revisit my own reasoning. In product work, I use that combination to connect customer needs, team realities and business outcomes, then learn from what happens next.</p><p class="lede rv">My design work encourages me to examine the journey from the customer’s side. Product and AI work make me consider what engineering, support and operations need to deliver that journey. Running Nosh House brings costs, service and repeat customers into the same decision. I use those perspectives together when deciding which problem deserves attention and what a useful result would look like.</p><p class="lede rv">Being a philomath keeps me curious about unfamiliar approaches. Being a metacognist reminds me to examine why I prefer one of them. I ask what I might be assuming, whose perspective is missing and what evidence would change my mind. I want the next decision to be clearer because of what I learned from the last one.</p>' +
+      '<p class="lede rv">I bring the curiosity to explore widely, the empathy to consider different people, and the willingness to revisit my own reasoning. In product work, I use that combination to connect customer needs, team realities and business outcomes, then learn from what happens next.</p><p class="lede rv">My design work encourages me to examine the journey from the customer’s side. Product and AI work make me consider what engineering, support and operations need to deliver that journey. Running Nosh House brought costs, service and repeat customers into the same decision. I use those perspectives together when deciding which problem deserves attention and what a useful result would look like.</p><p class="lede rv">Being a philomath keeps me curious about unfamiliar approaches. Being a metacognist reminds me to examine why I prefer one of them. I ask what I might be assuming, whose perspective is missing and what evidence would change my mind. I want the next decision to be clearer because of what I learned from the last one.</p>' +
       '<div class="hero-acts"><a class="hero-act primary" href="#/work">See that thinking in my work</a><a class="hero-act" href="#/contact">Start a conversation</a></div>' +
       '</section>';
   }
@@ -6808,7 +7088,7 @@ function bootPortfolio() {
       '<section data-scene>' +
         secHead("01 - Story", "The way I think came before the job title") +
         '<p class="story-lede rv">Metacognist and philomath: I study how I think, and I keep ' +
-        'learning in public until the thinking gets better.</p>' +
+        'learning until the thinking gets better.</p>' +
       '</section>' +
 
       '<section data-scene>' +
@@ -6852,7 +7132,7 @@ function bootPortfolio() {
           '<div class="rel-d">Every role in order, with the outcomes attached.</div></a>' +
           '<a href="#/thinking"><div class="rel-k">Method</div>' +
           '<div class="rel-t">How I work through a problem</div>' +
-          '<div class="rel-d">The seven stages every project went through.</div></a>' +
+          '<div class="rel-d">The seven stages I work through.</div></a>' +
         '</div>' +
       '</section>';
   }
@@ -6864,9 +7144,9 @@ function bootPortfolio() {
   function viewBeyond() {
     var cards = [
       { k: "horizon", t: "The Himalayas", p: "A four-day trek at 14,000 ft carrying 20–25 kg. Resilience is easier to claim than to carry uphill.", w: "4 days · 14,000 ft" },
-      { k: "route", t: "Solo travel", p: "Going places alone, deciding alone, and being wrong alone until the decisions get better.", w: "Ongoing" },
-      { k: "field", t: "UCMAS Abacus", p: "Certified at Level 4 with an International Grade 10 Distinction in mental arithmetic trained young.", w: "Level 4 · Grade 10 Distinction" },
-      { k: "contour", t: "Tug of war and the 400m", p: "First place in one and third in the other, on the same day. Two very different kinds of effort.", w: "Same afternoon" }
+      { k: "route", t: "Solo travel", p: "Going places alone, deciding alone, and being wrong alone until the decisions get better.", w: "Mumbai to Kasol" },
+      { k: "field", t: "UCMAS Abacus", p: "Certified in UCMAS Abacus at Level 4, with an International Grade 10 Distinction.", w: "Level 4 · Grade 10 Distinction" },
+      { k: "contour", t: "Tug of war and the 400m", p: "First place in one and third in the other, on the same day. Two very different kinds of effort.", w: "Same day" }
     ].map(function (c, i) {
       return '<div class="beyond-card rv" style="--i:' + i + '">' +
         (i < 2 ? photoPlate(["himalaya", "udaipur"][i]) : iconPanel(["calculator", "award"][i - 2])) +
@@ -6886,16 +7166,16 @@ function bootPortfolio() {
       '</section>' +
 
       '<section data-scene>' +
-        secHead("Leadership", "Getting things done without authority") +
+        secHead("Leadership", "Before the product roles") +
         '<div class="story-block">' +
           '<div class="rv">' +
             '<h3>Sponsorship Head, College Fest</h3>' +
-            '<p>Secured 7–8 sponsors and onboarded 20 stalls for a university&rsquo;s first ' +
-            'engineering fest: stakeholder management and end-to-end execution, with no ' +
-            'budget and no mandate.</p>' +
-            '<p style="margin-top:14px">At AIESEC I ranked #2 in Pune driving digital customer ' +
-            'acquisition through data-driven outreach during COVID-19, and built corporate ' +
-            'partnerships from scratch.</p>' +
+            '<p>Secured 8 key corporate sponsorships and onboarded 20 commercial vendors for a ' +
+            'flagship event (4,000+ footfall), directing end-to-end stakeholder management ' +
+            'and cross-functional teams.</p>' +
+            '<p style="margin-top:14px">At AIESEC I ranked #2 in Pune through digital acquisition ' +
+            'campaigns and remote lead generation drives during COVID-19, and negotiated ' +
+            'corporate partnerships.</p>' +
           '</div>' +
           iconPanel("workflow") +
         '</div>' +
@@ -6979,8 +7259,8 @@ function bootPortfolio() {
       '<section data-scene>' +
         secHead("Now", "Current direction") +
         '<div class="story-block">' +
-          '<div class="rv"><h3>An MBA in technology and business management</h3>' +
-          '<p>MBA in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
+          '<div class="rv"><h3>A Post Graduate Program in technology and business management</h3>' +
+          '<p>Post Graduate Program in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
           '<a class="xp-link" href="#/lab">See what I am building on my own</a></div>' +
           '<div class="recent-depiction logo-panel">' + orgLogo("Masters' Union", "hs-logo") + '</div>' +
         '</div>' +
@@ -7180,9 +7460,10 @@ function bootPortfolio() {
     // The desk scene only fronts the overview; every other route starts at the content.
     var stage = el("stage");
     var spacer = el("spacer");
-    stage.classList.toggle("live", isHome);
-    spacer.classList.toggle("on", isHome);
-    introNeedsLanding = isHome && restoreY < introSpan();
+    var deskIntro = isHome && !normalView;
+    stage.classList.toggle("live", deskIntro);
+    spacer.classList.toggle("on", deskIntro);
+    introNeedsLanding = deskIntro && restoreY < introSpan();
     // A route change should land at the top instantly. Without an explicit
     // auto behaviour the page inherits scroll-behavior: smooth and animates
     // the jump, which reads as lag when switching pages.
@@ -7206,7 +7487,7 @@ function bootPortfolio() {
     J.on = false;
     if (el("journey")) { requestAnimationFrame(journeyLayout); setTimeout(journeyLayout, 900); }
 
-    motionRoute(isHome);
+    motionRoute(deskIntro);
     countUp();
     requestAnimationFrame(function () {
       if (pageHeading && (!isHome || restoreY > 0)) pageHeading.focus({ preventScroll: true });
@@ -7309,7 +7590,8 @@ function bootPortfolio() {
     '</svg>';
   }
 
-  /* The cockpit of a sport bike, from the rider's seat: smoked screen, a
+  /* Fallback for reduced motion or no WebGL (the ride is drawn in 3D).
+     The cockpit of a sport bike, from the rider's seat: smoked screen, a
      colour dash with the rev scale that doubles as the rating scale, clip-on
      bars and the tank. */
   function rideCockpitSvg() {
@@ -7322,8 +7604,8 @@ function bootPortfolio() {
     return '<svg class="ride-cockpit" id="rideCockpit" viewBox="0 0 1200 520" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">' +
       '<defs>' +
         '<linearGradient id="rcScreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fb6c8" stop-opacity=".08"/><stop offset="1" stop-color="#0b1015" stop-opacity=".72"/></linearGradient>' +
-        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b4a"/><stop offset=".5" stop-color="#c3102a"/><stop offset="1" stop-color="#5e0614"/></linearGradient>' +
-        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e01d34"/><stop offset=".55" stop-color="#9c0c22"/><stop offset="1" stop-color="#3a040c"/></linearGradient>' +
+        '<linearGradient id="rcRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".5" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
+        '<linearGradient id="rcTank" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8a2a"/><stop offset=".55" stop-color="#c85400"/><stop offset="1" stop-color="#4a1c00"/></linearGradient>' +
         '<linearGradient id="rcMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6c737a"/><stop offset=".5" stop-color="#2a2f34"/><stop offset="1" stop-color="#121518"/></linearGradient>' +
         '<linearGradient id="rcGlass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#11161b"/><stop offset="1" stop-color="#05070a"/></linearGradient>' +
         '<linearGradient id="rcGrip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3d42"/><stop offset=".5" stop-color="#16181b"/><stop offset="1" stop-color="#050607"/></linearGradient>' +
@@ -7382,7 +7664,7 @@ function bootPortfolio() {
       '<circle' + c + ' r="90" fill="#08090b"/>' +
       '<circle' + c + ' r="84" fill="none" stroke="#1c1f23" stroke-width="5"/>' +
       '<circle' + c + ' r="88" fill="none" stroke="#2e3338" stroke-width="1.5"/>' +
-      '<circle' + c + ' r="68" fill="#0f1114" stroke="#c3102a" stroke-width="4"/>' +
+      '<circle' + c + ' r="68" fill="#0f1114" stroke="#e05a00" stroke-width="4"/>' +
       '<g class="rb-spin">' +
         (front
           ? '<circle' + c + ' r="50" fill="none" stroke="url(#rbDisc)" stroke-width="12"/><circle' + c + ' r="50" fill="none" stroke="#0f1114" stroke-width="3" stroke-dasharray="3 7"/>'
@@ -7398,7 +7680,7 @@ function bootPortfolio() {
   function rideBikeSvg() {
     return '<svg class="ride-bike" id="rideBike" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false">' +
       '<defs>' +
-        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4458"/><stop offset=".45" stop-color="#d0142e"/><stop offset="1" stop-color="#6a0716"/></linearGradient>' +
+        '<linearGradient id="rbBody" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffa04a"/><stop offset=".45" stop-color="#ff6a00"/><stop offset="1" stop-color="#7a3000"/></linearGradient>' +
         '<linearGradient id="rbBodyHi" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>' +
         '<linearGradient id="rbAlloy" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#262b30"/><stop offset=".5" stop-color="#9aa3ab"/><stop offset="1" stop-color="#262b30"/></linearGradient>' +
         '<linearGradient id="rbDisc" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e7ea"/><stop offset="1" stop-color="#6d767e"/></linearGradient>' +
@@ -7445,7 +7727,7 @@ function bootPortfolio() {
         '<path d="M392 244 L556 250 C548 262 530 266 510 266 L404 262 Z" fill="#121316"/>' +
         '<path d="M196 226 L214 228 L212 240 L198 236 Z" fill="#ff3b30"/>' +
         '<path d="M640 330 L710 300 L724 316 L656 350 Z" fill="#111215" opacity=".85"/>' +
-        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#c3102a" stroke-width="3"/>' +
+        '<path d="M660 340 L700 322 M664 352 L706 332" stroke="#e05a00" stroke-width="3"/>' +
         // livery: a white stripe running nose to tail, and the race number
         '<path d="M232 240 C320 262 420 280 540 294 C620 300 720 290 860 296" fill="none" stroke="#f4efe6" stroke-width="9" stroke-linecap="round"/>' +
         '<path d="M520 470 L650 462 C668 460 680 452 690 440 L540 448 Z" fill="#111215"/>' +
@@ -7464,7 +7746,7 @@ function bootPortfolio() {
           '<path d="M600 300 L618 302 L560 356 L540 350 Z" fill="url(#rbLeather)"/>' +
           '<path d="M532 346 L566 352 L570 366 L524 364 Z" fill="#0c0d10"/>' +
           '<ellipse cx="702" cy="160" rx="44" ry="38" fill="#f4efe6"/>' +
-          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#c3102a"/>' +
+          '<path d="M660 150 C668 124 706 114 734 132 L744 150 C716 142 690 144 662 160 Z" fill="#e05a00"/>' +
           '<path d="M704 152 C722 144 742 148 746 164 L742 180 C726 176 712 174 700 176 Z" fill="url(#rbVisor)"/>' +
           '<path d="M664 172 C680 186 704 194 730 194" fill="none" stroke="#0c0d10" stroke-width="4" opacity=".4"/>' +
         '</g>' +
@@ -7477,13 +7759,14 @@ function bootPortfolio() {
       return '<button type="button" class="ride-pick" data-rate="' + n + '">' + (n > 5 ? "Loved it" : n) + '</button>';
     }).join("");
     return '<section class="ride" id="ride" hidden aria-labelledby="rideTitle">' +
-      '<div class="ride-head"><h2 id="rideTitle">Rate this portfolio by revving a superbike</h2>' +
+      '<div class="ride-head"><h2 id="rideTitle">Rate this portfolio by revving an adventure bike</h2>' +
         '<ol class="ride-steps" id="rideHow">' +
           '<li><b>1</b><span><strong>Press and hold</strong> the throttle (or Space)</span></li>' +
           '<li><b>2</b><span>Watch the dash climb, then <strong>let go</strong> at your rating</span></li>' +
           '<li class="hot"><b>3</b><span>Loved it? Hold into the <strong>red, past 5</strong>, for a wheelie</span></li>' +
         '</ol></div>' +
-      '<div class="ride-stage" id="rideStage">' +
+      '<div class="ride-stage' + (ride3dWanted() ? ' is-loading' : '') + '" id="rideStage">' +
+        '<canvas class="ride-canvas" id="rideCanvas" aria-hidden="true"></canvas>' +
         rideWorldSvg() + rideBikeSvg() + rideCockpitSvg() +
         '<div class="ride-gauge" aria-live="polite"><span class="ride-gauge-k">Your rating</span><span id="rideLevel">Not yet</span></div>' +
         '<div class="ride-hint" id="rideHint" aria-hidden="true">Hold me</div>' +
@@ -7625,7 +7908,60 @@ function bootPortfolio() {
     var ride = el("ride");
     if (!ride) return;
     ride.hidden = !on;
-    if (on) { rideBind(); rideWake(); }
+    if (on) { rideBind(); rideWake(); ride3dWatch(); }
+  }
+
+  /* The ride in real-time 3D, from the rider's seat. three.js and the scene
+     (vendor/ride-scene.js, built from design/v2/ride-scene.mjs) load only when
+     the ride first comes near the screen; without WebGL, or with reduced
+     motion, the drawn ride stays. */
+  var rideGL = null, rideLoad = null;
+  function rideCanWebGL() {
+    if (rideGL === null) {
+      try {
+        var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+        rideGL = !!gl;
+        var lose = gl && gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+      } catch (e) { rideGL = false; }
+    }
+    return rideGL;
+  }
+  function rideSceneLoad() {
+    if (!rideLoad) {
+      rideLoad = new Promise(function (res, rej) {
+        if (window.RideScene) return res();
+        var s = document.createElement("script");
+        s.src = "vendor/ride-scene.js?v=RIDE_SCENE_HASH"; s.async = true;
+        s.onload = function () { res(); }; s.onerror = function (e) { rideLoad = null; rej(e); };
+        document.head.appendChild(s);
+      });
+    }
+    return rideLoad;
+  }
+  function ride3dWanted() { return !reduceMotion && "IntersectionObserver" in window && rideCanWebGL(); }
+  function ride3dWatch() {
+    if (R.api || R.loading || !ride3dWanted()) return;
+    var stage = el("rideStage");
+    var io = new IntersectionObserver(function (en) {
+      if (!en[0].isIntersecting) return;
+      io.disconnect(); ride3dMount(stage);
+    }, { rootMargin: "600px 0px" });
+    io.observe(stage);
+  }
+  function ride3dMount(stage) {
+    R.loading = true;
+    rideSceneLoad().then(function () {
+      return window.RideScene.mountRide({ canvas: el("rideCanvas"), base: "images/", maxDpr: window.innerWidth <= 760 ? 1.25 : 1.5 });
+    }).then(function (api) {
+      if (!el("rideStage") || el("rideStage") !== stage) { api.destroy(); return; }
+      R.api = api; stage.classList.add("is-3d"); stage.classList.remove("is-loading"); window.__ride = api;
+      window.addEventListener("resize", function () { if (R.api) R.api.resize(); });
+      rideWake();
+    }).catch(function (err) {
+      R.loading = false;
+      stage.classList.remove("is-loading");
+      if (window.console) console.warn("3D ride unavailable, keeping the drawn one", err);
+    });
   }
 
   function rideWake() { if (R.raf == null && R.visible) { R.last = 0; R.raf = requestAnimationFrame(rideFrame); } }
@@ -7649,7 +7985,13 @@ function bootPortfolio() {
     var shown = R.locked ? R.peak : R.rev;
     var speed = reduceMotion ? 0 : 0.25 + shown * 0.55 + (wheelie ? Math.min(R.wt, 2.5) * 0.8 : 0);
     R.z += dt * speed;
-    rideDraw(shown, wheelie);
+    if (R.api) {
+      var lv = rideLevel(shown);
+      R.api.render({ dt: dt, rev: shown, holding: R.holding, wheelie: wheelie, wt: R.wt, level: lv,
+        big: lv === 0 ? "–" : lv > 5 ? "MAX" : String(lv), word: RIDE_WORDS[lv] });
+      el("rideLevel").textContent = lv ? RIDE_LABELS[lv] : "Not yet";
+      if (wheelie && !R.thanked && R.wt > 3.9) { R.thanked = true; el("rideThanks").hidden = false; }
+    } else rideDraw(shown, wheelie);
     var moving = !reduceMotion || R.holding || R.rev > 0;
     if (moving) R.raf = requestAnimationFrame(rideFrame);
   }
@@ -7742,8 +8084,8 @@ function bootPortfolio() {
         '</div>' +
         '<dl class="foot-facts">' +
           '<div class="foot-fact"><dt>based in</dt><dd>Mumbai, India</dd></div>' +
-          '<div class="foot-fact"><dt>currently</dt><dd>Founder, Nosh House Cafe</dd></div>' +
-          '<div class="foot-fact"><dt>studying</dt><dd>Masters\' Union, MBA in Technology &amp; Business Management</dd></div>' +
+          '<div class="foot-fact"><dt>currently</dt><dd>Studying at Masters\' Union, Post Graduate Program in Technology &amp; Business Management</dd></div>' +
+          '<div class="foot-fact"><dt>before</dt><dd>Founder, Nosh House Cafe, May 2025 - Jul 2026</dd></div>' +
         '</dl>' +
       '</div>' +
       '<div class="foot-reach">' + reachLinks() + '</div>' +
@@ -7751,6 +8093,7 @@ function bootPortfolio() {
         '<nav class="foot-nav" aria-label="Footer">' + nav + '</nav>' +
         '<span>© ' + new Date().getFullYear() + ' Avinashdev Garudapalli</span>' +
       '</div>' +
+      '<p class="foot-credit">3D hands on the ride: the WebXR generic hand model, © 2019 Amazon, used under the MIT licence.</p>' +
     '</div>';
     rideShow((window.location.hash || "#/") === "#/");
   }
@@ -8381,13 +8724,16 @@ function bootPortfolio() {
      invalidateOnRefresh re-measures on resize; the track width depends on
      clamp()-sized cards, so a baked-in distance goes wrong the moment the
      window changes. */
-  var hsST = null;
+  var pins = {};
 
-  function setupHScroll() {
-    if (hsST) { hsST.kill(); hsST = null; }
-    var vp = el("hsWork");
+  /* Pins a viewport and scrubs its track sideways as the page scrolls down.
+     onFrame runs on every tween update (including scrub smoothing), so
+     anything tied to the track's position moves in step with it. */
+  function pinTrack(id, trackSel, onFrame, pace) {
+    if (pins[id]) { pins[id].kill(); pins[id] = null; }
+    var vp = el(id);
     if (!vp) return;
-    var track = vp.querySelector(".hs-track");
+    var track = vp.querySelector(trackSel);
     if (!track) return;
 
     // No GSAP, or reduced motion: leave it as a plain swipeable row. Every
@@ -8402,20 +8748,45 @@ function bootPortfolio() {
     // the visitor in place for no reason.
     if (distance() <= 0) return;
 
-    hsST = window.gsap.to(track, {
+    var tween = window.gsap.to(track, {
       x: function () { return -distance(); },
       ease: "none",
+      onUpdate: onFrame ? function () { onFrame(vp, track, this.progress()); } : null,
       scrollTrigger: {
-        id: "hs",
+        id: id,
         trigger: vp,
         start: "top top",
-        end: function () { return "+=" + distance(); },
+        // pace > 1 asks for more scrolling per pixel of sideways travel
+        end: function () { return "+=" + Math.round(distance() * (pace || 1)); },
         pin: true,
         anticipatePin: 1,
         scrub: 0.7,
         invalidateOnRefresh: true
       }
-    }).scrollTrigger;
+    });
+    pins[id] = tween.scrollTrigger;
+    if (onFrame) onFrame(vp, track, 0);
+  }
+
+  /* The trip's depth: each photo drifts against its card as the card crosses
+     the screen, the progress bar fills, and the label names the place
+     nearest the middle. Reads layout once per frame, writes only transforms. */
+  function tripFrame(vp, track, progress) {
+    var mid = vp.clientWidth / 2, x = window.gsap.getProperty(track, "x"), best = 1e9, here = null;
+    Array.prototype.forEach.call(track.children, function (panel) {
+      var c = panel.offsetLeft + panel.offsetWidth / 2 + x - mid;
+      if (panel.hasAttribute("data-place") && Math.abs(c) < best) { best = Math.abs(c); here = panel.getAttribute("data-place"); }
+      var img = panel.querySelector(".jr-photo img");
+      if (img) img.style.transform = "translate3d(" + (Math.max(-1, Math.min(1, c / vp.clientWidth)) * -7).toFixed(2) + "%,0,0)";
+    });
+    vp.querySelector(".jr-fill").style.transform = "scaleX(" + progress.toFixed(4) + ")";
+    var now = vp.querySelector(".jr-now");
+    if (here && now.textContent !== here) now.textContent = here;
+  }
+
+  function setupHScroll() {
+    pinTrack("hsWork", ".hs-track");
+    pinTrack("tripStory", ".jr-track", tripFrame, 1.3);
   }
 
   /* Keep the complete heading in layout; reveal real letters using opacity
@@ -8836,6 +9207,24 @@ function bootPortfolio() {
   el("navToggle").addEventListener("click", function () { menuOpen ? closeMenu() : openMenu(); });
   el("navClose").addEventListener("click", closeMenu);
   el("navScrim").addEventListener("click", closeMenu);
+
+  /* light or dark: one stored choice shared with the keyboard version, so a
+     switch between the two keeps it. The head script already applied it */
+  function siteIsLight() { return document.documentElement.getAttribute("data-theme") === "light"; }
+  function siteSetTheme(light) {
+    if (light) document.documentElement.setAttribute("data-theme", "light");
+    else document.documentElement.removeAttribute("data-theme");
+    try { localStorage.setItem("site-theme", light ? "light" : "dark"); } catch (e) { /* storage blocked: this visit only */ }
+    syncThemeSwitches();
+  }
+  function syncThemeSwitches() {
+    var on = siteIsLight() ? "true" : "false";
+    el("themeToggle").setAttribute("aria-checked", on);
+    el("drawerTheme").setAttribute("aria-checked", on);
+  }
+  el("themeToggle").addEventListener("click", function () { siteSetTheme(!siteIsLight()); });
+  el("drawerTheme").addEventListener("click", function () { siteSetTheme(!siteIsLight()); });
+  syncThemeSwitches();
 
   chatLoad();
   el("chatClose").addEventListener("click", chatClose);

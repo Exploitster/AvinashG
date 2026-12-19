@@ -8,6 +8,7 @@
  * 980px fallback width on phones.
  */
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -15,14 +16,17 @@ import { minify } from "terser";
 import CleanCSS from "clean-css";
 import { createRequire } from "node:module";
 
-const { resumeUrl } = createRequire(import.meta.url)("./lib/site.cjs");
+const { resumeUrl, storyFilm } = createRequire(import.meta.url)("./lib/site.cjs");
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
 const OUT = resolve(root, "docs/index.html");
+/* The keyboard version is a separate experiment with its own
+   source, published at /v2 so the live homepage is never touched by it. */
+const V2_SRC = resolve(root, "design/v2/avinash-laptop.html");
+const V2_OUT = resolve(root, "docs/v2.html");
 
-let body = readFileSync(SRC, "utf8");
-const RESUME_URL = resumeUrl(body);
+const RESUME_URL = resumeUrl(readFileSync(SRC, "utf8"));
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp", "share-card.jpg"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
@@ -67,20 +71,57 @@ const VENDOR = [
 ];
 const vendorDir = resolve(root, "docs/vendor");
 mkdirSync(vendorDir, { recursive: true });
-for (const [from, to, cdn] of VENDOR) {
-  copyFileSync(resolve(root, "node_modules", from), resolve(vendorDir, to));
-  if (!body.includes(cdn)) {
-    throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
+for (const [from, to] of VENDOR) copyFileSync(resolve(root, "node_modules", from), resolve(vendorDir, to));
+function vendorize(body) {
+  for (const [, to, cdn] of VENDOR) {
+    if (!body.includes(cdn)) {
+      throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
+    }
+    // the version rides in the URL, so the host can cache these for a year
+    // and an upgrade is still fetched at once
+    body = body.split(cdn).join("vendor/" + to + "?v=" + /@([^/]+)\//.exec(cdn)[1]);
   }
-  // the version rides in the URL, so the host can cache these for a year
-  // and an upgrade is still fetched at once
-  body = body.split(cdn).join("vendor/" + to + "?v=" + /@([^/]+)\//.exec(cdn)[1]);
-}
-if (body.includes("cdn.jsdelivr.net")) {
-  throw new Error("a CDN URL survived vendoring - add it to VENDOR or fix the version in the source");
+  if (body.includes("cdn.jsdelivr.net")) {
+    throw new Error("a CDN URL survived vendoring - add it to VENDOR or fix the version in the source");
+  }
+  return body;
 }
 
-for (const obsolete of ["vendor/SplitText.min.js", "vendor/ScrambleTextPlugin.min.js", "images/avinash-portrait-glitch.gif"]) {
+/* The 3D scenes are ES modules bundled with three.js, and the hands are the
+   MIT-licensed WebXR generic hand (Amazon, 2019). Each bundle's URL carries
+   its content hash because /vendor/ is cached for a year: a hand-written
+   version would serve a stale scene after a change. v2 gets the keyboard and
+   the ride in one bundle; the main site gets the ride alone, loaded only when
+   the footer ride nears the screen. */
+async function bundleScene(entry, file, globalName) {
+  const { build: esbuild } = await import("esbuild");
+  await esbuild({
+    entryPoints: [resolve(root, entry)],
+    bundle: true, minify: true, format: "iife", globalName,
+    target: "es2019", outfile: resolve(vendorDir, file), logLevel: "warning",
+  });
+  const hands = resolve(root, "node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
+  mkdirSync(resolve(root, "docs/images/v2"), { recursive: true });
+  for (const side of ["left", "right"]) copyFileSync(resolve(hands, side + ".glb"), resolve(root, "docs/images/v2/hand-" + side + ".glb"));
+  copyFileSync(resolve(hands, "../../../LICENSE.md"), resolve(root, "docs/images/v2/HAND-LICENSE.md"));
+  return createHash("sha256").update(readFileSync(resolve(vendorDir, file))).digest("hex").slice(0, 10);
+}
+function stampHash(name, placeholder, hash) {
+  return (body) => {
+    if (!body.includes(placeholder)) throw new Error(name + " no longer loads its scene bundle with ?v=" + placeholder);
+    return body.split(placeholder).join(hash);
+  };
+}
+
+/* v2 is a copy of the main source, so facts written once in the main source
+   must match there: a stale résumé link or film would ship silently. */
+function checkV2Facts(v2) {
+  const main = readFileSync(SRC, "utf8");
+  if (resumeUrl(v2) !== RESUME_URL) throw new Error("design/v2/avinash-laptop.html: RESUME_URL differs from the main source");
+  if (JSON.stringify(storyFilm(v2)) !== JSON.stringify(storyFilm(main))) throw new Error("design/v2/avinash-laptop.html: STORY_FILM differs from the main source");
+}
+
+for (const obsolete of ["vendor/kb-scene.js", "vendor/SplitText.min.js", "vendor/ScrambleTextPlugin.min.js", "images/avinash-portrait-glitch.gif"]) {
   rmSync(resolve(root, "docs", obsolete), { force: true });
 }
 
@@ -93,13 +134,16 @@ const SITE_URL = new URL(
   process.env.SITE_URL || "https://avinashg.tech/"
 ).href;
 
+async function build(src, out, extraHead, edit) {
+let body = vendorize(readFileSync(src, "utf8"));
+if (edit) body = edit(body);
 let page = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${DESCRIPTION}">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#000000">${extraHead || ""}
 <link rel="canonical" href="${SITE_URL}">
 <meta property="og:url" content="${SITE_URL}">
 <meta property="og:title" content="Avinash Garudapalli">
@@ -155,6 +199,16 @@ for (const match of inlineScripts) {
   // patterns, and minified code can contain them (null===$'...' did once).
   page = page.replace(match[0], () => "<script>" + result.code + "</script>");
 }
-mkdirSync(dirname(OUT), { recursive: true });
-writeFileSync(OUT, page);
-console.log(`built ${OUT} (${(page.length / 1024).toFixed(1)} KB)`);
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, page);
+console.log(`built ${out} (${(page.length / 1024).toFixed(1)} KB)`);
+}
+
+const rideHash = await bundleScene("design/v2/ride-scene.mjs", "ride-scene.js", "RideScene");
+await build(SRC, OUT, "", stampHash("design/avinash-console.html", "RIDE_SCENE_HASH", rideHash));
+if (existsSync(V2_SRC)) {
+  checkV2Facts(readFileSync(V2_SRC, "utf8"));
+  const sceneHash = await bundleScene("design/v2/scene.mjs", "v2-scene.js", "V2Scene");
+  // an experiment: kept out of search results, pointed at the live site
+  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`, stampHash("design/v2/avinash-laptop.html", "V2_SCENE_HASH", sceneHash));
+}
