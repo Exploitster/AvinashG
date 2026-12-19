@@ -1527,6 +1527,11 @@
   .ride-status { margin: 0; font-size: .9rem; color: var(--dim); }
   @media (max-width: 560px) { .ride-throttle { right: 10px; bottom: 10px; } .ride-gauge { left: 10px; top: 10px; } .ride-hint { right: 18px; bottom: 78px; } }
   @media (prefers-reduced-motion: reduce) { .ride-throttle, .ride-hint { animation: none; } }
+  /* the ride's overlays sit on its dark scene in either theme, so they keep light text */
+  html[data-theme="light"] .ride-gauge, html[data-theme="light"] .ride-thanks span { color: #eef2ef; }
+  html[data-theme="light"] .ride-throttle:not(.on) { color: #8fd8b2; border-color: #8fd8b2; }
+  html[data-theme="light"] .ride-gauge-k { color: #b9c4be; }
+  html[data-theme="light"] .ride-gauge { border-color: rgba(238,242,239,.28); }
   /* ---------- footer ---------- */
   .site-footer {
     position: relative;
