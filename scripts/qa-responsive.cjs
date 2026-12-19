@@ -8,6 +8,7 @@
  *
  * Usage: node scripts/qa-responsive.cjs
  *        QA_PAGE=v2.html node scripts/qa-responsive.cjs   (the keyboard version)
+ *        QA_THEME=light node scripts/qa-responsive.cjs    (either page, in light mode)
  */
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
 const { RESUME_URL } = require("./lib/site.cjs");
@@ -26,6 +27,10 @@ const ROUTES = [
 // also has a page for each part the homepage carried
 const V2 = /v2/.test(process.env.QA_PAGE || "");
 if (V2) ROUTES.push("#/trip", "#/youtube", "#/rate", "#/lab/0");
+// light or dark, seeded into the stored choice both pages read before first
+// paint, so every check below (contrast above all) runs in that theme
+const THEME = process.env.QA_THEME === "light" ? "light" : "dark";
+const seedTheme = (ctx) => ctx.addInitScript((t) => { try { localStorage.setItem("site-theme", t); } catch (e) { /* storage blocked */ } }, THEME);
 
 const DEVICES = [
   { name: "Android · Galaxy S8 (360×740)",     w: 360,  h: 740,  dpr: 4,   touch: true,  class: "phone" },
@@ -190,6 +195,7 @@ function audit(isTouch) {
       userAgent: d.class === "desktop" ? undefined :
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36",
     });
+    await seedTheme(ctx);
     const page = await ctx.newPage();
     page.on("pageerror", (e) => fail(d.name, "-", "JS error: " + e.message));
     page.on("console", (m) => {
@@ -456,6 +462,7 @@ function audit(isTouch) {
     viewport: { width: 412, height: 915 }, isMobile: true, hasTouch: true,
     reducedMotion: "reduce",
   });
+  await seedTheme(rmCtx);
   const rm = await rmCtx.newPage();
   rm.on("pageerror", (e) => fail("reduced-motion", "-", "JS error: " + e.message));
   await rm.goto(FILE, { waitUntil: "load" });
@@ -486,7 +493,7 @@ function audit(isTouch) {
   if (server) server.close();
 
   console.log("\n================ RESULTS ================");
-  console.log(`devices: ${DEVICES.length}   routes/device: ${ROUTES.length}`);
+  console.log(`devices: ${DEVICES.length}   routes/device: ${ROUTES.length}   theme: ${THEME}`);
   console.log(`FAILURES: ${fails.length}`);
   fails.forEach((f) => console.log("  ✗ " + f));
   console.log(`WARNINGS: ${warns.length}`);

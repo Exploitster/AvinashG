@@ -96,6 +96,26 @@ async function idleDraws(page) {
   return idle;
 }
 
+/* the contrast inside a key's face, from the pixels on screen: the logo's
+   brightest tenth against the keycap's darkest */
+async function faceContrast(page, id) {
+  const q = await keyPoint(page, id), r = Math.max(6, Math.round(q.w * 0.3));
+  const buf = await page.screenshot({ clip: { x: q.x - r, y: q.y - r, width: 2 * r, height: 2 * r } });
+  return page.evaluate(async (b64) => {
+    const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode();
+    const c = document.createElement("canvas"); c.width = img.width; c.height = img.height;
+    const g = c.getContext("2d"); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, L = [];
+    const lin = v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    for (let i = 0; i < d.length; i += 4) L.push(0.2126 * lin(d[i]) + 0.7152 * lin(d[i + 1]) + 0.0722 * lin(d[i + 2]));
+    L.sort((a, b) => a - b);
+    const at = p => L[Math.floor(p * (L.length - 1))];
+    return { hi: at(0.95), lo: at(0.1), ratio: (at(0.95) + 0.05) / (at(0.1) + 0.05) };
+  }, buf.toString("base64"));
+}
+/* the smallest type on the monitor, in CSS pixels on screen */
+const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); return { layout: s.layout, px: s.minFont / s.canvasH * s.projH }; });
+
 (async () => {
   const { server, base } = await serveDocs();
   const browser = await launchBrowser({ args: ["--enable-unsafe-swiftshader"] });
@@ -272,8 +292,8 @@ async function idleDraws(page) {
       await page.locator("#kbTools #kbTheme").click();
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light");
       assert.equal(await page.locator("#kbTools #kbTheme").getAttribute("aria-checked"), "true", "the theme switch reads on");
-      assert.equal(await page.evaluate(() => localStorage.getItem("v2-theme")), "light", "the theme is remembered");
-      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(244, 246, 245)");
+      assert.equal(await page.evaluate(() => localStorage.getItem("site-theme")), "light", "the theme is remembered for both versions");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(230, 227, 220)", "light mode is a soft paper, not white");
       await page.locator("#kbTools #kbTheme").click();
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), null);
       console.log("PASS Normal links to the main site in this tab; party mode and the light theme switch on and off");
@@ -398,6 +418,128 @@ async function idleDraws(page) {
       assert.deepEqual(errors, []);
       console.log("PASS on a phone, the zoomed key is " + Math.round(q.w) + "px wide and a tap opens it");
       await context.close();
+    }
+
+    /* ---- the checkpoint is marked by its backlight; the room changes with the theme ---- */
+    {
+      const { context, page, errors } = await open(browser, base, {});
+      await page.waitForSelector("body.kb-ready", { timeout: 90000 });
+      const map = await page.evaluate(() => __kbMap);
+      const f = await screenFloor(page);
+      assert.ok(f.layout === "desktop" && f.px >= 11.5, "the monitor's smallest type at 1440x900: " + JSON.stringify(f));
+      const i = map.order.indexOf("chat360"), other = map.order[i + 1];
+      const w0 = (await page.evaluate(() => __kb.mouseInfo())).wheel;
+      await toCheckpoint(page, i - 1);
+      await camRest(page, map.order[i - 1]);
+      const off = await page.evaluate(id => __kb.glowInfo(id), "chat360"), offOther = await page.evaluate(id => __kb.glowInfo(id), other);
+      await toCheckpoint(page, i);
+      await camRest(page, "chat360");
+      const on = await page.evaluate(id => __kb.glowInfo(id), "chat360");
+      assert.equal(on.face, off.face, "the key's face glows no brighter when it is the checkpoint: " + JSON.stringify([on, off]));
+      assert.ok(on.ring > off.ring + 0.3, "the checkpoint key's backlight is brighter: " + JSON.stringify([on, off]));
+      const mouse = await page.evaluate(() => __kb.mouseInfo());
+      assert.ok(mouse.wheel < w0, "the mouse wheel turned as the page stepped: " + w0 + " -> " + mouse.wheel);
+      assert.ok(Math.abs(mouse.min[1] - mouse.mat.y) < 0.001 && mouse.size[2] > 0.11 && mouse.size[2] < 0.14 && mouse.size[1] > 0.03 && mouse.size[1] < 0.045, "a mouse the size of a real one, resting on the mat: " + JSON.stringify(mouse));
+      const dark = await faceContrast(page, "chat360");
+      const room0 = await page.evaluate(() => __kb.roomInfo());
+      await page.locator("#kbTools #kbTheme").click();
+      await page.waitForTimeout(1500);
+      const room1 = await page.evaluate(() => __kb.roomInfo());
+      assert.equal(room1.desk, room0.desk, "the walnut stays walnut in light mode");
+      assert.ok(room1.felt && room1.mat === room0.mat, "the felt mat keeps its colour");
+      assert.ok(room1.bg !== room0.bg && room1.bloom < room0.bloom, "light mode changes the room and lowers the bloom: " + JSON.stringify([room0, room1]));
+      const onLight = await page.evaluate(id => __kb.glowInfo(id), "chat360");
+      assert.ok(onLight.face === on.face && onLight.ring > 0.95, "light mode leaves the keys' own glow alone: " + JSON.stringify([on, onLight]));
+      const light = await faceContrast(page, "chat360");
+      assert.ok(dark.ratio >= 3 && light.ratio >= 3, "the logo stands out from its keycap in both themes: " + JSON.stringify({ dark, light }));
+      await page.locator("#kbTools #kbTheme").click();
+      await page.waitForTimeout(800);
+      assert.deepEqual(await page.evaluate(() => __kb.roomInfo()), room0, "back to dark restores the room exactly");
+      await page.locator("#kbTools #kbParty").click();
+      await page.waitForTimeout(600);
+      assert.equal((await page.evaluate(id => __kb.glowInfo(id), other)).face, offOther.face, "party mode colours the backlight, not the logos");
+      await page.locator("#kbTools #kbParty").click();
+      // desktop cards show everything, with no See more
+      assert.equal(await page.locator(".kb-card-more-btn").isVisible().catch(() => false), false, "no See more on a desktop card");
+      assert.ok(await page.locator("#kbCardMore > ul").isVisible(), "the highlights show in full on a desktop card");
+      assert.deepEqual(errors, []);
+      console.log("PASS the checkpoint key lights from below only (face " + on.face + ", ring " + on.ring.toFixed(2) + " vs " + off.ring.toFixed(2) + "); logo contrast " + dark.ratio.toFixed(1) + " dark, " + light.ratio.toFixed(1) + " light; the mouse wheel turns a notch per stop");
+      await context.close();
+    }
+
+    /* ---- phones: a short card with See more, and a legible monitor ---- */
+    for (const [w, h] of [[390, 844], [768, 1024]]) {
+      const { context, page, errors } = await open(browser, base, { context: { viewport: { width: w, height: h }, hasTouch: true, isMobile: true } });
+      await page.waitForSelector("body.kb-ready", { timeout: 90000 });
+      const f = await screenFloor(page);
+      assert.ok(f.layout === "compact" && f.px >= 11.5, "the monitor at " + w + "x" + h + " uses the larger layout: " + JSON.stringify(f));
+      if (w === 390) {
+        const map = await page.evaluate(() => __kbMap);
+        const tall = [];
+        for (let n = 0; n < map.order.length; n++) {
+          await toCheckpoint(page, n);
+          await page.waitForTimeout(250);
+          const ch = await page.evaluate(() => document.getElementById("kbCard").getBoundingClientRect().height);
+          if (ch > h * 0.4) tall.push(map.order[n] + " " + Math.round(ch));
+        }
+        assert.deepEqual(tall, [], "every checkpoint's card leaves most of the screen to scroll on");
+        const i = map.order.indexOf("chat360");
+        await toCheckpoint(page, i);
+        const btn = page.locator(".kb-card-more-btn");
+        assert.ok(await btn.isVisible(), "See more is offered");
+        assert.equal(await page.locator("#kbCardMore").isVisible(), false, "the details start folded");
+        await btn.tap();
+        assert.equal(await btn.getAttribute("aria-expanded"), "true");
+        assert.ok(await page.locator("#kbCardMore").isVisible(), "See more opens the details");
+        assert.equal(await btn.textContent(), "See less");
+        await btn.tap();
+        assert.equal(await page.locator("#kbCardMore").isVisible(), false, "See less folds them again");
+        await page.locator(".kb-card-go").tap();
+        await routeIs(page, map.keys.find(k => k.id === "chat360").act);
+        console.log("PASS at 390x844 every card is under 40% of the screen, See more and See less work, and the card's link opens the page");
+      }
+      assert.deepEqual(errors, []);
+      console.log("PASS the monitor's smallest type is " + f.px.toFixed(1) + "px at " + w + "x" + h + " (" + f.layout + ")");
+      await context.close();
+    }
+
+    /* ---- one theme for both versions; switching versions stays in this tab ---- */
+    {
+      const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+      const page = await ctx.newPage();
+      await page.goto(base + "index.html?view=normal#/");
+      const sw = page.locator("#themeToggle");
+      assert.ok(await sw.isVisible(), "the normal header has the light switch");
+      assert.equal(await sw.getAttribute("role"), "switch");
+      await sw.click();
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light");
+      assert.equal(await page.evaluate(() => localStorage.getItem("site-theme")), "light");
+      assert.equal(await page.locator("#toInteractive").getAttribute("target"), null, "Interactive opens in this tab");
+      await Promise.all([page.waitForURL(/v2\.html/), page.locator("#toInteractive").click()]);
+      assert.equal(ctx.pages().length, 1, "no new tab");
+      assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the keyboard version opens in light mode too");
+      await page.locator("#vload").waitFor({ state: "hidden", timeout: 30000 });
+      assert.equal(await page.locator("#kbTools #kbTheme").getAttribute("aria-checked"), "true");
+      await ctx.close();
+      // a visitor who chose light on the old key keeps it
+      const old = await browser.newContext();
+      await old.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem("v2-theme", "light"); } });
+      const p2 = await old.newPage();
+      await p2.goto(base + "index.html?view=normal#/");
+      assert.equal(await p2.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the old v2 choice carries over");
+      assert.equal(await p2.evaluate(() => localStorage.getItem("site-theme")), "light");
+      await old.close();
+      // storage blocked: dark, and nothing breaks
+      const blocked = await browser.newContext();
+      await blocked.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
+      const p3 = await blocked.newPage(); const errs = []; p3.on("pageerror", e => errs.push(e.message));
+      await p3.goto(base + "index.html?view=normal#/");
+      assert.equal(await p3.evaluate(() => document.documentElement.getAttribute("data-theme")), null, "blocked storage means dark");
+      await p3.locator("#themeToggle").click();
+      assert.equal(await p3.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the switch still works for this visit");
+      assert.deepEqual(errs, []);
+      await blocked.close();
+      console.log("PASS one light/dark choice across both versions, kept from the old v2 setting, safe with storage blocked; Interactive opens in this tab");
     }
 
     /* ---- AE2 fallbacks: reduced motion, and no WebGL ---- */
