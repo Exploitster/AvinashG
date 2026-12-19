@@ -9,7 +9,7 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 
-<script>try { if (localStorage.getItem("v2-theme") === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { /* storage blocked: dark */ }</script>
+<script>try { var t = localStorage.getItem("site-theme"); if (t === null) { t = localStorage.getItem("v2-theme"); if (t) localStorage.setItem("site-theme", t); } if (t === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { /* storage blocked: dark */ }</script>
 <style>
   :root {
     /* Black ground with a single soft-mint accent. The earlier acid lime
@@ -2565,7 +2565,6 @@
   .yt-btn svg { width: 28px; height: 28px; margin-left: 4px; }
   .yt-play:hover .yt-btn, .yt-play:focus-visible .yt-btn { transform: scale(1.08); }
   .yt-meta { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; color: var(--dim); font-size: .9rem; }
-  .yt-meta a { color: var(--signal); min-height: 40px; display: inline-flex; align-items: center; }
   @media (prefers-reduced-motion: reduce) { .yt-play img, .yt-btn { transition: none; } }
   @media print { .yt { display: none; } }
 
@@ -3412,8 +3411,9 @@
   .kb-card-stats div { min-width: 0; padding: 8px 10px; border-radius: 10px; background: rgba(var(--signal-rgb), .07); border: 1px solid rgba(var(--signal-rgb), .18); }
   .kb-card-stats dt { font-size: 1.02rem; font-weight: 700; color: var(--paper); line-height: 1.15; overflow-wrap: anywhere; }
   .kb-card-stats dd { margin: 2px 0 0; font-size: .74rem; line-height: 1.3; color: var(--dim); }
-  .kb-card > ul { margin: 0 0 12px; padding: 0 0 0 18px; color: #dfe5e1; font-size: .9rem; line-height: 1.45; }
-  .kb-card > ul li + li { margin-top: 5px; }
+  .kb-card-more > ul { margin: 0 0 12px; padding: 0 0 0 18px; color: #dfe5e1; font-size: .9rem; line-height: 1.45; }
+  .kb-card-more > ul li + li { margin-top: 5px; }
+  .kb-card-more-btn { display: none; }
   .kb-card-peek { margin: 0 0 14px; }
   .kb-card-peek p { margin: 0 0 6px; font-family: var(--f-mono); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; color: var(--dim-2); }
   .kb-card-peek ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -3506,11 +3506,15 @@
     .kb-card { top: auto; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); max-height: 52vh; padding: 14px 16px 12px; }
     .kb-card h3 { font-size: 1.02rem; }
     .kb-card-hook { font-size: .9rem; margin-bottom: 10px; }
-    .kb-card > ul { font-size: .85rem; margin-bottom: 10px; }
-    .kb-card > ul li:nth-child(n+3) { display: none; }
+    .kb-card { max-height: 70vh; }
+    .kb-card-more > ul { font-size: .85rem; margin-bottom: 10px; }
+    .kb-card-more { display: none; }
+    .kb-card.more-open .kb-card-more { display: block; }
+    .kb-card-more-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45);
+      background: transparent; color: var(--paper); font: 600 .86rem inherit; font-family: inherit; cursor: pointer; }
+    .kb-card-more-btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
     .kb-card-stats { margin-bottom: 10px; }
     .kb-card-stats div { padding: 6px 8px; }
-    .kb-card-peek li:nth-child(n+6) { display: none; }
     .kb-card-key { display: none; }
     .kbs-progress { top: 16px; right: 16px; }
     .kbs-progress i { width: 110px; }
@@ -3529,7 +3533,7 @@
     .kb-card { top: 16px; max-height: calc(100vh - 16px - 96px); padding: 14px 18px 12px; }
     .kb-card-k { margin-bottom: 8px; } .kb-card-h { margin-bottom: 8px; } .kb-card-hook { margin-bottom: 8px; font-size: .92rem; }
     .kb-card-stats { margin-bottom: 8px; } .kb-card-stats div { padding: 6px 9px; }
-    .kb-card > ul { font-size: .85rem; line-height: 1.4; margin-bottom: 8px; } .kb-card > ul li + li { margin-top: 3px; }
+    .kb-card-more > ul { font-size: .85rem; line-height: 1.4; margin-bottom: 8px; } .kb-card-more > ul li + li { margin-top: 3px; }
     .kb-card-peek { margin-bottom: 10px; } .kb-card-go { min-height: 40px; }
   }
   @media (prefers-reduced-motion: reduce) { .kb-cue i { animation: none; } .kbs-veil, .kb-card { transition: none; } }
@@ -3588,29 +3592,31 @@
   @media (prefers-reduced-motion: reduce) { .kbt-thumb { transition: none; } .kbt-party[aria-checked="true"] .kbt-track, body.kb-party .kbs-dock .ask-field { animation: none; } }
 
   /* ---------- light theme ----------
-     The tokens flip, so every page follows; the mint bands keep their own
-     tokens. The accent darkens to a deep green so text in it still clears
-     WCAG AA on white, and anything filled with it takes white text. The
-     keyboard stays black: it is an object on a pale desk. The story film's
-     player is a video surface and stays dark in both themes. */
+     The same site by day, shared with the main site through one stored
+     choice. The tokens flip, so every page follows; the mint bands keep their
+     own tokens. Surfaces are a soft warm stone, never white, so nothing
+     glares. The accent darkens to a deep green so text in it clears WCAG AA
+     on every surface, and anything filled with it takes white text. The
+     keyboard stays black and the desk walnut: they are objects in a brighter
+     room. The story film's player is a video surface and stays dark. */
   html[data-theme="light"] {
     color-scheme: light;
-    --ground: #F4F6F5;
-    --ground-2: #ECF0EE;
-    --panel: #FFFFFF;
-    --panel-2: #F0F3F1;
-    --rule: #D5DCD9;
-    --rule-2: #B6C1BC;
-    --paper: #0D1411;
-    --dim: #44504A;
-    --dim-2: #56625C;
-    --signal: #2C7352;
-    --signal-deep: #1F5A3F;
-    --data: #2A6A4E;
-    --data-deep: #2C7352;
-    --good: #2C7352;
-    --signal-rgb: 44, 115, 82;
-    --data-rgb: 42, 106, 78;
+    --ground: #E6E3DC;
+    --ground-2: #DDD9D1;
+    --panel: #F1EEE8;
+    --panel-2: #E8E4DC;
+    --rule: #CBC5BA;
+    --rule-2: #ADA699;
+    --paper: #17201B;
+    --dim: #3F4A44;
+    --dim-2: #4F5953;
+    --signal: #24654A;
+    --signal-deep: #1B4E38;
+    --data: #255F47;
+    --data-deep: #24654A;
+    --good: #24654A;
+    --signal-rgb: 36, 101, 74;
+    --data-rgb: 37, 95, 71;
     --md-e1: 0 1px 2px rgba(16, 24, 20, .08), 0 1px 3px 1px rgba(16, 24, 20, .05);
     --md-e2: 0 1px 2px rgba(16, 24, 20, .08), 0 2px 6px 2px rgba(16, 24, 20, .06);
     --md-e3: 0 4px 8px 3px rgba(16, 24, 20, .07), 0 1px 3px rgba(16, 24, 20, .1);
@@ -3627,30 +3633,35 @@
   html[data-theme="light"] .kbt-seg.is-on, html[data-theme="light"] .sl-orb { color: #fff; }
   html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
   /* the stage and its glass */
-  html[data-theme="light"] .kbs { background: #e7ebe9; }
+  html[data-theme="light"] .kbs { background: #c4c7c2; }
   html[data-theme="light"] .kbs-poster { background: radial-gradient(42% 30% at 50% 66%, rgba(var(--signal-rgb), .12), transparent 70%); }
   html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .dock-btn,
   html[data-theme="light"] .kbs-dock .ask-field, html[data-theme="light"] .kbt-mode, html[data-theme="light"] .kbt-btn {
-    background: rgba(255, 255, 255, .92); border-color: rgba(var(--signal-rgb), .38); }
+    background: rgba(241, 238, 232, .94); border-color: rgba(var(--signal-rgb), .38); }
   html[data-theme="light"] .kbt-party .kbt-track { background: rgba(16, 24, 20, .16); box-shadow: inset 0 0 0 1px rgba(16, 24, 20, .12); }
-  html[data-theme="light"] .kbt-party .kbt-thumb { background: #fff; }
+  html[data-theme="light"] .kbt-party .kbt-thumb { background: var(--panel); }
   html[data-theme="light"] .kbt-party[aria-checked="true"] .kbt-ico { color: #b35f00; }
-  html[data-theme="light"] .kb-card { box-shadow: 0 18px 50px rgba(16, 24, 20, .16), 0 0 0 1px rgba(255, 255, 255, .6) inset; }
+  html[data-theme="light"] .kb-card { box-shadow: 0 18px 50px rgba(16, 24, 20, .16), 0 0 0 1px rgba(255, 255, 255, .35) inset; }
   html[data-theme="light"] .kb-card-hook { color: #1d3a2c; }
-  html[data-theme="light"] .kb-card > ul { color: #2b3631; }
+  html[data-theme="light"] .kb-card-more > ul { color: #2b3631; }
   html[data-theme="light"] .kb-card-peek li { color: #33403a; border-color: rgba(16, 24, 20, .16); }
   html[data-theme="light"] .kbs-progress i { background: rgba(16, 24, 20, .12); }
   html[data-theme="light"] kbd.kb-kbd { border-color: rgba(16, 24, 20, .22); }
-  html[data-theme="light"] .kbs-veil { background: rgba(228, 233, 231, .62); }
-  html[data-theme="light"] body.kb-panel #view, html[data-theme="light"] body.kb-panel .site-footer { background: #fff; box-shadow: 0 30px 80px rgba(16, 24, 20, .18); }
-  html[data-theme="light"] .sheet-bar { background: rgba(255, 255, 255, .96); box-shadow: 0 1px 0 rgba(16, 24, 20, .04), 0 12px 24px -12px rgba(16, 24, 20, .2); }
-  html[data-theme="light"] .sheet-x { background: #fff; }
-  html[data-theme="light"] .kbs-dock-fade { background: linear-gradient(to top, #eef1ef 0, #eef1ef 58%, rgba(238, 241, 239, .8) 76%, transparent); }
-  html[data-theme="light"] .kbd-key { background: linear-gradient(#ffffff, #f1f4f2); }
-  html[data-theme="light"] .kb-logo:not(:has(img)) { background: #fff; }
+  html[data-theme="light"] .kbs-veil { background: rgba(214, 210, 202, .62); }
+  html[data-theme="light"] body.kb-panel #view, html[data-theme="light"] body.kb-panel .site-footer { background: var(--panel); box-shadow: 0 30px 80px rgba(16, 24, 20, .18); }
+  html[data-theme="light"] .sheet-bar { background: rgba(241, 238, 232, .97); box-shadow: 0 1px 0 rgba(16, 24, 20, .04), 0 12px 24px -12px rgba(16, 24, 20, .2); }
+  html[data-theme="light"] .sheet-x { background: var(--panel); }
+  html[data-theme="light"] .kbs-dock-fade { background: linear-gradient(to top, #e6e3dc 0, #e6e3dc 58%, rgba(230, 227, 220, .8) 76%, transparent); }
+  html[data-theme="light"] .kbd-key { background: linear-gradient(var(--panel), var(--panel-2)); }
+  html[data-theme="light"] .kb-logo:not(:has(img)) { background: var(--panel); }
   html[data-theme="light"] .kbh-intro, html[data-theme="light"] .kbh-intro h1 { color: var(--paper); }
   html[data-theme="light"] .sysnode, html[data-theme="light"] .syscap { background: var(--panel); border-color: var(--rule); }
   html[data-theme="light"] .sysmap-wires .wire { stroke: var(--rule-2); }
+  html[data-theme="light"] .hs-tag { background: var(--panel); }
+  html[data-theme="light"] .seg { border-right-color: rgba(230, 227, 220, .85); }
+  html[data-theme="light"] .seg.s-net, html[data-theme="light"] .budget-legend i.s-net { background: #5d6661; }
+  html[data-theme="light"] .ro { box-shadow: 0 10px 24px -14px rgba(16, 24, 20, .28), 0 1px 3px rgba(16, 24, 20, .1); }
+  html[data-theme="light"] .ro.hot { box-shadow: 0 14px 30px -14px rgba(16, 24, 20, .32), 0 0 0 1px rgba(var(--signal-rgb), .2); }
 </style>
 
 <div class="vload" id="vload" aria-label="Opening animation">
@@ -4403,8 +4414,8 @@ function bootPortfolio() {
       line: "A ground-up revamp of the customer app, a centralized CMS, Voice AI across support and sales, and Convin Auto QA.",
       overview: "Cordelia needed a modern digital layer: a customer app rebuilt around how guests actually book and travel, a way to manage content across every channel without duplicating work, and AI to take load off support and sharpen the sales funnel. Our team worked across all of it, from discovery through launch.",
       myRole: "Led the app revamp from zero to one; owned the CMS, the Voice AI rollout across support and sales, and Convin Auto QA.",
-      team: "A team effort throughout: engineering and design built the app with me, the content team shaped the CMS, and the support and sales teams helped tune Voice AI and QA on live calls.",
-      problem: "The existing app did not carry customers through a high-consideration purchase, content across digital channels was managed inconsistently, support queries were eating disproportionate operational time, and sales spent hours on leads that were never going to book.",
+      team: "A team effort throughout: engineering and design built the app with me, and the CMS aligned 5–6 stakeholder teams on content operations.",
+      problem: "The existing app did not carry customers through a high-consideration purchase, content across digital channels was managed inconsistently, support queries were eating disproportionate operational time, and the sales funnel needed better lead filtering.",
       why: "A cruise booking spans months and many touchpoints. Customers need something reliable before and during the trip, and the business needed to serve that without scaling support headcount linearly.",
       users: "Cruise customers booking, managing and travelling, plus the internal content, support and sales teams behind them.",
       metrics: [
@@ -4547,7 +4558,7 @@ function bootPortfolio() {
       overview: "My UX foundation: taking an AI healthcare chatbot from a rough concept through research, journey mapping and prototypes to something real and tested.",
       myRole: "Research, journey mapping, wireframes and prototypes.",
       team: "Internship inside Yapita Health's product team.",
-      problem: "Patients needed an approachable way to use an AI healthcare chatbot, and early concepts had never been validated with real users.",
+      problem: "Patients needed an approachable way to use an AI healthcare chatbot, and the product had to go from value proposition to MVP.",
       why: "Healthcare interfaces carry higher trust and clarity requirements than most products. Getting onboarding or comprehension wrong has real consequences.",
       users: "Patients meeting an AI healthcare chatbot for the first time.",
       metrics: [
@@ -4592,7 +4603,7 @@ function bootPortfolio() {
       overview: "A design and operations project: building pitch decks that hold up in front of enterprise stakeholders, then tightening the process around them.",
       myRole: "Deck design and sales operations improvements.",
       team: "Worked directly with sales stakeholders across industries.",
-      problem: "Generic decks were slowing enterprise deal cycles and weakening client engagement.",
+      problem: "The sales team needed shorter deal cycles, and pitch decks that worked for clients spanning 7–8 industry verticals.",
       why: "In enterprise sales the deck is often the first artifact a stakeholder judges you by. Its clarity and structure affect deal velocity directly.",
       users: "Enterprise stakeholders evaluating a pitch, and the sales team presenting it.",
       metrics: [
@@ -4706,17 +4717,17 @@ function bootPortfolio() {
     },
     {
       title: "BlankStore - dropshipping storefront",
-      status: "operating business",
+      status: "live demo",
       site: "blankstore",
-      problem: "Standing up a commerce brand end to end, including storefront, catalogue, checkout and fulfilment, without a team.",
-      approach: "Built and shipped the whole thing solo, then ran it: brand and catalogue decisions, checkout flow, and the fulfilment loop behind the orders.",
+      problem: "Standing up a commerce brand end to end, including storefront, catalogue, checkout and fulfilment.",
+      approach: "A dropshipping storefront built end to end: brand, catalogue, checkout and fulfilment.",
       parts: ["Brand", "Catalogue", "Checkout", "Fulfilment", "Dropshipping"]
     },
     {
       title: "Courier AI",
       status: "concept",
       problem: "Estimating package dimensions and weight by hand is slow and error-prone for courier and logistics work.",
-      approach: "Took an image as the only input and used computer vision to estimate dimensions and weight, feeding a shipping recommendation.",
+      approach: "The concept: an image as the only input, with computer vision estimating dimensions and weight to feed a shipping recommendation.",
       parts: ["Image input", "Computer vision", "Dimension estimation", "Weight estimation", "Shipping recommendation"]
     },
     {
@@ -4878,7 +4889,7 @@ function bootPortfolio() {
       name: "Nosh House",
       url: "https://noshhouse.lovable.app",
       logo: "images/logos/nosh-house.webp",
-      kind: "Cafe I own",
+      kind: "Cafe I founded",
       blurb: "The digital front of the cafe: menu, QR ordering and the loyalty loop behind it.",
       related: "#/work/nosh-house"
     },
@@ -5512,8 +5523,7 @@ function bootPortfolio() {
               '<span class="yt-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L20 12z"/></svg></span>' +
             '</button>' +
           '</div>' +
-          '<div class="yt-meta"><span>5 min · plays from YouTube</span>' +
-            '<a href="https://youtu.be/' + STORY_YT + '" target="_blank" rel="noopener">Open on YouTube ↗</a></div>' +
+          '<p class="yt-meta">5 min · plays right here</p>' +
         '</div>' +
       '</section>';
   }
@@ -5572,9 +5582,9 @@ function bootPortfolio() {
       ]
     },
     {
-      id: "fest", title: "No budget, no mandate", when: "Jan - Mar 2018 · Pune", frame: "stats",
+      id: "fest", title: "A flagship fest", when: "Jan - Mar 2018 · Pune", frame: "stats",
       head: "College Fest", sub: "Sponsorship Head",
-      stats: [{ v: "7–8", k: "Sponsors secured" }, { v: "20", k: "Stalls onboarded" }],
+      stats: [{ v: "8", k: "Corporate sponsorships" }, { v: "20", k: "Commercial vendors" }, { v: "4,000+", k: "Footfall" }],
       lines: [
         "My first real test was our university's first engineering fest. No precedent, no budget, no authority. Just a small team of us, walking into rooms where nobody owed us anything.",
         { t: "We came out with seven, then eight sponsors, and twenty stalls.", m: "lift", s: [0, 1] },
@@ -6844,7 +6854,7 @@ function bootPortfolio() {
      Yapita, C for Cordelia, V for Chat360's voice AI, N for Nosh House, E for
      Events Fusion, M for Masters' Union. */
   var KB_KEYS = [
-    { id: "story", code: "VolumeRoller", kind: "story", icon: "voice", title: "Hear my story", sub: "A five-minute film, captioned", text: "My path so far, told in my own voice.", go: "Hear my story", act: "film" },
+    { id: "story", code: "VolumeRoller", kind: "story", icon: "voice", title: "Hear my story", sub: "A five-minute film, captioned", text: "My path so far, told in the first person.", go: "Hear my story", act: "film" },
     { id: "fest", code: "KeyF", kind: "role", org: "College Fest", mark: "FEST", year: "2018" },
     { id: "aiesec", code: "KeyA", kind: "role", org: "AIESEC", logo: "images/logos/aiesec.webp", year: "2020" },
     { id: "yapita", code: "KeyY", kind: "role", org: "Yapita Health", logo: "images/logos/yapita-health.webp", crop: [0, 0, 318, 112], year: "2023" },
@@ -6861,7 +6871,7 @@ function bootPortfolio() {
     { id: "experience", code: "Numpad8", kind: "nav", icon: "case", label: "Roles", title: "Experience", sub: "From design to AI products and business ownership.", text: "Roles and responsibilities, from sponsorship head at a college fest to owning a P&L.", go: "See every role", act: "#/experience" },
     { id: "work", code: "Numpad9", kind: "nav", icon: "grid", label: "Work", title: "Selected work", sub: "Real decisions and outcomes.", text: "Enterprise Voice AI, digital customer experiences and end-to-end business ownership.", go: "View selected work", act: "#/work" },
     { id: "lab", code: "Numpad4", kind: "nav", icon: "flask", label: "Lab", title: "The lab", sub: "Things I built because I wanted to know if they'd work", text: "Self-directed work, separate from client projects.", go: "Open the lab", act: "#/lab" },
-    { id: "thinking", code: "Numpad5", kind: "nav", icon: "bulb", label: "Method", title: "How I work through a problem", sub: "Thinking", text: "This is a real sequence, not a diagram for a slide.", go: "See the method", act: "#/thinking" },
+    { id: "thinking", code: "Numpad5", kind: "nav", icon: "bulb", label: "Method", title: "How I work through a problem", sub: "Thinking", text: "Seven stages, from discovery to measurement.", go: "See the method", act: "#/thinking" },
     { id: "beyond", code: "Numpad6", kind: "nav", icon: "peak", label: "Beyond", title: "Beyond", sub: "What I do when nobody is paying me to", text: "The Himalayas, the abacus, and everything nobody paid me to do.", go: "Look around", act: "#/beyond" },
     { id: "trip", code: "Numpad1", kind: "nav", icon: "route", label: "Trip", title: "What I've been up to", sub: "Lately", text: "One trip, stop by stop: how each stretch went, and what it changed in how I work.", go: "Follow the trip", act: "#/trip" },
     { id: "youtube", code: "Numpad2", kind: "nav", icon: "yt", label: "Video", title: "My story, in five minutes", sub: "Watch on YouTube", text: "An animated short on how I got here: the work, the teams, and the trip in between.", go: "Watch it", act: "#/youtube" },
@@ -6945,20 +6955,20 @@ function bootPortfolio() {
     } else if (k.kind === "project") {
       var p = EXPERIMENTS[k.project], live = p.site && kbSiteOf(p.site);
       b.hook = kbFirstSentence(p.problem);
-      b.stats = [{ v: kbCap(p.status), k: "Status" }, { v: String((p.parts || []).length), k: "Building blocks" }, { v: "Solo", k: "Built by me" }];
-      b.pts = ["What I built: " + p.approach];
+      b.stats = [{ v: kbCap(p.status), k: "Status" }, { v: String((p.parts || []).length), k: "Building blocks" }];
+      b.pts = ["What I tried: " + p.approach];
       var rest = p.problem.slice(b.hook.length).trim(); if (rest) b.pts.unshift(rest);
       if (live) b.pts.push("You can open it: " + live.replace(/^https?:\/\//, "").replace(/\/$/, ""));
       b.chipsH = "Built from"; b.chips = (p.parts || []).slice(0, 6);
     } else if (k.id === "story") {
-      b.stats = [{ v: kbFmtDur(STORY_FILM.dur).replace(/ \d+ s$/, ""), k: "Narrated by me" }, { v: String(STORY_FILM.ch.length), k: "Chapters" }, { v: "CC", k: "Captioned" }];
+      b.stats = [{ v: kbFmtDur(STORY_FILM.dur).replace(/ \d+ s$/, ""), k: "First-person narration" }, { v: String(STORY_FILM.ch.length), k: "Chapters" }, { v: "CC", k: "Captioned" }];
       b.pts = [k.text];
       b.chipsH = "Chapters include"; b.chips = STORY.slice(1, 5).map(function (c) { return c.title; });
     } else if (k.id === "about") {
       b.pts = ["Philomath: following questions across subjects.", "Metacognist: examining my own thinking."];
       b.chipsH = "Lenses I bring"; b.chips = ["Design", "Technology", "Business", "Human behaviour"];
     } else if (k.id === "experience") {
-      b.stats = [{ v: String(KB_ROLE_IDS.length), k: "Roles" }, { v: "2018–26", k: "Years" }, { v: "6", k: "Stages" }];
+      b.stats = [{ v: String(KB_ROLE_IDS.length - 1), k: "Roles" }, { v: "2018–26", k: "Years" }, { v: "6", k: "Stages" }];
       b.pts = [k.text];
       b.chipsH = "The path"; b.chips = TRACE.map(function (t) { return t.stage; });
     } else if (k.id === "work") {
@@ -6968,14 +6978,14 @@ function bootPortfolio() {
       b.pts = [k.text];
       b.chipsH = EXPERIMENTS.length + " experiments"; b.chips = EXPERIMENTS.map(function (x) { return x.title.split(" - ")[0] + " · " + x.status; });
     } else if (k.id === "thinking") {
-      b.pts = [k.text, "Every project on this site went through it, in this order."];
+      b.pts = [k.text];
       b.chipsH = PROCESS.length + " steps"; b.chips = PROCESS.map(function (x) { return x.n + " " + x.name; });
     } else if (k.id === "beyond") {
       b.pts = BEYOND.slice();
     } else if (k.id === "trip") {
       var t = RECENT[0];
       b.hook = t.title;
-      b.pts = [t.intro];
+      b.pts = [t.intro, "Draft: I am still putting this in my own words."];
       b.chipsH = "The route"; b.chips = t.journey.filter(function (j) { return j.stop; }).map(function (j) { return j.stop; });
       b.stats = top3(t.facts.map(function (f) { var m = /^(\S+)\s+(.*)$/.exec(f[1]); return m ? { v: m[1], k: m[2] } : { v: f[1], k: "" }; }));
     } else if (k.id === "youtube" || k.id === "storypage") {
@@ -6991,7 +7001,7 @@ function bootPortfolio() {
       b.pts = [k.text, "Let go at the number you mean; past 5, into the red, is a wheelie."];
       b.stats = [{ v: "1–5", k: "Your rating" }, { v: "3D", k: "Adventure bike" }];
     } else if (k.id === "linkedin") {
-      b.pts = [k.text, "Roles, recommendations and what I am reading."];
+      b.pts = [k.text];
     } else if (k.id === "top") {
       b.pts = [k.text, "The desk, the monitor and the keyboard, from where you came in."];
     } else if (k.text) b.pts = [k.text];
@@ -7002,27 +7012,30 @@ function bootPortfolio() {
     var kick, head, sub, go, cp = KB_ORDER.indexOf(id);
     if (k.kind === "role") {
       var info = kbRoleInfo(k), ri = KB_ROLE_IDS.indexOf(id);
-      kick = k.year + " · Role " + (ri + 1) + " of " + KB_ROLE_IDS.length;
+      kick = id === "mu" ? k.year + " · Now studying" : k.year + " · Role " + (ri + 1) + " of " + (KB_ROLE_IDS.length - 1);
       head = info.role; sub = kbKeyName(k) + (info.where ? " · " + info.where : "") + " · " + info.when;
       go = info.go;
     } else if (k.kind === "project") {
       var p = EXPERIMENTS[k.project];
-      kick = "Project · " + p.status; head = p.title; sub = "Built on my own time";
+      kick = "Project · " + p.status; head = p.title; sub = "Self-directed work";
       go = "Open the project";
     } else {
       kick = k.kind === "nav" ? "Go to" : k.kind === "story" ? "Story" : "Action";
       head = k.title; sub = k.sub; go = k.go;
     }
     var bd = kbCardBody(k);
+    var more = (bd.pts.length ? '<ul>' + bd.pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : "") +
+      (bd.chips.length ? '<div class="kb-card-peek"><p>' + esc(bd.chipsH) + '</p><ul>' + bd.chips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></div>' : "");
     var href = /^#/.test(k.act) ? k.act : k.act === "linkedin" ? PROFILE.linkedin : "#/";
     return '<p class="kb-card-k">' + esc(kick) + (cp >= 0 ? '<span>' + (cp + 1) + ' / ' + KB_ORDER.length + '</span>' : "") + '</p>' +
       '<div class="kb-card-h">' + kbLogoHtml(k, 40) + '<div><h3>' + esc(head) + '</h3><p class="kb-card-sub">' + esc(sub) + '</p></div></div>' +
       (bd.hook ? '<p class="kb-card-hook">' + (bd.q ? "“" + esc(bd.hook) + "”" : esc(bd.hook)) + '</p>' : "") +
       (bd.stats.length ? '<dl class="kb-card-stats">' + bd.stats.map(function (x) { return '<div><dt>' + esc(x.v) + '</dt><dd>' + esc(x.k) + '</dd></div>'; }).join("") + '</dl>' : "") +
-      (bd.pts.length ? '<ul>' + bd.pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : "") +
-      (bd.chips.length ? '<div class="kb-card-peek"><p>' + esc(bd.chipsH) + '</p><ul>' + bd.chips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></div>' : "") +
+      // on phones the detail folds behind "See more", so the card leaves room to scroll
+      (more ? '<div class="kb-card-more" id="kbCardMore">' + more + '</div>' : "") +
       '<div class="kb-card-foot"><a class="kb-card-go" href="' + esc(href) + '" data-kb-go="' + esc(id) + '"' +
         (k.act === "linkedin" ? ' target="_blank" rel="noreferrer"' : "") + '>' + esc(go) + ' <span aria-hidden="true">→</span></a>' +
+      (more ? '<button class="kb-card-more-btn" type="button" aria-expanded="false" aria-controls="kbCardMore">See more</button>' : "") +
       '<p class="kb-card-key">Key <kbd class="kb-kbd">' + esc(kbKeyCap(k)) + '</kbd></p></div>';
   }
   /* the keyboard as buttons: screen readers and keyboard users always have
@@ -7097,15 +7110,9 @@ function bootPortfolio() {
   }
   /* the monitor: the main site's terminal ("> whoami", the name, the line),
      then the key the keyboard is on */
-  /* the monitor's first screen is the main site's hero, in its words */
-  var KB_HERO = {
-    home: true,
-    kicker: "// AI Product Manager · Open to product roles",
-    headline: "I take AI products from zero to one.",
-    lede: "Associate Product Manager behind Chat360’s enterprise Voice AI launch, and the founder who owns every line of Nosh House Cafe’s P&L.",
-    acts: ["View selected work", "Download résumé"],
-    nav: ["Work", "Experience", "About", "Contact"], cta: "Let’s connect", name: "Avinash Garudapalli"
-  };
+  /* the monitor's first screen is the main site's hero, in its words, cut to
+     what reads on a monitor across the desk: no buttons, no paragraph */
+  var KB_HERO = { home: true, headline: "I take AI products from zero to one.", name: "Avinash Garudapalli", role: "AI Product Manager" };
   function kbScreenFor(cp) {
     if (cp < 0) return KB_HERO;
     var k = KB_BY_ID[KB_ORDER[cp]];
@@ -7115,7 +7122,7 @@ function bootPortfolio() {
     var card = el("kbCard"); if (!card) return;
     if (!id || kbFlatMode || !kbHome()) { card.classList.remove("on"); card.removeAttribute("data-id"); return; }
     if (card.getAttribute("data-id") !== id) {
-      card.innerHTML = kbCardHtml(id); card.setAttribute("data-id", id);
+      card.innerHTML = kbCardHtml(id); card.setAttribute("data-id", id); card.classList.remove("more-open");
       card.classList.remove("swap"); void card.offsetWidth; card.classList.add("swap");
     }
     card.classList.add("on");
@@ -7422,10 +7429,10 @@ function bootPortfolio() {
   function kbSetTheme(light, quiet) {
     if (light) document.documentElement.setAttribute("data-theme", "light");
     else document.documentElement.removeAttribute("data-theme");
-    if (!quiet) { try { localStorage.setItem("v2-theme", light ? "light" : "dark"); } catch (e) { /* storage blocked: this visit only */ } }
+    if (!quiet) { try { localStorage.setItem("site-theme", light ? "light" : "dark"); } catch (e) { /* storage blocked: this visit only */ } }
     el("kbTheme").setAttribute("aria-checked", light ? "true" : "false");
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", light ? "#f4f6f5" : "#000000");
+    if (meta) meta.setAttribute("content", light ? "#e6e3dc" : "#000000");
     if (kbApi) kbApi.theme(light);
   }
 
@@ -7518,6 +7525,13 @@ function bootPortfolio() {
         e.preventDefault(); kbDo(go.getAttribute("data-kb-go"));
         return;
       }
+      var more = e.target.closest && e.target.closest(".kb-card-more-btn");
+      if (more) {
+        var open = el("kbCard").classList.toggle("more-open");
+        more.setAttribute("aria-expanded", open ? "true" : "false");
+        more.textContent = open ? "See less" : "See more";
+        return;
+      }
       var b = e.target.closest && e.target.closest("#kbDom [data-kb]");
       if (b) kbDo(b.getAttribute("data-kb"), { direct: true });
     });
@@ -7549,7 +7563,7 @@ function bootPortfolio() {
       '</section>' +
       '<section class="band">' + bentoCells() + '</section>' +
       '<section>' + secHead("Live", "Don’t take my word for it. Open them.",
-        "Working products, not screenshots. Every one of them is live right now.") + liveCards() + '</section>' +
+        "Working products, not screenshots. Open them.") + liveCards() + '</section>' +
       '<section>' + secHead("Capability", "One thread runs through every project",
         "Optional: pick a project to trace the skills it put to work, " +
         "then open its case study with the button underneath.") +
@@ -7672,7 +7686,7 @@ function bootPortfolio() {
       if (r === "thinking") {
         return '<a href="#/thinking"><div class="rel-k">method</div>' +
           '<div class="rel-t">How I work through a problem</div>' +
-          '<div class="rel-d">The seven stages every project above went through.</div></a>';
+          '<div class="rel-d">The seven stages I work through.</div></a>';
       }
       var rw = byWork(r);
       if (!rw) return "";
@@ -7764,7 +7778,7 @@ function bootPortfolio() {
     }).join("");
 
     return '<section>' +
-      secHead("lab", one ? one.title : "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, operating business, prototype or concept.") +
+      secHead("lab", one ? one.title : "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, prototype or concept.") +
       '<div data-par="0.05">' + exps + '</div>' +
       (one ? '<p class="lede rv"><a href="#/lab">See every experiment</a></p>' : "") +
     '</section>';
@@ -7778,7 +7792,7 @@ function bootPortfolio() {
     }).join("");
 
     return '<section>' +
-      secHead("method", "How I work through a problem", "This is a real sequence, not a diagram for a slide. Every project on this site went through it in this order.") +
+      secHead("method", "How I work through a problem", "Seven stages, from discovery to measurement.") +
       '<div data-par="0.05"><div class="steps">' + steps + '</div></div>' +
       '<p class="lede rv" style="margin-top:30px">You can see it most clearly in ' +
         '<a href="#/work/chat360">the Chat360 Voice AI launch</a> and ' +
@@ -7942,7 +7956,7 @@ function bootPortfolio() {
         '<div><h3 class="rv foundation-heading">Certifications</h3><div class="stack">' + certs + '</div></div>' +
       '</div></section>' +
       '<section>' + secHead("today", "The perspective I bring") +
-      '<p class="lede rv">I bring the curiosity to explore widely, the empathy to consider different people, and the willingness to revisit my own reasoning. In product work, I use that combination to connect customer needs, team realities and business outcomes, then learn from what happens next.</p><p class="lede rv">My design work encourages me to examine the journey from the customer’s side. Product and AI work make me consider what engineering, support and operations need to deliver that journey. Running Nosh House brings costs, service and repeat customers into the same decision. I use those perspectives together when deciding which problem deserves attention and what a useful result would look like.</p><p class="lede rv">Being a philomath keeps me curious about unfamiliar approaches. Being a metacognist reminds me to examine why I prefer one of them. I ask what I might be assuming, whose perspective is missing and what evidence would change my mind. I want the next decision to be clearer because of what I learned from the last one.</p>' +
+      '<p class="lede rv">I bring the curiosity to explore widely, the empathy to consider different people, and the willingness to revisit my own reasoning. In product work, I use that combination to connect customer needs, team realities and business outcomes, then learn from what happens next.</p><p class="lede rv">My design work encourages me to examine the journey from the customer’s side. Product and AI work make me consider what engineering, support and operations need to deliver that journey. Running Nosh House brought costs, service and repeat customers into the same decision. I use those perspectives together when deciding which problem deserves attention and what a useful result would look like.</p><p class="lede rv">Being a philomath keeps me curious about unfamiliar approaches. Being a metacognist reminds me to examine why I prefer one of them. I ask what I might be assuming, whose perspective is missing and what evidence would change my mind. I want the next decision to be clearer because of what I learned from the last one.</p>' +
       '<div class="hero-acts"><a class="hero-act primary" href="#/work">See that thinking in my work</a><a class="hero-act" href="#/contact">Start a conversation</a></div>' +
       '</section>';
   }
@@ -8028,7 +8042,7 @@ function bootPortfolio() {
       '<section data-scene>' +
         secHead("01 - Story", "The way I think came before the job title") +
         '<p class="story-lede rv">Metacognist and philomath: I study how I think, and I keep ' +
-        'learning in public until the thinking gets better.</p>' +
+        'learning until the thinking gets better.</p>' +
       '</section>' +
 
       '<section data-scene>' +
@@ -8072,7 +8086,7 @@ function bootPortfolio() {
           '<div class="rel-d">Every role in order, with the outcomes attached.</div></a>' +
           '<a href="#/thinking"><div class="rel-k">Method</div>' +
           '<div class="rel-t">How I work through a problem</div>' +
-          '<div class="rel-d">The seven stages every project went through.</div></a>' +
+          '<div class="rel-d">The seven stages I work through.</div></a>' +
         '</div>' +
       '</section>';
   }
@@ -8084,9 +8098,9 @@ function bootPortfolio() {
   function viewBeyond() {
     var cards = [
       { k: "horizon", t: "The Himalayas", p: "A four-day trek at 14,000 ft carrying 20–25 kg. Resilience is easier to claim than to carry uphill.", w: "4 days · 14,000 ft" },
-      { k: "route", t: "Solo travel", p: "Going places alone, deciding alone, and being wrong alone until the decisions get better.", w: "Ongoing" },
-      { k: "field", t: "UCMAS Abacus", p: "Certified at Level 4 with an International Grade 10 Distinction in mental arithmetic trained young.", w: "Level 4 · Grade 10 Distinction" },
-      { k: "contour", t: "Tug of war and the 400m", p: "First place in one and third in the other, on the same day. Two very different kinds of effort.", w: "Same afternoon" }
+      { k: "route", t: "Solo travel", p: "Going places alone, deciding alone, and being wrong alone until the decisions get better.", w: "Mumbai to Kasol" },
+      { k: "field", t: "UCMAS Abacus", p: "Certified in UCMAS Abacus at Level 4, with an International Grade 10 Distinction.", w: "Level 4 · Grade 10 Distinction" },
+      { k: "contour", t: "Tug of war and the 400m", p: "First place in one and third in the other, on the same day. Two very different kinds of effort.", w: "Same day" }
     ].map(function (c, i) {
       return '<div class="beyond-card rv" style="--i:' + i + '">' +
         (i < 2 ? photoPlate(["himalaya", "udaipur"][i]) : iconPanel(["calculator", "award"][i - 2])) +
@@ -8106,16 +8120,16 @@ function bootPortfolio() {
       '</section>' +
 
       '<section data-scene>' +
-        secHead("Leadership", "Getting things done without authority") +
+        secHead("Leadership", "Before the product roles") +
         '<div class="story-block">' +
           '<div class="rv">' +
             '<h3>Sponsorship Head, College Fest</h3>' +
-            '<p>Secured 7–8 sponsors and onboarded 20 stalls for a university&rsquo;s first ' +
-            'engineering fest: stakeholder management and end-to-end execution, with no ' +
-            'budget and no mandate.</p>' +
-            '<p style="margin-top:14px">At AIESEC I ranked #2 in Pune driving digital customer ' +
-            'acquisition through data-driven outreach during COVID-19, and built corporate ' +
-            'partnerships from scratch.</p>' +
+            '<p>Secured 8 key corporate sponsorships and onboarded 20 commercial vendors for a ' +
+            'flagship event (4,000+ footfall), directing end-to-end stakeholder management ' +
+            'and cross-functional teams.</p>' +
+            '<p style="margin-top:14px">At AIESEC I ranked #2 in Pune through digital acquisition ' +
+            'campaigns and remote lead generation drives during COVID-19, and negotiated ' +
+            'corporate partnerships.</p>' +
           '</div>' +
           iconPanel("workflow") +
         '</div>' +
@@ -9017,7 +9031,7 @@ function bootPortfolio() {
         '<dl class="foot-facts">' +
           '<div class="foot-fact"><dt>based in</dt><dd>Mumbai, India</dd></div>' +
           '<div class="foot-fact"><dt>currently</dt><dd>Studying at Masters\' Union, Post Graduate Program in Technology &amp; Business Management</dd></div>' +
-          '<div class="foot-fact"><dt>also</dt><dd>Founder, Nosh House Cafe</dd></div>' +
+          '<div class="foot-fact"><dt>before</dt><dd>Founder, Nosh House Cafe, May 2025 - Jul 2026</dd></div>' +
         '</dl>' +
       '</div>' +
       '<div class="foot-reach">' + reachLinks() + '</div>' +
