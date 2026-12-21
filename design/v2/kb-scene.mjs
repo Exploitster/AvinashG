@@ -44,6 +44,7 @@ const CAP_H = 0.0072;     // cap height
 const BODY_Y = 0.0115;    // top of the keyboard deck
 const ROW_GAP_FN = 0.4;   // extra gap under the function row, in units
 const GREEN = 0x79b397;   // the main site's signal green
+const MOUSE_STRIP = 0x3f8a66;
 const PX_PER_U = 512;     // texture pixels per key unit, for the content keys
 const TOP_TAPER = 0.9;    // a keycap's top is narrower than its base
 const DESK_DARK = 0x3b2a20;   // walnut
@@ -377,7 +378,6 @@ export async function mount(opts) {
      it. Its wheel turns a notch each time the page steps to a checkpoint */
   const mouseParts = buildMouse(grain, maxAniso);
   const mouse = mouseParts.group; mouse.position.set(0.335, 0.003, 0.085); mouse.rotation.y = 0.14; scene.add(mouse);
-  const MOUSE_STRIP = 0x3f8a66;
   let wheelAt = 0, wheelTo = 0;
 
   /* ---------- the hand: only there to press ---------- */
@@ -441,7 +441,7 @@ export async function mount(opts) {
     const caret = e < typedEnd || (e < typedEnd + 2880 && Math.floor((e - typedEnd) / 480) % 2 === 1);
     let glitch = -1;
     for (const g of [typedEnd + 700, typedEnd + 3400]) if (e >= g && e < g + GLITCH_MS) glitch = Math.floor((e - g) / 150) + (g > typedEnd + 1000 ? 3 : 0);
-    const sig = [n, Math.round(faceA * 8), caret, glitch].join(":");
+    const sig = [n, Math.round(faceA * 8), caret, glitch, heroLayout].join(":");
     if (sig !== typedDraw) { typedDraw = sig; drawScreen(scx, sc, typing.s, { face, n, faceA, caret, glitch, layout: heroLayout }); screenTex.needsUpdate = true; }
     if (e > typedEnd + 4200) { drawScreen(scx, sc, typing.s, { face, layout: heroLayout }); screenTex.needsUpdate = true; typing = null; }
   }
@@ -734,7 +734,8 @@ export async function mount(opts) {
     /* hold the camera over a key, off the path; null lets the path lead again */
     focus(id) { if (id !== focusId) { focusId = id && specialMeshes[id] ? id : null; wake(); } },
     /* the checkpoint key, lit */
-    setActive(id) { if (id !== active) { if (active && id) wheelTo -= Math.PI / 12; active = id; wake(); } },
+    /* dir is +1 stepping on, -1 stepping back: the wheel rolls the way a finger would */
+    setActive(id, dir) { if (id !== active) { if (active && id) wheelTo -= (dir < 0 ? -1 : 1) * Math.PI / 12; active = id; wake(); } },
     /* the hand presses a key; onDip runs as the key goes down */
     press(id, onDip) {
       if (!specialMeshes[id]) { if (onDip) onDip(); return; }
@@ -759,8 +760,9 @@ export async function mount(opts) {
        tall the screen is on the page in CSS pixels: for the QA's legibility floor */
     screenInfo() {
       screen.updateMatrixWorld();
-      const t = new Vector3(0, 0.351 / 2, 0).applyMatrix4(screen.matrixWorld).project(camera);
-      const btm = new Vector3(0, -0.351 / 2, 0).applyMatrix4(screen.matrixWorld).project(camera);
+      const half = screen.geometry.parameters.height / 2;
+      const t = new Vector3(0, half, 0).applyMatrix4(screen.matrixWorld).project(camera);
+      const btm = new Vector3(0, -half, 0).applyMatrix4(screen.matrixWorld).project(camera);
       return { layout: heroLayout, minFont: heroMinFont(heroLayout), canvasH: sc.height, projH: Math.abs(t.y - btm.y) / 2 * height };
     },
     /* the mouse's size, where it sits and its wheel's turn, for the QA */
@@ -846,6 +848,12 @@ function mousePoint(xu, zu, yu, out) {
   const y = mouseH(t) * yu - x * 0.1 * yu;
   return out.set(x, y, zu * MOUSE_L);
 }
+// a point on the shell's surface, sunk a hair so a seam reads as a groove
+function seamPoint(xu, zu) {
+  const p = mousePoint(xu, zu, Math.sqrt(Math.max(0, 1 - xu * xu - zu * zu)), new Vector3());
+  p.y -= 0.00012;
+  return p;
+}
 function buildMouse(grain, aniso) {
   const group = new Group();
   const P = new Vector3();
@@ -877,12 +885,12 @@ function buildMouse(grain, aniso) {
   const SPLIT = -0.08, seamA = [], seamB = [];
   for (let i = 0; i <= 24; i++) {
     const zu = -0.995 + (SPLIT + 0.995) * i / 24;
-    seamA.push(mousePoint(0, zu, Math.sqrt(Math.max(0, 1 - zu * zu)), new Vector3()).add(new Vector3(0, -0.00012, 0)));
+    seamA.push(seamPoint(0, zu));
   }
   const xEnd = Math.sqrt(1 - SPLIT * SPLIT) * 0.8;
   for (let i = 0; i <= 24; i++) {
     const xu = -xEnd + 2 * xEnd * i / 24;
-    seamB.push(mousePoint(xu, SPLIT, Math.sqrt(Math.max(0, 1 - xu * xu - SPLIT * SPLIT)), new Vector3()).add(new Vector3(0, -0.00012, 0)));
+    seamB.push(seamPoint(xu, SPLIT));
   }
   for (const pts of [seamA, seamB]) group.add(new Mesh(new TubeGeometry(new CatmullRomCurve3(pts), 48, 0.00042, 6, false), seamMat));
   // the wheel, ribbed rubber in a dark slot between the buttons
@@ -894,7 +902,8 @@ function buildMouse(grain, aniso) {
   rc.fillStyle = "#16181a"; for (let i = 0; i < 32; i++) rc.fillRect(i * 8, 0, 3, 16);
   const ribTex = new CanvasTexture(ribs); ribTex.colorSpace = SRGBColorSpace; ribTex.anisotropy = aniso;
   const wheel = new Group(); wheel.position.set(0, top.y - 0.0028, top.z); group.add(wheel);
-  const tyre = new Mesh(new CylinderGeometry(0.0056, 0.0056, 0.0068, 40, 1), [new MeshStandardMaterial({ map: ribTex, roughness: 0.85 }), new MeshStandardMaterial({ color: 0x202224, roughness: 0.7 }), new MeshStandardMaterial({ color: 0x202224, roughness: 0.7 })]);
+  const tyreSide = new MeshStandardMaterial({ color: 0x202224, roughness: 0.7 });
+  const tyre = new Mesh(new CylinderGeometry(0.0056, 0.0056, 0.0068, 40, 1), [new MeshStandardMaterial({ map: ribTex, roughness: 0.85 }), tyreSide, tyreSide]);
   tyre.rotation.z = Math.PI / 2; tyre.castShadow = true; wheel.add(tyre);
   // the light strip round the back, just above the base
   const stripPts = [];
@@ -903,7 +912,7 @@ function buildMouse(grain, aniso) {
     const xu = Math.sin(a) * 0.999, zu = Math.max(-0.2, Math.cos(a)) * 0.999;
     stripPts.push(mousePoint(xu, zu, 0.08, new Vector3()).multiply(new Vector3(1.012, 1, 1.008)));
   }
-  const strip = new Mesh(new TubeGeometry(new CatmullRomCurve3(stripPts), 80, 0.0007, 6, false), new MeshBasicMaterial({ color: 0x3f8a66 }));
+  const strip = new Mesh(new TubeGeometry(new CatmullRomCurve3(stripPts), 80, 0.0007, 6, false), new MeshBasicMaterial({ color: MOUSE_STRIP }));
   group.add(strip);
   return { group, wheel, strip, shell };
 }

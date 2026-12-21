@@ -440,6 +440,11 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       const mouse = await page.evaluate(() => __kb.mouseInfo());
       assert.ok(mouse.wheel < w0, "the mouse wheel turned as the page stepped: " + w0 + " -> " + mouse.wheel);
       assert.ok(Math.abs(mouse.min[1] - mouse.mat.y) < 0.001 && mouse.size[2] > 0.11 && mouse.size[2] < 0.14 && mouse.size[1] > 0.03 && mouse.size[1] < 0.045, "a mouse the size of a real one, resting on the mat: " + JSON.stringify(mouse));
+      await toCheckpoint(page, i - 1);
+      const back = (await page.evaluate(() => __kb.mouseInfo())).wheel;
+      assert.ok(back > mouse.wheel, "stepping back rolls the wheel the other way: " + mouse.wheel + " -> " + back);
+      await toCheckpoint(page, i);
+      await camRest(page, "chat360");
       const dark = await faceContrast(page, "chat360");
       const room0 = await page.evaluate(() => __kb.roomInfo());
       await page.locator("#kbTools #kbTheme").click();

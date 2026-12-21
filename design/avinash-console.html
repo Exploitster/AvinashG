@@ -3369,7 +3369,6 @@
     --paper: #F5F5F7; --dim: #A9B1AD; --dim-2: #8E9793; --signal: #79B397; --signal-deep: #4E8A6B; --data: #B3D7C4; --data-deep: #5F9E83;
     --signal-rgb: 121, 179, 151; --data-rgb: 169, 227, 200;
   }
-  /* filled with the accent: white text */
   html[data-theme="light"] .hero-act.primary, html[data-theme="light"] .skip-link, html[data-theme="light"] .cta-top,
   html[data-theme="light"] .ms-seg.is-on, html[data-theme="light"] .sl-orb { color: #fff; }
   html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
@@ -6429,7 +6428,6 @@ function bootPortfolio() {
   function preparePageLink(anchor) {
     var href = anchor.getAttribute("href") || "";
     if (!/^https?:/i.test(anchor.href) || (href.charAt(0) === "#" && href.indexOf("#/") !== 0)) return;
-    // the switch to the other version of this same site stays in this tab
     if (anchor.hasAttribute("data-same-tab")) return;
     anchor.target = "_blank";
     anchor.rel = "noopener noreferrer";
@@ -9222,13 +9220,15 @@ function bootPortfolio() {
     try { localStorage.setItem("site-theme", light ? "light" : "dark"); } catch (e) { /* storage blocked: this visit only */ }
     syncThemeSwitches();
   }
+  var THEME_SWITCHES = ["themeToggle", "drawerTheme"];
   function syncThemeSwitches() {
     var on = siteIsLight() ? "true" : "false";
-    el("themeToggle").setAttribute("aria-checked", on);
-    el("drawerTheme").setAttribute("aria-checked", on);
+    THEME_SWITCHES.forEach(function (id) { el(id).setAttribute("aria-checked", on); });
+    // the browser's own bar follows the page, as on the keyboard version
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", siteIsLight() ? "#e6e3dc" : "#000000");
   }
-  el("themeToggle").addEventListener("click", function () { siteSetTheme(!siteIsLight()); });
-  el("drawerTheme").addEventListener("click", function () { siteSetTheme(!siteIsLight()); });
+  THEME_SWITCHES.forEach(function (id) { el(id).addEventListener("click", function () { siteSetTheme(!siteIsLight()); }); });
   syncThemeSwitches();
 
   chatLoad();

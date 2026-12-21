@@ -3508,15 +3508,14 @@
   @media (max-width: 760px) {
     .kbh-intro { top: 18px; left: 0; right: 0; max-width: none; padding: 0 20px; }
     .kbh-intro h1 { font-size: 1.7rem; }
-    .kb-card { top: auto; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); max-height: 52vh; padding: 14px 16px 12px; }
+    .kb-card { top: auto; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); max-height: 70vh; padding: 14px 16px 12px; }
     .kb-card h3 { font-size: 1.02rem; }
     .kb-card-hook { font-size: .9rem; margin-bottom: 10px; }
-    .kb-card { max-height: 70vh; }
     .kb-card-more > ul { font-size: .85rem; margin-bottom: 10px; }
     .kb-card-more { display: none; }
     .kb-card.more-open .kb-card-more { display: block; }
     .kb-card-more-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45);
-      background: transparent; color: var(--paper); font: 600 .86rem inherit; font-family: inherit; cursor: pointer; }
+      background: transparent; color: var(--paper); font-family: inherit; font-weight: 600; font-size: .86rem; cursor: pointer; }
     .kb-card-more-btn:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
     .kb-card-stats { margin-bottom: 10px; }
     .kb-card-stats div { padding: 6px 8px; }
@@ -3633,7 +3632,6 @@
     --paper: #F5F5F7; --dim: #A9B1AD; --dim-2: #8E9793; --signal: #79B397; --signal-deep: #4E8A6B; --data: #B3D7C4; --data-deep: #5F9E83;
     --signal-rgb: 121, 179, 151; --data-rgb: 169, 227, 200;
   }
-  /* filled with the accent: white text */
   html[data-theme="light"] .hero-act.primary, html[data-theme="light"] .skip-link, html[data-theme="light"] .kb-card-go,
   html[data-theme="light"] .kbt-seg.is-on, html[data-theme="light"] .sl-orb { color: #fff; }
   html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
@@ -6895,6 +6893,8 @@ function bootPortfolio() {
   var KB_ORDER = ["about", "story", "fest", "aiesec", "yapita", "cordelia", "chat360", "nosh", "ef", "mu",
     "p1", "p2", "p3", "p4", "lab", "beyond", "trip", "thinking", "connect"];
   var KB_ROLE_IDS = KB_KEYS.filter(function (k) { return k.kind === "role"; }).map(function (k) { return k.id; });
+  // the jobs alone: Masters' Union is study, not a role
+  var KB_WORK_ROLE_IDS = KB_ROLE_IDS.filter(function (id) { return id !== "mu"; });
   var KB_BY_ID = {}, KB_BY_CODE = {};
   // a key that opens the same page as another (Shift and Numpad Enter) takes its copy from it
   KB_KEYS.forEach(function (k) {
@@ -6973,7 +6973,7 @@ function bootPortfolio() {
       b.pts = ["Philomath: following questions across subjects.", "Metacognist: examining my own thinking."];
       b.chipsH = "Lenses I bring"; b.chips = ["Design", "Technology", "Business", "Human behaviour"];
     } else if (k.id === "experience") {
-      b.stats = [{ v: String(KB_ROLE_IDS.length - 1), k: "Roles" }, { v: "2018–26", k: "Years" }, { v: "6", k: "Stages" }];
+      b.stats = [{ v: String(KB_WORK_ROLE_IDS.length), k: "Roles" }, { v: "2018–26", k: "Years" }, { v: "6", k: "Stages" }];
       b.pts = [k.text];
       b.chipsH = "The path"; b.chips = TRACE.map(function (t) { return t.stage; });
     } else if (k.id === "work") {
@@ -7016,8 +7016,8 @@ function bootPortfolio() {
     var k = KB_BY_ID[id]; if (!k) return "";
     var kick, head, sub, go, cp = KB_ORDER.indexOf(id);
     if (k.kind === "role") {
-      var info = kbRoleInfo(k), ri = KB_ROLE_IDS.indexOf(id);
-      kick = id === "mu" ? k.year + " · Now studying" : k.year + " · Role " + (ri + 1) + " of " + (KB_ROLE_IDS.length - 1);
+      var info = kbRoleInfo(k), ri = KB_WORK_ROLE_IDS.indexOf(id);
+      kick = id === "mu" ? k.year + " · Now studying" : k.year + " · Role " + (ri + 1) + " of " + KB_WORK_ROLE_IDS.length;
       head = info.role; sub = kbKeyName(k) + (info.where ? " · " + info.where : "") + " · " + info.when;
       go = info.go;
     } else if (k.kind === "project") {
@@ -7135,8 +7135,9 @@ function bootPortfolio() {
   function kbCardFor() { return kbHover || kbFocusKey || (kbCp >= 0 ? KB_ORDER[kbCp] : null); }
   function kbSetCp(cp) {
     if (cp === kbCp) return;
+    var dir = cp < kbCp ? -1 : 1;
     kbCp = cp;
-    if (kbApi) { kbApi.setActive(cp >= 0 ? KB_ORDER[cp] : null); kbApi.setScreen(kbScreenFor(cp)); }
+    if (kbApi) { kbApi.setActive(cp >= 0 ? KB_ORDER[cp] : null, dir); kbApi.setScreen(kbScreenFor(cp)); }
     kbShowCard(kbCardFor());
     var prog = el("kbProgress");
     if (prog) {

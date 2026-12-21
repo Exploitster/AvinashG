@@ -93,8 +93,9 @@ Top right on the keyboard (`#kbTools`) are the view options:
   button up to 1120px in that view. Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
 - **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
   with its own icon: a party popper, and a moon or sun in the thumb.
-- **Party mode**: `kbApi.party(on)` runs a rainbow across the key glows,
-  legends and underglow. It is still under reduced motion.
+- **Party mode**: `kbApi.party(on)` runs a rainbow across the key backlights,
+  the underglow and the mouse's light strip; the logos keep their colour. It
+  is still under reduced motion.
 - **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
   so every page follows. The mint bands keep their own tokens, and the story
   player stays dark. The choice is shared by both versions: one
