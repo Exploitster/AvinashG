@@ -67,9 +67,17 @@ change must be made in both. The build fails if their `RESUME_URL` or
 
 In v2 the keys are a table, `KB_KEYS`, and the scroll order is `KB_ORDER`,
 both in `design/v2/avinash-laptop.html`. A new section needs a key there.
-Content keys show only a logo or icon. The logo images are small rasters
-today, so they soften when the camera zooms in; vector or 512px-plus
-versions would fix that (see the content-gaps report).
+Content keys show only a logo or icon. The company logos are SVGs in
+`assets/images/logos/` (`*-mark.svg`, `yapita-word.svg`, `aiesec.svg`): the
+official files where the company publishes one, otherwise traced or drawn
+to the published mark. They stay sharp at any zoom. A logo with white in it
+(Masters' Union) sits on a black square (`dark: true` in `KB_KEYS`), the way
+the company shows it.
+
+Logo faces are unlit (`MeshBasicMaterial` at `LOGO_LEVEL` in `kb-scene.mjs`),
+so the desk lamp and the bloom never push their whites into a glare; they
+keep their own colours in both themes. White tiles (`tile: true`) use the
+slightly lower `TILE_LEVEL`.
 
 v2's home scroll glides from stop to stop with Lenis and its Snap add-on
 (MIT, bundled into `v2-scene.js`), not CSS scroll snap. One wheel gesture or
@@ -89,8 +97,7 @@ Top right on the keyboard (`#kbTools`) are the view options:
   scroll spacer stay off), so it opens on the hero. In `body.normal-view` the
   header's "Hear my story" button gives way to a Normal / Interactive switch
   (`.mode-switch`, Interactive goes back to `v2.html` in the same tab), and "Hear my story"
-  moves into the menu drawer (`#drawerStory`). The nav folds into the menu
-  button up to 1120px in that view. Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
+  moves into the menu drawer (`#drawerStory`). Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
 - **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
   with its own icon: a party popper, and a moon or sun in the thumb.
 - **Party mode**: `kbApi.party(on)` runs a rainbow across the key backlights,
@@ -143,8 +150,11 @@ shell about 120 mm long, button seams, rubber side grips, a ribbed wheel that
 turns a notch each time the page steps a checkpoint, and a thin light strip
 at the back. No free model was realistic enough and unbranded.
 
-The header HUD no longer says "Open to work" in either source; it shows only
-above 1480px.
+The header holds the name (left) and, on the right, Hear my story (or the
+version switch), Let's connect, the theme switch and Menu. Every section
+(Home, Work, Experience, About, résumé, Contact) is in the menu drawer
+(`MENU`, built by `renderMenu`), at every width. There is no location or clock
+HUD. The footer still lists the main pages from `NAV`.
 
 The rating ride's far valley is a CC0 photograph
 (`assets/images/places/himalaya-trek-backdrop.webp`, see its CREDITS) on a

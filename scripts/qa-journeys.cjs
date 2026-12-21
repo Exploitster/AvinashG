@@ -56,7 +56,9 @@ const server = createServer((req, res) => {
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(base + '#/work');
-      assert.equal(await page.locator('#nav a').first().innerText(), 'Work');
+      // the header has no inline links: every section is in the menu
+      assert.equal(await page.locator('#topbar nav a').count(), 0);
+      assert.equal((await page.locator('#navBody .drawer-link .dl-name').nth(1).textContent()).trim(), 'Work');
       for (const route of ['#/', '#/work', '#/experience', '#/about', '#/resume', '#/contact', '#/story', '#/thinking', '#/lab', '#/beyond', '#/work/chat360', '#/work/cordelia-cruises', '#/work/nosh-house', '#/work/yapita-health', '#/work/events-fusion', '#/not-a-page']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
         await page.waitForFunction(hash => location.hash === hash && document.querySelector('#view h1'), route);

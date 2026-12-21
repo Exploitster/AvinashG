@@ -8,6 +8,18 @@ This report checks every claim-bearing string on the site against what you have 
 
 Fixes 1, 2 and 4 to 22 under "Fixes needed" are applied in both sources, and the About page's "Running Nosh House brings" now reads "brought". Fix 3 (where you are based) waits for you to confirm Gurugram or Mumbai. Fix 23 (the trip draft) stays labelled as a draft until you rewrite it. The story narration and the film's frames are unchanged this round; the lines under "Story narration" are for you to approve before they are re-recorded.
 
+### 21 December: the new résumé PDF
+
+You sent the résumé v3 as a PDF (`AvinashdevGarudapalli_C7_MU_v3.pdf`). It matches D3, so it settles "Two versions of v3" below: the site follows it. Both sources now match it in these places:
+
+- Yapita: the AI agent resolved **7%** of inbound patient queries (the site said 10%).
+- Nosh House: "30% higher customer acquisition", not "weekly"; the operations initiative now says what the résumé says (loyalty frameworks and standard SOPs), not "revenue per order".
+- Chat360: "5 touchpoints unified", not "5 channels live".
+- Beyond: tug of war and the 400m "at a school sports event", not "on the same day".
+- Skills: exactly the résumé's two lists (11 business, 8 technical). Confluence, AI workflow, Automation, AI product development, Revenue growth, Cross-functional execution, Process optimization and SOP design are gone.
+
+The story film is unchanged; none of its lines carry these numbers. The résumé button still opens the Google Drive file; replace that file with the new PDF so the download matches the site.
+
 ## What was checked
 
 - `design/avinash-console.html`, the main site: `PROFILE`, `IMPACT`, `TRACE`, `CAPS`, `WORK` (all five case studies), `CASE_DECISIONS`, `CASE_DEPTH`, `CASE_WALK`, `JOURNEY`, `EXPERIMENTS`, `PROCESS`, `EDUCATION`, `CERTS`, the skills lists, `BEYOND`, `RECENT` (the trip), `RESULT_CARDS`, `SITES`, `STORY`, the loader lines, `ASK_SUGGESTIONS`, and the text written inside the views: `viewHome`, `viewWork`, `viewCase`, `viewLab`, `viewThinking`, `viewAbout`, `viewStory`, `viewBeyond`, `viewExperience`, `viewResume`, `viewContact`, `renderFooter`, the header HUD and the desk scene.

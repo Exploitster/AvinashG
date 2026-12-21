@@ -67,7 +67,7 @@ If you send new numbers, logos or photos, the matching chapter can use them too.
 
 ## 8. Sharper logos for the keyboard version
 
-On `/v2.html` each logo is printed on a key, and the camera zooms in close. The logos I have are small images (112–160 px tall, and the square ones 128 px), so they look slightly soft at that size. A vector file (SVG or PDF) of each, or a PNG at least 512 px across, would make them crisp. These are needed: College Fest, AIESEC, Yapita Health, Cordelia Cruises, Chat360, Nosh House, Events Fusion, Masters' Union, Tragenie and BlankStore.
+On `/v2.html` each logo is printed on a key, and the camera zooms in close. Most keys now use vector logos (SVG), so they stay sharp. AIESEC, Yapita Health and Cordelia Cruises use the official files from each company's website. Chat360's mark was redrawn and Masters' Union's and Nosh House's were traced from their published images. If you have the official vector files for Chat360, Nosh House or Masters' Union, send them and they will replace the redrawn ones. Tragenie and BlankStore are still small images (128 px); a vector file or a PNG at least 512 px across would sharpen them.
 
 Events Fusion and College Fest have no logo at all today: their keys show the letters "EF" and "FEST". If either has a real logo, send it.
 

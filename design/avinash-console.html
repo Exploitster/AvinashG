@@ -410,40 +410,7 @@
     .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .94); }
   }
 
-  /* ---------- HUD chrome ----------
-     Small tracked-out mono readouts across the top rail, and a vertical
-     label pinned to the right margin. Purely instrumentation: it carries the
-     technical register of the reference without claiming anything. Hidden
-     from assistive tech - a screen reader should reach the navigation, not a
-     recital of coordinates. */
-  .hud {
-    display: flex;
-    align-items: center;
-    gap: clamp(14px, 3vw, 46px);
-    margin-left: clamp(12px, 4vw, 60px);
-    font-family: var(--f-mono);
-    font-size: 12px;
-    line-height: 1.45;
-    letter-spacing: .13em;
-    text-transform: uppercase;
-    color: var(--dim-2);
-    white-space: nowrap;
-    /* Never push the bar wider than the window. A flex item defaults to
-       min-width:auto, which refuses to shrink below its content - that is
-       exactly how this pushed the nav and menu button off-screen and put
-       161px of horizontal overflow on every laptop width from 1180 to 1355. */
-    min-width: 0;
-    overflow: hidden;
-  }
-  /* The readouts appear in stages, because the rail has to hold the mark, six
-     nav items, a CTA and the menu button before any of this. Rather than
-     hiding the whole block on anything but a wide desktop - which left the
-     phone with none of the reference's character - the cells drop one at a
-     time as room runs out. */
-  /* both readouts go below this, and the empty block would still take room */
-  @media (max-width: 1480px) { .hud { display: none; } }
-  .hud-sub { color: var(--signal-deep); }
-
+  /* ---------- edge rail: a vertical label pinned to the right margin ---------- */
   .edge-rail {
     position: fixed;
     right: 0;
@@ -498,6 +465,7 @@
     gap: 9px;
     white-space: nowrap;
     min-height: 44px; /* touch target, not visual height */
+    margin-right: auto; /* name on the left, actions grouped on the right */
   }
   .mark .dot {
     width: 7px; height: 7px;
@@ -2298,8 +2266,7 @@
     .nav { display: none; }
   }
   @media (min-width: 1041px) {
-    .nav-toggle-label { display: none; }
-    .nav-toggle { padding: 8px 10px; }
+    .nav-toggle { padding: 8px 14px; }
   }
   @media (max-width: 880px) {
     .cta-top { display: none; }
@@ -3832,16 +3799,7 @@
 <header class="topbar" id="topbar">
   <a class="mark" href="#/"><span class="dot" aria-hidden="true"></span>Avinash<span class="mark-full">&nbsp;Garudapalli</span></a>
 
-  <!-- HUD readouts. Decorative instrumentation, aria-hidden so a screen
-       reader is not read a stream of coordinates before the navigation.
-       The values are real: Mumbai's coordinates and the visitor's own clock,
-       not invented telemetry dressed up as data. -->
-  <div class="hud" aria-hidden="true">
-    <span class="hud-cell hud-place">MUMBAI,&nbsp;IN<br><span class="hud-sub" id="hudClock">--:--</span></span>
-    <span class="hud-cell hud-geo">19°04'34.0"N<br><span class="hud-sub">72°52'39.0"E</span></span>
-  </div>
 
-  <nav class="nav" id="nav" aria-label="Sections"></nav>
   <!-- the normal view's way back to the 3D keyboard version, in the story button's place -->
   <div class="mode-switch" role="group" aria-label="Version of the site">
     <span class="ms-seg is-on" aria-current="page">Normal</span>
@@ -4034,7 +3992,7 @@ function bootPortfolio() {
       users: "Enterprise contact-centre teams, their agents, and the customers on the other end of the call.",
       metrics: [
         { v: "50%", k: "Voice latency reduction" },
-        { v: "5", k: "Channels live" },
+        { v: "5", k: "Touchpoints unified" },
         { v: "30%", k: "Faster design-to-build" }
       ],
       caps: ["ai-product", "technical-product", "ux", "analytics", "product-strategy"],
@@ -4228,7 +4186,7 @@ function bootPortfolio() {
       metrics: [
         { v: "50%", k: "MRR growth" },
         { v: "9 mo", k: "To break-even" },
-        { v: "30%", k: "Weekly customer acquisition" },
+        { v: "30%", k: "Higher customer acquisition" },
         { v: "1,200+", k: "High-LTV customers retained" }
       ],
       caps: ["business-growth", "product-strategy", "technical-product"],
@@ -4254,16 +4212,16 @@ function bootPortfolio() {
           tags: ["Growth", "Automation"],
           detail: [
             "Deployed Reelo CRM with data-driven WhatsApp loyalty campaigns, retaining 1,200+ high-LTV customers.",
-            "Restructuring the end-to-end customer funnel lifted weekly customer acquisition 30%.",
+            "Restructuring the end-to-end customer funnel lifted customer acquisition 30%.",
             "Treated acquisition, campaigns, loyalty and retention as one connected loop rather than a series of one-off promotions."
           ]
         },
         {
           name: "Operations",
-          sum: "Delivery operations and SOPs rewritten to increase revenue, not just cut cost.",
+          sum: "Loyalty frameworks and standard SOPs for the daily operating workflow.",
           tags: ["Operations"],
           detail: [
-            "Redesigned delivery and service SOPs specifically to raise revenue per order.",
+            "Accelerated monetization through loyalty frameworks, and streamlined daily operating workflows with standard SOPs.",
             "This process work is what the MRR growth and break-even results actually rest on."
           ]
         }
@@ -4294,7 +4252,7 @@ function bootPortfolio() {
       why: "Healthcare interfaces carry higher trust and clarity requirements than most products. Getting onboarding or comprehension wrong has real consequences.",
       users: "Patients meeting an AI healthcare chatbot for the first time.",
       metrics: [
-        { v: "10%", k: "Patient queries resolved by AI" },
+        { v: "7%", k: "Patient queries resolved by AI" },
         { v: "20%", k: "Onboarding conversion lift" },
         { v: "7–8%", k: "Inbound lead growth" }
       ],
@@ -4302,7 +4260,7 @@ function bootPortfolio() {
       inits: [
         {
           name: "Chatbot experience",
-          sum: "Took an AI healthcare conversational agent from concept to MVP; it resolved 10% of all inbound patient queries.",
+          sum: "Took an AI healthcare conversational agent from concept to MVP; it resolved 7% of all inbound patient queries.",
           tags: ["UX design"],
           detail: ["Built user journeys, wireframes and prototypes aimed at onboarding and overall experience, which lifted onboarding conversion 20%."]
         },
@@ -4384,7 +4342,7 @@ function bootPortfolio() {
       link: "#/work/yapita-health",
       entries: [
         { org: "Yapita Health", role: "UI/UX Designer", meta: "Jun 2023 - Aug 2023 / Gurugram", points: [
-          "Took an AI healthcare conversational agent from concept to MVP; it resolved 10% of all inbound patient queries",
+          "Took an AI healthcare conversational agent from concept to MVP; it resolved 7% of all inbound patient queries",
           "Lifted onboarding conversion 20% by mapping user journeys and building prototypes that cut friction",
           "Grew inbound leads 7–8% through data-backed landing page optimizations"
         ]}
@@ -4421,7 +4379,7 @@ function bootPortfolio() {
       entries: [
         { org: "Nosh House Cafe", role: "Founder", meta: "May 2025 - Jul 2026 / Mumbai", points: [
           "Operational break-even in nine months by optimizing unit economics, menu pricing and burn rate",
-          "MRR up 50% and weekly customer acquisition up 30% after restructuring the customer funnel",
+          "MRR up 50% and customer acquisition up 30% after restructuring the end-to-end customer funnel",
           "Retained 1,200+ high-LTV customers with Reelo CRM and data-driven WhatsApp loyalty campaigns"
         ]}
       ]
@@ -4494,13 +4452,13 @@ function bootPortfolio() {
     { t: "User Experience: The Beginner's Guide", s: "Interaction Design Foundation", m: "Nov 2022" }
   ];
 
-  var SKILLS_BIZ = ["Competitive analysis", "Market research", "KPI tracking", "Funnel analysis", "Root cause analysis", "Customer acquisition", "Revenue growth", "Cross-functional execution", "Process optimization", "SOP design", "Stakeholder management", "Product strategy", "Prioritization", "Roadmapping", "User journey"];
-  var SKILLS_TECH = ["Figma", "JIRA", "Confluence", "Google Analytics", "Vibe coding", "Agentic AI", "Generative AI", "Voice AI", "AI workflow", "Prompt engineering", "Automation", "AI product development"];
+  var SKILLS_BIZ = ["Product strategy", "Product roadmap", "Feature prioritization", "User journey", "Competitive analysis", "Market research", "KPI tracking", "Funnel analysis", "Root cause analysis", "Customer acquisition", "Stakeholder management"];
+  var SKILLS_TECH = ["Figma", "JIRA", "Google Analytics", "Vibe coding", "Generative AI", "Agentic AI", "Voice AI", "Prompt engineering"];
 
   var BEYOND = [
     "Completed a four-day, 14,000-ft Himalayan trek carrying 20–25 kg",
     "Certified in UCMAS Abacus (Level 4) with International Grade 10 Distinction",
-    "Took 1st in tug of war and 3rd in the 400m on the same day"
+    "1st place in tug of war and 3rd in the 400m race at a school sports event"
   ];
 
   /* =========================================================
@@ -4597,7 +4555,7 @@ function bootPortfolio() {
         "Took over a family cafe and owned the whole P&L, not just a product surface.",
         "Rebuilt the customer journey end to end: QR ordering, cart, payments, Petpooja at the back.",
         "Reelo automating WhatsApp campaigns, paired with loyalty, to make retention compound.",
-        "Delivery SOPs rewritten to raise revenue per order rather than only trim cost."
+        "Loyalty frameworks and standard SOPs that sped up monetization and steadied daily operations."
       ]
     }
   ];
@@ -4649,9 +4607,9 @@ function bootPortfolio() {
      confirmed logo, so they keep the initial rather than a guessed one. */
   var LOGOS = {
     "Chat360": { word: "images/logos/chat360.webp", ww: 620, wh: 160 },
-    "Cordelia Cruises": { word: "images/logos/cordelia.webp", ww: 576, wh: 160 },
+    "Cordelia Cruises": { word: "images/logos/cordelia.svg", ww: 576, wh: 160 },
     "Nosh House Cafe": { mark: "images/logos/nosh-house.webp" },
-    "Yapita Health": { word: "images/logos/yapita-health.webp", ww: 647, wh: 112 },
+    "Yapita Health": { word: "images/logos/yapita-health.svg", ww: 647, wh: 112 },
     "AIESEC": { mark: "images/logos/aiesec.webp" },
     "Masters' Union": { word: "images/logos/masters-union.webp", ww: 503, wh: 160, dark: true },
     // the live products, by their SITES name
@@ -4696,6 +4654,8 @@ function bootPortfolio() {
     }).join("") + '</div>';
   }
 
+
+  /* the footer's short list of the main pages */
   var NAV = [
     { path: "#/work", label: "Work" },
     { path: "#/experience", label: "Experience" },
@@ -5373,7 +5333,7 @@ function bootPortfolio() {
     {
       id: "chat360", title: "Make the machine sound human", when: "Jan - Jun 2025 · Pune", frame: "logo", org: "Chat360",
       head: "Chat360", sub: "Associate Product Manager",
-      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Channels live" }, { v: "10", k: "People, one team" }],
+      stats: [{ v: "50%", k: "Voice latency cut" }, { v: "5", k: "Touchpoints unified" }, { v: "10", k: "People, one team" }],
       lines: [
         "So I went to Chat360, to build exactly that. Enterprises placing calls at huge volume, and every one of them wanted a voice that didn't sound like a robot.",
         { t: "Our brief: launch a Voice AI platform from zero. Eight to ten of us, across engineering, design and QA, all moving at once.", s: [2] },
@@ -6304,7 +6264,7 @@ function bootPortfolio() {
     var outcomes = IMPACT.map(function (m, i) {
       return '<article class="bento-cell rv"><span class="highlight-icon">' + depictionIcon(icons[i]) + '</span><h3 class="bento-label">' + esc(m.k) + '</h3><div class="bento-fig">' + esc(m.v) + '</div><p class="bento-note">' + esc(m.d) + '</p></article>';
     }).join("");
-    var techIcons = ["design", "board", "document", "growth", "code", "ai", "ai", "voice", "workflow", "code", "workflow", "ai"];
+    var techIcons = ["design", "board", "growth", "code", "ai", "ai", "voice", "code"];
     var skills = SKILLS_TECH.map(function (skill, i) {
       return '<li><span class="highlight-icon">' + depictionIcon(techIcons[i]) + '</span><span>' + esc(skill) + '</span></li>';
     }).join("");
@@ -6662,7 +6622,7 @@ function bootPortfolio() {
       ],
       outcomes: [
         { v: "50%", k: "Voice latency reduction", how: "Workflow tuning, TTS/STT pipeline optimization and noise suppression across the STT → model → TTS chain.", so: "Conversations felt natural instead of robotic." },
-        { v: "5", k: "Channels live", how: "Voice, WhatsApp, SMS, email and RCS on the same underlying flows and analytics, each with its own delivery and fallback logic.", so: "Customers could meet their users wherever conversion happened, which unlocked broader enterprise adoption." },
+        { v: "5", k: "Touchpoints unified", how: "Voice, WhatsApp, SMS, email and RCS on the same underlying flows and analytics, each with its own delivery and fallback logic.", so: "Customers could meet their users wherever conversion happened, which unlocked broader enterprise adoption." },
         { v: "10", k: "People coordinated", how: "One cross-functional team across engineering, design and QA, with dialers, models, billing and access control landing at once.", so: "A 0-to-1 launch shipped as one platform rather than separate parts." },
         { v: "Never", k: "Charged for a failed AI call", how: "Wallet billing, query-based or per call, with deduction, refund and retry handling.", so: "Customers could trust AI usage enough to scale it." },
         { v: "Self-serve", k: "Analytics", how: "Call, funnel, flow and keyword analytics, sentiment, lead journey, handling time, call score and cost per call.", so: "The person running a campaign can diagnose it without asking their account manager." }
@@ -7149,7 +7109,7 @@ function bootPortfolio() {
       { k: "horizon", t: "The Himalayas", p: "A four-day trek at 14,000 ft carrying 20–25 kg. Resilience is easier to claim than to carry uphill.", w: "4 days · 14,000 ft" },
       { k: "route", t: "Solo travel", p: "Going places alone, deciding alone, and being wrong alone until the decisions get better.", w: "Mumbai to Kasol" },
       { k: "field", t: "UCMAS Abacus", p: "Certified in UCMAS Abacus at Level 4, with an International Grade 10 Distinction.", w: "Level 4 · Grade 10 Distinction" },
-      { k: "contour", t: "Tug of war and the 400m", p: "First place in one and third in the other, on the same day. Two very different kinds of effort.", w: "Same day" }
+      { k: "contour", t: "Tug of war and the 400m", p: "First place in tug of war and third in the 400m race at a school sports event. Two very different kinds of effort.", w: "School sports" }
     ].map(function (c, i) {
       return '<div class="beyond-card rv" style="--i:' + i + '">' +
         (i < 2 ? photoPlate(["himalaya", "udaipur"][i]) : iconPanel(["calculator", "award"][i - 2])) +
@@ -9201,9 +9161,6 @@ function bootPortfolio() {
      BOOT
      ========================================================= */
 
-  el("nav").innerHTML = NAV.map(function (n) {
-    return '<a href="' + n.path + '">' + esc(n.label) + '</a>';
-  }).join("");
 
   renderMenu();
   Array.prototype.forEach.call(document.querySelectorAll("a[data-resume-link]"), function (a) { a.href = PROFILE.resume; });
@@ -9282,23 +9239,6 @@ function bootPortfolio() {
 
   if (staticIntro) document.body.classList.add("static-intro");
   // Reveal animations are opt-in, so the page renders fully without JS.
-  /* The HUD clock shows the visitor's own local time, which is what makes it
-     read as instrumentation rather than decoration. Updated once a minute,
-     not once a second: a ticking seconds field drags the eye away from the
-     content for no gain. */
-  (function hudClock() {
-    var node = el("hudClock");
-    if (!node) return;
-    function tick() {
-      var d = new Date();
-      var h = d.getHours(), m = d.getMinutes();
-      var ampm = h >= 12 ? "PM" : "AM";
-      h = h % 12 || 12;
-      node.textContent = h + ":" + (m < 10 ? "0" : "") + m + " " + ampm;
-    }
-    tick();
-    setInterval(tick, 60000);
-  })();
 
   if (!staticIntro) document.body.classList.add("anim");
   // Set only once GSAP is confirmed loaded. The CSS reveal system stays live

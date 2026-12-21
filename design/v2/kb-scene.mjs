@@ -49,9 +49,13 @@ const PX_PER_U = 512;     // texture pixels per key unit, for the content keys
 const TOP_TAPER = 0.9;    // a keycap's top is narrower than its base
 const DESK_DARK = 0x3b2a20;   // walnut
 const BLOOM = 0.24;
-/* every legend and logo glows at this one resting level, whatever the key is
-   doing; a white logo tile at a quarter of it, or the bloom would wash it out */
+/* every plain legend glows at this one resting level, whatever the key is doing */
 const FACE_GLOW = 0.3;
+/* a logo is printed in its own colours and shown unlit at this one level, so
+   the lamp cannot overexpose it and its whites stay well under the bloom's
+   threshold (linear ~0.5 against 0.93): a white mark reads as white, not as
+   a light. A logo on a light tile sits a step lower, as the tile is all white */
+const LOGO_LEVEL = 0xbdbdbd, TILE_LEVEL = 0xa9a9a9;
 
 /* ---------- keyboard layout ---------- */
 /* main block, row by row: [code, legend, width]; a null code is a gap */
@@ -292,7 +296,7 @@ export async function mount(opts) {
       g.add(cap);
       const tc = canvas(Math.round(PX_PER_U * (w - 0.004) / (CAP - 0.004)), Math.round(PX_PER_U * (d - 0.004) / (CAP - 0.004)));
       const tex = new CanvasTexture(tc); tex.colorSpace = SRGBColorSpace; tex.anisotropy = maxAniso; tex.minFilter = LinearMipmapLinearFilter;
-      const top = new Mesh(new PlaneGeometry((w - 0.004) * TOP_TAPER, (d - 0.004) * TOP_TAPER), new MeshStandardMaterial({ map: tex, roughness: 0.5, emissiveMap: tex, emissive: new Color(0xffffff), emissiveIntensity: FACE_GLOW * (spec.tile ? 0.25 : 1) }));
+      const top = new Mesh(new PlaneGeometry((w - 0.004) * TOP_TAPER, (d - 0.004) * TOP_TAPER), new MeshBasicMaterial({ map: tex, color: spec.tile ? TILE_LEVEL : LOGO_LEVEL }));
       top.rotation.x = -Math.PI / 2; top.position.y = CAP_H + 0.00006; top.receiveShadow = true; g.add(top);
       const ring = new Mesh(glow, new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
       ring.position.y = 0.0004; g.add(ring);
@@ -779,7 +783,7 @@ export async function mount(opts) {
     /* a content key's logo brightness and its backlight, as drawn: for the QA */
     glowInfo(id) {
       const e = specialMeshes[id]; if (!e) return null;
-      return { face: e.top ? e.top.material.emissiveIntensity : null, ring: e.ring.material.opacity, cap: e.cap.material.emissiveIntensity };
+      return { face: e.top ? e.top.material.color.getHex() : null, ring: e.ring.material.opacity, cap: e.cap.material.emissiveIntensity };
     },
     frames() { return frames; },
     /* every content key's face, as drawn: for the QA */
@@ -1043,7 +1047,7 @@ async function paintSpecial(e, base) {
     if (spec.tile) {
       // a dark mark on a black key would vanish: it sits on a light tile
       const tw = W * 0.74, th = H * (hasLabel ? 0.56 : 0.7);
-      ctx.fillStyle = "#eef1ee"; roundRect(ctx, (W - tw) / 2, midY - th / 2, tw, th, H * 0.08); ctx.fill();
+      ctx.fillStyle = "#f4f5f3"; roundRect(ctx, (W - tw) / 2, midY - th / 2, tw, th, H * 0.08); ctx.fill();
     }
     const s = Math.min((W * box) / crop[2], (H * box) / crop[3]);
     const dw = crop[2] * s, dh = crop[3] * s;
