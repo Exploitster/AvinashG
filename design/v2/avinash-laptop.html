@@ -170,82 +170,48 @@
     .bento-cell.wide { grid-column: span 2; }
   }
 
-  /* ---------- pinned horizontal track ----------
-     The reference's central scroll mechanic, and the one that is easy to miss
-     from sampled frames: vertical scroll input drives horizontal translation
-     while the section is pinned. The ground, the top rail and the menu all
-     hold still; only the card track slides. Cards sit at staggered vertical
-     offsets joined by thin connectors, so it reads as a route through the
-     work rather than a carousel.
-
-     overflow: hidden on the viewport is load-bearing. The track is wider than
-     the window by design, and without clipping here every pinned section
-     would report horizontal page overflow - which is a hard failure in the
-     device audit, and a real horizontal scrollbar for the visitor. */
-  .hs-viewport {
-    position: relative;
-    overflow: hidden;
-    width: 100%;
-    /* The pinned element fills the screen and centres its track, so the cards
-       sit in the middle of the viewport for the whole pin. Sized off the top
-       rail so the first card is never tucked under it. */
-    min-height: calc(100vh - var(--topbar-h));
-    display: flex;
-    align-items: center;
+  /* ---------- the route: every role on one line ----------
+     Oldest first, ending with now. A line is drawn through the stops as the
+     strip comes into view; each stop jumps to its row below. */
+  #view > .route-band { padding-block: 40px 36px; }
+  .route { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+  .route::before { content: ""; position: absolute; left: 6%; right: 6%; top: 34px; border-top: 2px dashed currentColor; opacity: .35; transform-origin: left center; }
+  .route li { position: relative; min-width: 0; }
+  .route-stop { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 2px; background: none; border: 0; border-radius: var(--md-r-m); font: inherit; color: inherit; text-align: center; cursor: pointer; transition: transform .18s cubic-bezier(.23, 1, .32, 1), background-color .18s; }
+  .route-stop:hover { background: rgba(255, 255, 255, .22); transform: translateY(-3px); }
+  .route-stop:active { transform: scale(.97); }
+  .route-plate { display: grid; place-items: center; width: min(100%, 104px); height: 54px; border-radius: 14px; background: #fff; overflow: hidden; box-shadow: 0 1px 2px rgba(0, 0, 0, .18); }
+  .route-logo { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px 10px; box-sizing: border-box; }
+  .route-logo.is-dark { padding: 0; }
+  .route-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .route-initial { font-family: var(--f-display); font-weight: 700; font-size: 1.15rem; color: #0b1f16; }
+  .route-stop b { font-weight: 600; font-size: .84rem; line-height: 1.3; }
+  .route-year { font-size: .78rem; opacity: .78; }
+  .route.draw::before { animation: routeDraw 1s cubic-bezier(.77, 0, .175, 1) both; }
+  .route.draw li { animation: routeStop .42s cubic-bezier(.23, 1, .32, 1) both; animation-delay: calc(var(--i) * 70ms + .12s); }
+  @keyframes routeDraw { from { transform: scaleX(0); } }
+  @keyframes routeStop { from { opacity: 0; transform: translateY(10px) scale(.94); } }
+  .xp-row { scroll-margin-top: calc(var(--topbar-h) + 18px); }
+  .xp-row.landed, #role-now.landed .story-block { animation: landed 1.6s ease-out; }
+  @keyframes landed { 0%, 35% { background-color: rgba(var(--signal-rgb), .14); } 100% { background-color: transparent; } }
+  @media (max-width: 860px) {
+    /* too many for one line: a swipeable strip with the next stop peeking in */
+    .route { grid-auto-columns: 98px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
+    .route::-webkit-scrollbar { display: none; }
+    .route li { scroll-snap-align: start; }
+    .route::before { display: none; }
   }
-  /* A banded section pins as a whole, so its usual vertical rhythm would add
-     dead mint above and below the track for the entire scrub. */
-  .band:has(.hs-viewport) { padding-top: 0; padding-bottom: 0; }
-  .hs-track {
-    display: flex;
-    align-items: center;
-    gap: clamp(28px, 5vw, 92px);
-    padding: 0 clamp(20px, 8vw, 140px);
-    width: max-content;
-    will-change: transform;
-  }
-  .hs-card {
-    position: relative;
-    flex: 0 0 auto;
-    width: clamp(240px, 27vw, 380px);
-  }
-  /* The zigzag. nth-child rather than a random offset so the connectors can
-     be drawn to a predictable geometry. */
-  .hs-card:nth-child(odd)  { transform: translateY(-7%); }
-  .hs-card:nth-child(even) { transform: translateY(7%); }
-
-  .hs-shot {
-    position: relative;
-    aspect-ratio: 4 / 3;
-    background: var(--panel-2);
-    border: 1px solid var(--rule-2);
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-  }
-  .hs-initial {
-    font-family: var(--f-display);
-    font-weight: 700;
-    font-size: clamp(56px, 7vw, 104px);
-    line-height: 1;
-    color: var(--signal);
-    opacity: .34;
-    /* the reference's halftone register, as a dot screen over the glyph */
-    background-image: radial-gradient(currentColor 34%, transparent 36%);
-    background-size: 4px 4px;
-    -webkit-background-clip: text;
-    background-clip: text;
-  }
+  @media (prefers-reduced-motion: reduce) { .route.draw::before, .route.draw li, .xp-row.landed, #role-now.landed .story-block { animation: none; } .route-stop { transition: none; } }
 
   /* A logo sits on its own white plate: most of these marks are drawn for a
      light page, and a plate keeps them legible on both the dark field and
      the mint band without recolouring anyone's brand. */
-  .hs-logo, .xp-logo, .cs-logo {
+  .hs-logo, .xp-logo, .cs-logo, .route-logo {
     background: #fff;
     border-radius: var(--md-r-xs, 8px);
     overflow: hidden;
   }
-  .hs-logo[hidden], .xp-logo[hidden], .cs-logo[hidden] { display: none; }
+  .hs-logo[hidden], .xp-logo[hidden], .cs-logo[hidden], .route-logo[hidden] { display: none; }
   .is-dark { background: #000; }
 
   /* experience card face: a plate sized off the card, logo contained in it */
@@ -253,8 +219,6 @@
   .hs-logo.is-mark { width: 46%; aspect-ratio: 1; padding: 4%; }
   .hs-logo.is-dark { padding: 0; }
   .hs-logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .hs-logo + .hs-initial { display: none; }
-  .hs-logo[hidden] + .hs-initial { display: block; }
 
   /* rows and case headers: fixed logo height, width follows the artwork */
   .xp-logo, .cs-logo { display: flex; width: max-content; max-width: 100%; align-items: center; padding: 10px 14px; }
@@ -265,59 +229,6 @@
   .xp-logo.is-mark img, .cs-logo.is-mark img { height: 38px; }
   .xp-logo.is-dark, .cs-logo.is-dark { padding: 0; }
   .xp-logo.is-dark img, .cs-logo.is-dark img { height: 46px; }
-
-  .hs-tag {
-    position: absolute;
-    left: 10px; bottom: 10px;
-    background: #06120A;
-    color: var(--signal);
-    font-family: var(--f-mono);
-    font-size: 12px;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    padding: 5px 9px;
-  }
-  .hs-name {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 12px;
-    margin-top: 12px;
-    font-family: var(--f-mono);
-    font-size: 12px;
-    letter-spacing: .1em;
-    text-transform: uppercase;
-  }
-  .hs-visit { font-size: 12px; opacity: .72; white-space: nowrap; }
-  /* Connector between consecutive cards, matching the reference's thin
-     right-angle linework. Drawn on the card so it travels with the track. */
-  .hs-card::after {
-    content: "";
-    position: absolute;
-    top: 50%;
-    left: 100%;
-    width: clamp(28px, 5vw, 92px);
-    height: 1px;
-    background: currentColor;
-    opacity: .38;
-  }
-  .hs-card:last-child::after { display: none; }
-
-  /* Without JS, or under reduced motion, the track becomes an ordinary
-     swipeable row. The content is all still reachable; it simply does not
-     pin. */
-  .hs-viewport.no-pin { overflow-x: auto; }
-  .hs-viewport.no-pin .hs-track { width: max-content; }
-  @media (prefers-reduced-motion: reduce) {
-    .hs-card:nth-child(odd), .hs-card:nth-child(even) { transform: none; }
-  }
-  /* Phone scale: a card nearly as wide as the screen, and a label row that
-     wraps the date under the name instead of running past the card edge. */
-  @media (max-width: 600px) {
-    .hs-card { width: min(78vw, 320px); }
-    .hs-shot { aspect-ratio: 1; }
-    .hs-name { flex-wrap: wrap; row-gap: 4px; }
-  }
 
   /* ---------- mint band ----------
      The reference's structural signature: the ground does not gradate from
@@ -1536,6 +1447,7 @@
   .reach svg { width: 16px; height: 16px; flex: none; }
   .reach .rlabel { font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
   .reach:hover .rlabel { color: var(--signal); }
+  button.reach { font: inherit; font-size: .9rem; line-height: inherit; text-align: left; cursor: pointer; }
 
   .foot-credit { margin: 14px 0 0; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
   .foot-bottom {
@@ -1551,8 +1463,8 @@
     font-size: .78rem;
     color: var(--dim-2);
   }
-  .foot-nav { display: flex; flex-wrap: wrap; gap: 16px; }
-  .foot-nav a { color: var(--dim); text-decoration: none; }
+  .foot-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+  .foot-nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 40px; color: var(--dim); text-decoration: none; }
   .foot-nav a:hover { color: var(--signal); }
 
   @media (max-width: 780px) {
@@ -1693,7 +1605,9 @@
   .rcard:hover, .rcard:focus-visible { border-color: var(--signal); transform: translateY(-5px); }
   .rcard-label { font-size: .8rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
   .rcard h3 { margin-top: 14px; font-size: 1.3rem; font-weight: 600; }
-  .rcard-figs { display: flex; gap: 28px; margin-top: 22px; }
+  .rcard-figs { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 22px; }
+  /* labels wrap inside a figure first; a figure drops a line only when it cannot fit */
+  .rcard-figs .rcard-fig { flex: 1 1 84px; max-width: max-content; }
   .rcard-fig .v {
     font-family: var(--f-display);
     font-size: 2rem;
@@ -1871,7 +1785,9 @@
     border-radius: var(--md-r-m);
     overflow: hidden;
   }
-  .jr-photo { position: relative; overflow: hidden; min-height: clamp(280px, 50vh, 470px); background: var(--ground-2); }
+  .jr-photo { position: relative; overflow: hidden; min-height: clamp(300px, 60vh, 580px); background: var(--ground-2); }
+  .jr-skip { position: absolute; right: clamp(20px, 6vw, 96px); bottom: 22px; z-index: 3; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; font-size: .86rem; cursor: pointer; }
+  .jr-skip:hover { border-color: var(--signal); color: var(--signal); }
   /* wider than its frame, so the parallax has room to drift */
   .jr-photo img { position: absolute; top: 0; left: -8%; width: 116%; height: 100%; object-fit: cover; will-change: transform; }
   .jr-text { padding: clamp(20px, 2.4vw, 32px); display: flex; flex-direction: column; justify-content: center; gap: 12px; }
@@ -1930,6 +1846,28 @@
     .jr-end li span { font-size: .86rem; }
     .jr-track { padding-top: 56px; }
   }
+
+  /* a tall tablet: the photo sits over the words, so a stop fills the screen */
+  @media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+    .jr-stop { grid-template-columns: minmax(0, 1fr); width: min(72vw, 600px); }
+    .jr-photo { min-height: 0; aspect-ratio: 5 / 4; }
+  }
+
+  /* a phone: the road runs down the page, a stop at a time */
+  .jr-viewport.stacked { display: block; min-height: 0; padding-top: 0; overflow: visible; }
+  .jr-viewport.stacked .jr-hud, .jr-viewport.stacked .jr-cue { display: none; }
+  .jr-viewport.stacked .jr-skip { position: static; display: block; margin: 0 16px 14px auto; }
+  .jr-viewport.stacked .jr-track { flex-direction: column; align-items: stretch; width: auto; gap: 14px; padding: 4px 16px 8px 44px; will-change: auto; }
+  .jr-viewport.stacked .jr-track::before { left: 25px; right: auto; top: 8px; bottom: 8px; border-top: 0; border-left: 2px dashed rgba(var(--signal-rgb), .38); }
+  .jr-viewport.stacked .jr-panel { width: auto; min-width: 0; }
+  .jr-viewport.stacked .jr-stop::before, .jr-viewport.stacked .jr-feature::before, .jr-viewport.stacked .jr-end::before { content: ""; position: absolute; left: -25px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 4px var(--ground); }
+  .jr-viewport.stacked .jr-stop { overflow: visible; }
+  .jr-viewport.stacked .jr-stop .jr-photo { border-radius: var(--md-r-m) var(--md-r-m) 0 0; }
+  .jr-viewport.stacked .jr-leg, .jr-viewport.stacked .jr-way { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; text-align: left; padding: 2px 0; gap: 4px 10px; }
+  .jr-viewport.stacked .jr-leg .jr-icon { margin-left: -36px; width: 34px; height: 34px; }
+  .jr-viewport.stacked .jr-leg .jr-icon svg { width: 18px; height: 18px; }
+  .jr-viewport.stacked .jr-way i { margin-left: -26px; margin-right: 12px; }
+  .jr-viewport.stacked .jr-photo img { left: 0; width: 100%; }
 
   /* Without the scroll engine, or under reduced motion, the road is an
      ordinary swipeable row that snaps from card to card. */
@@ -2291,8 +2229,7 @@
      control shares one shape scale, one elevation ramp and one easing curve.
      That consistency is most of what "clean" means in Material. */
   .rcard, .door, .rec, .live-card, .prd-item, .cap,
-  .chat, .panel, .exp, .work-item, .xp, .jentry, .ro, .init, .tg,
-  .hs-card {
+  .chat, .panel, .exp, .work-item, .xp, .jentry, .ro, .init, .tg {
     border-radius: var(--md-r-m);
   }
   /* Apple's controls are capsules: every button and field is a pill. */
@@ -2915,8 +2852,6 @@
     #view > .case-overview { padding-block: 24px; }
     #view > .cs-head { padding: 24px var(--page-gutter) 32px; }
     #view > .breadcrumbs { padding: 24px var(--page-gutter) 0; }
-    #view > .band:has(.hs-viewport) { padding-block: 24px; }
-    .band .hs-track { padding-inline: 0; }
     .foot-wrap { padding: 40px var(--page-gutter) 28px; }
     .topbar { padding-inline: var(--page-gutter); }
     .case-summary > div, .optional-demo { padding: 20px; }
@@ -3398,8 +3333,21 @@
   .kb-card-go:focus-visible { outline: 2px solid var(--paper); outline-offset: 2px; }
   .kb-card-key { margin: 0; font-size: .8rem; color: var(--dim-2); }
 
-  .kbs-progress { position: absolute; z-index: 3; right: clamp(16px, 4vw, 56px); top: clamp(20px, 6vh, 64px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; padding: 10px 14px; border-radius: 14px; background: rgba(4, 5, 5, .78); border: 1px solid rgba(var(--signal-rgb), .2); font-family: var(--f-mono); font-size: .76rem; letter-spacing: .06em; color: var(--dim); opacity: 0; transition: opacity .3s; pointer-events: none; }
-  .kbs-progress.on { opacity: 1; }
+  .kbs-progress { position: absolute; z-index: 3; right: clamp(16px, 4vw, 56px); top: clamp(20px, 6vh, 64px); display: flex; align-items: center; gap: 4px; padding: 3px; border-radius: 999px; background: rgba(4, 5, 5, .82); border: 1px solid rgba(var(--signal-rgb), .28); font-family: var(--f-mono); font-size: .76rem; letter-spacing: .06em; color: var(--dim); opacity: 0; visibility: hidden; transition: opacity .3s, visibility 0s .3s; }
+  .kbs-progress.on { opacity: 1; visibility: visible; transition: opacity .3s; }
+  .kbp-mid { display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0 2px; white-space: nowrap; }
+  .kbp-step { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--paper); cursor: pointer; transition: background-color .14s, transform .14s cubic-bezier(.23, 1, .32, 1); }
+  .kbp-step:hover { background: rgba(var(--signal-rgb), .18); }
+  .kbp-step:active { transform: scale(.94); }
+  .kbp-step svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  /* over the desk, before the first scroll: an invitation that is also a button */
+  .kbs-cue { position: absolute; z-index: 3; left: 50%; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); transform: translateX(-50%); display: none; align-items: center; gap: 10px; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid rgba(var(--signal-rgb), .45); background: rgba(4, 5, 5, .82); color: var(--paper); font-family: var(--f-mono); font-size: .78rem; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; cursor: pointer; transition: opacity .25s, visibility 0s; }
+  body.kb-ready.kb-at-home:not(.kb-flat):not(.kb-panel) .kbs-cue { display: inline-flex; }
+  .kbs-cue.off { opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  .kbs-cue:hover { border-color: var(--signal); }
+  .kbs-cue i { width: 9px; height: 9px; margin-top: -5px; border: solid var(--signal); border-width: 0 2px 2px 0; transform: rotate(45deg); animation: kbNudge 1.6s ease-in-out infinite; }
+  @keyframes kbNudge { 0%, 100% { translate: 0 -2px; } 50% { translate: 0 3px; } }
+  @media (prefers-reduced-motion: reduce) { .kbs-cue i { animation: none; } }
   .kbs-progress i { display: block; width: 160px; height: 2px; background: rgba(255, 255, 255, .12); border-radius: 2px; overflow: hidden; }
   .kbs-progress b { display: block; height: 100%; background: var(--signal); transform-origin: 0 50%; transform: scaleX(0); transition: transform .4s ease; }
 
@@ -3489,7 +3437,7 @@
     .kb-card-stats div { padding: 6px 8px; }
     .kb-card-key { display: none; }
     .kbs-progress { top: 16px; right: 16px; }
-    .kbs-progress i { width: 110px; }
+    .kbs-progress i { width: 96px; }
     body { --sheet-w: calc(100% - 12px); --sheet-top: 6px; --sheet-bar: 58px; }
     .sheet-bar { padding-left: 14px; border-radius: 18px 18px 0 0; }
     .sheet-crumb-t > span { display: none; }
@@ -3606,7 +3554,7 @@
   /* the stage and its glass */
   html[data-theme="light"] .kbs { background: #c4c7c2; }
   html[data-theme="light"] .kbs-poster { background: radial-gradient(42% 30% at 50% 66%, rgba(var(--signal-rgb), .12), transparent 70%); }
-  html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .dock-btn,
+  html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .kbs-cue, html[data-theme="light"] .dock-btn,
   html[data-theme="light"] .kbs-dock .ask-field, html[data-theme="light"] .kbt-mode, html[data-theme="light"] .kbt-btn {
     background: rgba(241, 238, 232, .94); border-color: rgba(var(--signal-rgb), .38); }
   html[data-theme="light"] .kbt-party .kbt-track { background: rgba(16, 24, 20, .16); box-shadow: inset 0 0 0 1px rgba(16, 24, 20, .12); }
@@ -3633,6 +3581,19 @@
   html[data-theme="light"] .seg.s-net, html[data-theme="light"] .budget-legend i.s-net { background: #5d6661; }
   html[data-theme="light"] .ro { box-shadow: 0 10px 24px -14px rgba(16, 24, 20, .28), 0 1px 3px rgba(16, 24, 20, .1); }
   html[data-theme="light"] .ro.hot { box-shadow: 0 14px 30px -14px rgba(16, 24, 20, .32), 0 0 0 1px rgba(var(--signal-rgb), .2); }
+
+  /* ---------- touch and pointer feedback ----------
+     A press is answered within a tenth of a second; on a mouse, cards catch a
+     soft light where the pointer is (the "spotlight card" pattern). */
+  .hero-act:active, .btn-ghost:active, .reach:active, .flip-cta:active, .flip-open:active, .ask-send:active, .jr-skip:active { transform: scale(.97); }
+  .hero-act, .btn-ghost, .flip-cta, .flip-open, .ask-send, .jr-skip { transition-property: transform, background-color, border-color, color, filter; transition-duration: .14s; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
+  @media (hover: hover) and (pointer: fine) {
+    .rcard.flip .flip-face, .bento-cell, .door, .live-card, .contact-cell, .xp-row, .cap, .jr-end li {
+      background-image: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), rgba(var(--signal-rgb), .12), transparent 70%);
+    }
+  }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
 </style>
 
 <div class="vload" id="vload" aria-label="Opening animation">
@@ -4093,7 +4054,13 @@
   <canvas class="kbs-canvas" id="kbCanvas" aria-hidden="true"></canvas>
   <div class="kbs-poster" aria-hidden="true"></div>
   <div class="kb-card" id="kbCard" aria-live="polite" data-lenis-prevent></div>
-  <div class="kbs-progress" id="kbProgress" aria-hidden="true"><span id="kbProgressN"></span><i><b id="kbProgressBar"></b></i></div>
+  <!-- where you are on the board, with a way to step for anyone who would rather press than scroll -->
+  <div class="kbs-progress" id="kbProgress" role="group" aria-label="Step through the keys">
+    <button type="button" class="kbp-step" data-kb-step="-1" aria-label="Previous key"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg></button>
+    <div class="kbp-mid" aria-hidden="true"><span id="kbProgressN"></span><i><b id="kbProgressBar"></b></i></div>
+    <button type="button" class="kbp-step" data-kb-step="1" aria-label="Next key"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></button>
+  </div>
+  <button type="button" class="kbs-cue" id="kbCue">Scroll to explore<i aria-hidden="true"></i></button>
 </div>
 <div class="kbs-veil" aria-hidden="true"></div>
 <!-- an open page's header: which key it came from, and the way back -->
@@ -5481,9 +5448,9 @@ function bootPortfolio() {
         '<div class="rv">' +
           '<div class="yt" id="ytBox">' +
             '<button class="yt-play" type="button" id="ytPlay" aria-label="Play the video: My story, in five minutes">' +
-              '<img src="https://i.ytimg.com/vi/' + STORY_YT + '/maxresdefault.jpg" alt="" ' +
-                'width="1280" height="720" loading="lazy" decoding="async" ' +
-                'onerror="this.onerror=null;this.src=\'https://i.ytimg.com/vi/' + STORY_YT + '/hqdefault.jpg\'">' +
+              /* the film's own poster, so nothing loads from YouTube until play */
+              '<img src="images/story/film-poster.webp" alt="" ' +
+                'width="1280" height="720" loading="lazy" decoding="async">' +
               '<span class="yt-btn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15L20 12z"/></svg></span>' +
             '</button>' +
           '</div>' +
@@ -6522,6 +6489,7 @@ function bootPortfolio() {
       }).join("") + '</ol></div>';
     return '<div class="jr-bleed"><div class="jr-viewport" id="tripStory" role="region" aria-label="' + esc(trip.title) + ', stop by stop">' +
       '<div class="jr-hud" aria-hidden="true"><div class="jr-bar"><i class="jr-fill"></i></div><span class="jr-now">Mumbai</span></div>' +
+      '<button type="button" class="jr-skip">Skip the trip <span aria-hidden="true">↓</span></button>' +
       '<div class="jr-track">' +
         '<div class="jr-panel jr-intro"><span class="rec-kind">' + esc(trip.kind) + '</span><h3>' + esc(trip.title) + '</h3>' +
           (trip.draft ? '<p class="trip-draft">Draft: I am still putting this in my own words.</p>' : '') +
@@ -7114,6 +7082,8 @@ function bootPortfolio() {
     if (kbFocusKey && Math.abs(window.scrollY - kbFocusY) > kbVh() * 0.4) kbHoldFocus(null);
     var s = kbPathAt(window.scrollY);
     if (kbApi) kbApi.setPath(s);
+    var cue = el("kbCue");
+    if (cue) cue.classList.toggle("off", s > 0.15);
     var intro = el("kbIntro");
     if (intro) { var f = Math.min(1, s); intro.style.opacity = String(Math.max(0, 1 - f * 2.4)); intro.style.transform = "translateY(" + (-f * 24) + "px)"; }
     var r = Math.round(s);
@@ -7496,6 +7466,12 @@ function bootPortfolio() {
         var open = el("kbCard").classList.toggle("more-open");
         more.setAttribute("aria-expanded", open ? "true" : "false");
         more.textContent = open ? "See less" : "See more";
+        return;
+      }
+      var step = e.target.closest && e.target.closest("[data-kb-step], #kbCue");
+      if (step) {
+        kbStepStop(+(step.getAttribute("data-kb-step") || 1));
+        if (e.detail) step.blur(); // a pointer press leaves the arrow keys with the board
         return;
       }
       var b = e.target.closest && e.target.closest("#kbDom [data-kb]");
@@ -8109,9 +8085,28 @@ function bootPortfolio() {
   /* The card face. There are no product screenshots to show - inventing one
      would be inventing portfolio content - so the face carries the initial in
      the reference's dithered register instead of a fabricated mockup. */
-  function plateMark(org) {
-    var ch = (org || "?").trim().charAt(0).toUpperCase();
-    return orgLogo(org, "hs-logo") + '<span class="hs-initial" aria-hidden="true">' + esc(ch) + '</span>';
+  /* The route: every role on one line, oldest first, ending where things
+     stand now. Each stop jumps to its row below; nothing here is new. */
+  function roleStops() {
+    var stops = [];
+    JOURNEY[0].entries.forEach(function (e, i) {
+      stops.push({ id: "role-early-" + i, org: e.org, year: e.meta.match(/\d{4}/)[0], role: e.role });
+    });
+    orderedWork().slice().sort(function (a, b) { return Date.parse("1 " + a.when.split("-")[0]) - Date.parse("1 " + b.when.split("-")[0]); }).forEach(function (w) {
+      stops.push({ id: "role-" + w.slug, org: w.org, year: w.when.match(/\d{4}/)[0], role: w.role });
+    });
+    stops.push({ id: "role-now", org: "Masters' Union", year: "Now", role: "Post Graduate Program" });
+    return stops;
+  }
+  function routeStrip() {
+    return '<ol class="route" id="route" aria-label="Every role in order. Choose one to jump to it">' + roleStops().map(function (s, i) {
+      var mark = orgLogo(s.org, "route-logo") || '<span class="route-initial" aria-hidden="true">' +
+        esc(s.org.split(" ").map(function (w) { return w.charAt(0); }).join("")) + '</span>';
+      return '<li style="--i:' + i + '"><button type="button" class="route-stop" data-jump="' + s.id + '">' +
+        '<span class="route-plate">' + mark + '</span>' +
+        '<b>' + esc(s.org) + '</b><span class="route-year">' + esc(s.year) + '</span>' +
+        '<span class="sr-only">, ' + esc(s.role) + '</span></button></li>';
+    }).join("") + '</ol>';
   }
 
   function viewExperience() {
@@ -8123,7 +8118,7 @@ function bootPortfolio() {
         return '<span class="xp-metric"><b>' + esc(m.v) + '</b>' + esc(m.k) + '</span>';
       }).join("");
 
-      return '<div class="xp-row rv">' +
+      return '<div class="xp-row rv" id="role-' + w.slug + '">' +
         '<div class="xp-when">' + esc(w.when) + '<br>' + esc(w.where) + '</div>' +
         '<div>' +
           orgLogo(w.org, "xp-logo") + '<div class="xp-org">' + esc(w.org) + '</div>' +
@@ -8136,8 +8131,9 @@ function bootPortfolio() {
       '</div>';
     }).join("");
 
-    var early = JOURNEY[0].entries.slice().reverse().map(function (e) {
-      return '<div class="xp-row rv">' +
+    var early = JOURNEY[0].entries.map(function (e, i) { return { e: e, i: i }; }).reverse().map(function (row) {
+      var e = row.e;
+      return '<div class="xp-row rv" id="role-early-' + row.i + '">' +
         '<div class="xp-when">' + esc(e.meta) + '</div>' +
         '<div>' + orgLogo(e.org, "xp-logo") + '<div class="xp-org">' + esc(e.org) + '</div>' +
         '<div class="xp-role">' + esc(e.role) + '</div>' +
@@ -8152,19 +8148,9 @@ function bootPortfolio() {
         'then AI, then owning the whole thing. Each one is why the next was possible.</p>' +
       '</section>' +
 
-      // The work, as a pinned horizontal route. Same six roles and the same
-      // links as the rows below - this is a second way into the material, not
-      // a replacement for it, so nothing is lost if the pin cannot run.
-      '<section data-scene class="band">' +
-        '<div class="hs-viewport" id="hsWork">' +
-          '<div class="hs-track">' + orderedWork().map(function (w, i) {
-            return '<a class="hs-card" href="#/work/' + w.slug + '">' +
-              '<div class="hs-shot notch">' + plateMark(w.org) + '</div>' +
-              '<div class="hs-name"><span>' + esc(w.org) + '</span>' +
-              '<span class="hs-visit">' + esc(w.when.split("-")[0].trim()) + ' →</span></div>' +
-            '</a>';
-          }).join("") + '</div>' +
-        '</div>' +
+      // One line of stops, oldest first: a second way into the rows below.
+      '<section data-scene class="band route-band">' +
+        routeStrip() +
       '</section>' +
 
       '<section data-scene>' +
@@ -8176,7 +8162,7 @@ function bootPortfolio() {
         '<div class="xp">' + early + '</div>' +
       '</section>' +
 
-      '<section data-scene>' +
+      '<section data-scene id="role-now">' +
         secHead("Now", "Current direction") +
         '<div class="story-block">' +
           '<div class="rv"><h3>A Post Graduate Program in technology and business management</h3>' +
@@ -8268,7 +8254,8 @@ function bootPortfolio() {
     // scroll past without registering.
     return '<section class="band">' +
       secHead("contact", "Let's talk", "Open to AI and product management roles, and to conversations about voice, agentic products, or building something 0-to-1.") +
-      '<div class="hero-acts rv"><a class="hero-act primary" href="mailto:' + esc(PROFILE.email) + '?subject=Product%20role%20conversation">Email me about a product role</a></div>' +
+      '<div class="hero-acts rv"><a class="hero-act primary" href="mailto:' + esc(PROFILE.email) + '?subject=Product%20role%20conversation">Email me about a product role</a>' +
+        '<button type="button" class="hero-act" data-copy-email>Copy email address</button></div>' +
       '<div data-par="0.05"><div class="rv">' + contactGrid() + '</div></div>' +
       '<p class="lede rv" style="margin-top:32px">If you are hiring, the fastest useful thing you can do is read ' +
       '<a href="#/work/chat360">the Chat360 case study</a>. It is the clearest picture of how I work with ' +
@@ -8480,7 +8467,9 @@ function bootPortfolio() {
       '<a class="reach" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' + ICONS.phone +
         '<span><span class="rlabel">call</span><br>' + esc(PROFILE.phone) + '</span></a>' +
       '<a class="reach" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' + ICONS.linkedin +
-        '<span><span class="rlabel">linkedin</span><br>avinashdevg</span></a>';
+        '<span><span class="rlabel">linkedin</span><br>avinashdevg</span></a>' +
+      '<button type="button" class="reach" data-copy-email><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v6A1.5 1.5 0 003.5 11H5"/></svg>' +
+        '<span><span class="rlabel">email address</span><br><span data-copy-label>Copy</span></span></button>';
   }
 
   /* =========================================================
@@ -8769,7 +8758,7 @@ function bootPortfolio() {
     el("rideStatus").textContent = "";
     if (lvl > 5) {
       stage.classList.add("wheelie");
-      if (reduceMotion) { R.wt = 9; R.thanked = true; el("rideThanks").hidden = false; }
+      if (reduceMotion) { R.wt = 9; R.thanked = true; el("rideThanks").hidden = false; celebrate(el("rideStage"), true); }
     }
     rideWake();
   }
@@ -8887,13 +8876,14 @@ function bootPortfolio() {
   function rideFrame(now) {
     R.raf = null;
     if (!el("rideWorld") || !R.visible || el("ride").hidden) return;
-    var dt = R.last ? Math.min(0.05, (now - R.last) / 1000) : 0.016;
+    var real = R.last ? (now - R.last) / 1000 : 0.016, dt = Math.min(0.05, real);
     R.last = now; R.t += dt;
     if (R.holding) R.rev = Math.min(6.2, R.rev + dt * 1.25);
     else if (!R.locked) R.rev = Math.max(0, R.rev - dt * 2.4);
     if (R.holding) R.peak = Math.max(R.peak, R.rev);
     var wheelie = R.locked && rideLevel(R.peak) > 5;
-    if (wheelie && !reduceMotion) R.wt += dt;
+    // on its own clock: at a low frame rate, capped steps would slow it many times over
+    if (wheelie && !reduceMotion) R.wt += Math.min(0.5, real);
     var shown = R.locked ? R.peak : R.rev;
     var speed = reduceMotion ? 0 : 0.25 + shown * 0.55 + (wheelie ? Math.min(R.wt, 2.5) * 0.8 : 0);
     R.z += dt * speed;
@@ -8902,7 +8892,7 @@ function bootPortfolio() {
       R.api.render({ dt: dt, rev: shown, holding: R.holding, wheelie: wheelie, wt: R.wt, level: lv,
         big: lv === 0 ? "–" : lv > 5 ? "MAX" : String(lv), word: RIDE_WORDS[lv] });
       el("rideLevel").textContent = lv ? RIDE_LABELS[lv] : "Not yet";
-      if (wheelie && !R.thanked && R.wt > 3.9) { R.thanked = true; el("rideThanks").hidden = false; }
+      if (wheelie && !R.thanked && R.wt > 3.9) { R.thanked = true; el("rideThanks").hidden = false; celebrate(el("rideStage"), true); }
     } else rideDraw(shown, wheelie);
     var moving = !reduceMotion || R.holding || R.rev > 0;
     if (moving) R.raf = requestAnimationFrame(rideFrame);
@@ -8976,7 +8966,7 @@ function bootPortfolio() {
         E.wheels[m].setAttribute("transform", "rotate(" + R.spin.toFixed(1) + " " + cx + " 440)");
       }
       E.world.style.opacity = (1 - rideClamp((wt - 3.2) / 0.6) * 0.85).toFixed(3);
-      if (!R.thanked && wt > 3.4) { R.thanked = true; el("rideThanks").hidden = false; }
+      if (!R.thanked && wt > 3.4) { R.thanked = true; el("rideThanks").hidden = false; celebrate(el("rideStage"), true); }
     } else {
       E.bike.style.opacity = "0";
       E.world.style.opacity = "1";
@@ -9078,7 +9068,6 @@ function bootPortfolio() {
          one piece: cells travelling at different rates split the borders. */
       add(".rel, .contact-grid", 12);
       add(".plate, .field", 17);
-      add(".hs-card", 0);        // the horizontal track owns its own motion
       add(".sec-head .idx", -38); // was a letter-spacing tween; now it travels
       return { el: el, top: r.top + window.scrollY, h: r.height, movers: movers };
     });
@@ -9246,9 +9235,18 @@ function bootPortfolio() {
           if (introTouchSeen) root.style.overflowY = "hidden";
           window.scrollTo({ top: span, behavior: "instant" });
           M.sy = span;
-          if (introTouchSeen) requestAnimationFrame(function () {
-            requestAnimationFrame(function () { root.style.overflowY = previousOverflow; refreshLayout(); });
-          });
+          if (introTouchSeen) {
+            var release = function () {
+              clearTimeout(held);
+              window.removeEventListener("touchstart", release);
+              // momentum already in flight can land a few pixels past the hero
+              if (!introTouchActive && Math.abs(window.scrollY - span) > 1) window.scrollTo({ top: span, behavior: "instant" });
+              root.style.overflowY = previousOverflow;
+              refreshLayout();
+            };
+            var held = setTimeout(release, 300);
+            window.addEventListener("touchstart", release, { passive: true });
+          }
         }
         refreshLayout();
       }
@@ -9637,6 +9635,7 @@ function bootPortfolio() {
      clamp()-sized cards, so a baked-in distance goes wrong the moment the
      window changes. */
   var pins = {};
+  var narrowScreen = window.matchMedia("(max-width: 760px)");
 
   /* Pins a viewport and scrubs its track sideways as the page scrolls down.
      onFrame runs on every tween update (including scrub smoothing), so
@@ -9647,6 +9646,15 @@ function bootPortfolio() {
     if (!vp) return;
     var track = vp.querySelector(trackSel);
     if (!track) return;
+
+    // A phone reads the road top to bottom, with nothing pinned: sideways
+    // travel driven by a thumb swiping down reads as the page misbehaving.
+    vp.classList.toggle("stacked", narrowScreen.matches);
+    if (narrowScreen.matches) {
+      if (hasGsap()) window.gsap.set([track].concat(Array.prototype.slice.call(track.querySelectorAll("img"))), { clearProps: "transform" });
+      vp.classList.remove("no-pin");
+      return;
+    }
 
     // No GSAP, or reduced motion: leave it as a plain swipeable row. Every
     // card is still reachable, it simply does not pin.
@@ -9697,17 +9705,33 @@ function bootPortfolio() {
   }
 
   function setupHScroll() {
-    pinTrack("hsWork", ".hs-track");
-    pinTrack("tripStory", ".jr-track", tripFrame, 1.3);
+    pinTrack("tripStory", ".jr-track", tripFrame, 0.85);
   }
+  function relayTrip() { if (el("tripStory")) { setupHScroll(); if (hasGsap()) window.ScrollTrigger.refresh(); } }
+  if (narrowScreen.addEventListener) narrowScreen.addEventListener("change", relayTrip);
+  else if (narrowScreen.addListener) narrowScreen.addListener(relayTrip);
+
+  /* past the whole road in one press */
+  document.addEventListener("click", function (event) {
+    if (!(event.target.closest && event.target.closest(".jr-skip"))) return;
+    var vp = el("tripStory"), pin = pins.tripStory;
+    var y = pin ? pin.end + window.innerHeight : vp.getBoundingClientRect().bottom + window.scrollY;
+    window.scrollTo({ top: y, behavior: pin || reduceMotion ? "auto" : "smooth" });
+  });
 
   /* Keep the complete heading in layout; reveal real letters using opacity
-     so typing never changes line wrapping or moves surrounding sections. */
+     so typing never changes line wrapping or moves surrounding sections.
+     The letters wait as a faint ghost, so a heading reads at once; typing
+     takes about half a second and happens once per visit to a page. */
+  var typedHeadings = {};
   function typeHeadingIn(node, delay) {
     if (!hasGsap() || reduceMotion || node.getAttribute('data-typed') === 'true') return null;
     var text = (node.textContent || '').trim();
     if (!text || text.length > 90) return null;
     node.setAttribute('data-typed', 'true');
+    var seenKey = (window.location.hash || '#/') + '|' + text;
+    if (typedHeadings[seenKey]) return null;
+    typedHeadings[seenKey] = true;
     if (!node.hasAttribute('aria-label')) node.setAttribute('aria-label', text);
     var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
     var textNodes = [], current, letters = [];
@@ -9719,7 +9743,7 @@ function bootPortfolio() {
         var letter = document.createElement('span');
         letter.textContent = character;
         letter.setAttribute('aria-hidden', 'true');
-        letter.style.opacity = '0';
+        letter.style.opacity = '.18';
         letters.push(letter);
         fragment.appendChild(letter);
       });
@@ -9727,8 +9751,8 @@ function bootPortfolio() {
     });
     return window.gsap.to(letters, {
       opacity: 1,
-      duration: 0.12,
-      stagger: 0.022,
+      duration: 0.1,
+      stagger: Math.min(0.018, 0.45 / Math.max(1, letters.length)),
       delay: delay || 0,
       ease: 'power1.out',
       overwrite: 'auto'
@@ -10110,6 +10134,112 @@ function bootPortfolio() {
      BOOT
      ========================================================= */
 
+
+  /* =========================================================
+     SMALL DELIGHTS - loaded only when first used
+     ========================================================= */
+  var libLoads = {};
+  function loadLib(url) {
+    if (!libLoads[url]) libLoads[url] = new Promise(function (resolve, reject) {
+      var script = document.createElement("script");
+      script.src = url;
+      script.onload = resolve;
+      script.onerror = function () { delete libLoads[url]; script.remove(); reject(new Error("load failed")); };
+      document.head.appendChild(script);
+    });
+    return libLoads[url];
+  }
+
+  /* canvas-confetti (ISC, github.com/catdad/canvas-confetti), for the rare
+     moments worth it: an address copied, a portfolio rated "Loved it". */
+  var CONFETTI_SRC = "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.js";
+  function celebrate(node, big) {
+    if (reduceMotion || !node) return;
+    var r = node.getBoundingClientRect();
+    loadLib(CONFETTI_SRC).then(function () {
+      if (!window.confetti) return;
+      window.confetti({
+        particleCount: big ? 110 : 34, spread: big ? 78 : 52, startVelocity: big ? 40 : 24, scalar: .8, ticks: 130, zIndex: 2000,
+        origin: { x: (r.left + r.width / 2) / window.innerWidth, y: (r.top + r.height / 2) / window.innerHeight },
+        colors: ["#79B397", "#B3D7C4", "#F5F5F7", "#FFD36B"], disableForReducedMotion: true
+      });
+    }, function () { /* offline: the words still say it worked */ });
+  }
+
+  function copyText(text, done, failed) {
+    function fallback() {
+      var box = document.createElement("textarea");
+      box.value = text;
+      box.setAttribute("readonly", "");
+      box.style.cssText = "position:fixed;left:-9999px;top:0";
+      document.body.appendChild(box);
+      box.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+      box.remove();
+      (ok ? done : failed)();
+    }
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback);
+    else fallback();
+  }
+
+  var copyStatus = document.createElement("p");
+  copyStatus.className = "sr-only";
+  copyStatus.setAttribute("role", "status");
+  document.body.appendChild(copyStatus);
+  function copyEmail(button) {
+    var label = button.querySelector("[data-copy-label]") || button;
+    if (button.getAttribute("data-copied")) return;
+    var was = label.textContent;
+    function say(words) {
+      label.textContent = words;
+      copyStatus.textContent = words;
+      button.setAttribute("data-copied", "1");
+      setTimeout(function () { label.textContent = was; button.removeAttribute("data-copied"); copyStatus.textContent = ""; }, 2000);
+    }
+    copyText(PROFILE.email, function () { say("Copied ✓"); celebrate(button); },
+      function () { say(PROFILE.email); });
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest) return;
+    var copy = event.target.closest("[data-copy-email]");
+    if (copy) { copyEmail(copy); return; }
+    var jump = event.target.closest("[data-jump]");
+    if (!jump) return;
+    var row = el(jump.getAttribute("data-jump"));
+    if (!row) return;
+    row.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    row.classList.remove("landed");
+    void row.offsetWidth;
+    row.classList.add("landed");
+    if (!row.hasAttribute("tabindex")) row.setAttribute("tabindex", "-1");
+    row.focus({ preventScroll: true });
+  });
+
+  /* the route draws itself the first time it comes into view */
+  function watchRoute() {
+    var route = el("route");
+    if (!route || !("IntersectionObserver" in window)) return;
+    var seen = new IntersectionObserver(function (entries) {
+      if (!entries.some(function (e) { return e.isIntersecting; })) return;
+      route.classList.add("draw");
+      seen.disconnect();
+    }, { threshold: .3 });
+    seen.observe(route);
+  }
+  window.addEventListener("hashchange", function () { setTimeout(watchRoute, 60); });
+  setTimeout(watchRoute, 60);
+
+  /* where the pointer is, for the card spotlight */
+  document.addEventListener("pointermove", function (event) {
+    if (event.pointerType !== "mouse" || !event.target.closest) return;
+    var card = event.target.closest(".flip-face, .bento-cell, .door, .live-card, .contact-cell, .xp-row, .cap, .jr-end li");
+    if (!card) return;
+    var r = card.getBoundingClientRect();
+    card.style.setProperty("--mx", Math.round(event.clientX - r.left) + "px");
+    card.style.setProperty("--my", Math.round(event.clientY - r.top) + "px");
+  }, { passive: true });
 
   renderMenu();
   Array.prototype.forEach.call(document.querySelectorAll("a[data-resume-link]"), function (a) { a.href = PROFILE.resume; });

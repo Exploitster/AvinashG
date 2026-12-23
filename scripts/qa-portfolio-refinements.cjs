@@ -139,7 +139,8 @@ const assert = require('node:assert/strict');
       for (const route of ['#/about', '#/contact', '#/work/chat360']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
         await page.waitForFunction(hash => location.hash === hash, route);
-        const bad = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => {
+        // the Normal / Interactive switch is marked to stay in this tab on purpose
+        const bad = await page.locator('a[href]:not([data-same-tab])').evaluateAll(nodes => nodes.filter(a => {
           const href = a.getAttribute('href');
           return /^https?:/.test(a.href) && (!href.startsWith('#') || href.startsWith('#/')) && (a.target !== '_blank' || !a.rel.includes('noopener'));
         }).map(a => a.href));

@@ -68,12 +68,19 @@ const VENDOR = [
    "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"],
   ["gsap/dist/ScrollTrigger.min.js", "ScrollTrigger.min.js",
    "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"],
+  // loaded on first use only: an underline in the hero (main page), and a
+  // burst of confetti on the rare moments worth it
+  ["canvas-confetti/dist/confetti.browser.js", "confetti.browser.js",
+   "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.js"],
+  ["rough-notation/lib/rough-notation.iife.js", "rough-notation.iife.js",
+   "https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js", "main only"],
 ];
 const vendorDir = resolve(root, "docs/vendor");
 mkdirSync(vendorDir, { recursive: true });
 for (const [from, to] of VENDOR) copyFileSync(resolve(root, "node_modules", from), resolve(vendorDir, to));
-function vendorize(body) {
-  for (const [, to, cdn] of VENDOR) {
+function vendorize(body, isMain) {
+  for (const [, to, cdn, only] of VENDOR) {
+    if (only && !isMain && !body.includes(cdn)) continue;
     if (!body.includes(cdn)) {
       throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
     }
@@ -134,8 +141,28 @@ const SITE_URL = new URL(
   process.env.SITE_URL || "https://avinashg.tech/"
 ).href;
 
+/* A rule typed inside another rule's braces is valid nested CSS to a browser
+   but not to the minifier, which then drops the outer rule's layout: the
+   footer's links once ran together that way. Fail the build instead. */
+function checkCss(css, file) {
+  const text = css.replace(/\/\*[\s\S]*?\*\//g, "").replace(/"(\\.|[^"\\])*"|'(\\.|[^'\\])*'/g, '""');
+  const open = [];
+  let prelude = "";
+  for (const ch of text) {
+    if (ch === "{") {
+      if (open.length && !open[open.length - 1]) throw new Error(`${file}: "${prelude.trim()}" is nested inside another CSS rule`);
+      open.push(prelude.trim().startsWith("@"));
+      prelude = "";
+    } else if (ch === "}") { open.pop(); prelude = ""; }
+    else if (ch === ";") prelude = "";
+    else prelude += ch;
+  }
+}
+
 async function build(src, out, extraHead, edit) {
-let body = vendorize(readFileSync(src, "utf8"));
+const source = readFileSync(src, "utf8");
+for (const [, css] of source.matchAll(/<style>([\s\S]*?)<\/style>/g)) checkCss(css, src);
+let body = vendorize(source, src === SRC);
 if (edit) body = edit(body);
 let page = `<!doctype html>
 <html lang="en">

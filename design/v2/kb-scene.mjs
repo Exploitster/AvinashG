@@ -135,7 +135,7 @@ export async function mount(opts) {
   renderer.setPixelRatio(dpr);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = NeutralToneMapping;
-  renderer.toneMappingExposure = 1.05;
+  renderer.toneMappingExposure = 1.14;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
   // the shadows only change while a key or the hand moves: drawn again then, not every frame
@@ -150,7 +150,7 @@ export async function mount(opts) {
   scene.fog = new Fog(0x000000, 1.15, 2.1);
   const pmrem = new PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.14;
+  scene.environmentIntensity = 0.2;
 
   const camera = new PerspectiveCamera(32, 1, 0.01, 12);
   /* bloom, on screens wide enough to show it: the RGB, the screen and the LED
@@ -170,16 +170,21 @@ export async function mount(opts) {
 
   /* lights: a soft key light from the front left, a green rim from behind,
      and the monitor's own glow */
-  const hemi = new HemisphereLight(0xd8e6df, 0x000000, 0.12); scene.add(hemi);
+  const hemi = new HemisphereLight(0xd8e6df, 0x000000, 0.22); scene.add(hemi);
   const key = new DirectionalLight(0xfff4ea, 1.5);
   key.position.set(-0.28, 0.9, 0.42); key.target.position.set(0, 0, 0);
   key.castShadow = true; key.shadow.mapSize.set(2048, 2048); key.shadow.bias = -0.00025; key.shadow.normalBias = 0.0015; key.shadow.radius = 5;
   Object.assign(key.shadow.camera, { left: -0.32, right: 0.32, top: 0.24, bottom: -0.24, near: 0.3, far: 1.6 });
   scene.add(key, key.target);
   // a desk lamp off to the left: a warm pool on the desk that falls off into the dark
-  const lamp = new SpotLight(0xffd9b0, 1.15, 2.4, 0.62, 0.85, 1.4);
+  const lamp = new SpotLight(0xffd9b0, 1.6, 2.4, 0.62, 0.85, 1.4);
   lamp.position.set(-0.55, 0.75, 0.2); lamp.target.position.set(0.02, 0, -0.02);
   scene.add(lamp, lamp.target);
+  // and a cool one from the right, so the keyboard and mouse stand out: warm
+  // on one side and cool on the other, the way a photographer would light it
+  const fill = new SpotLight(0xd3e3ff, 0.55, 2.2, 0.46, 1, 1.4);
+  fill.position.set(0.55, 0.7, 0.4); fill.target.position.set(0.04, 0, 0.02);
+  scene.add(fill, fill.target);
   const rim = new DirectionalLight(GREEN, 0.6); rim.position.set(0.2, 0.35, -0.9); scene.add(rim);
   const screenGlow = new PointLight(0xbfe3d2, 0.6, 0.9, 1.6); screenGlow.position.set(0, 0.3, -0.25); scene.add(screenGlow);
   /* a small green light down at the plate under the key the page is on: it
@@ -486,10 +491,16 @@ export async function mount(opts) {
   function hfov() { return 2 * Math.atan(Math.tan(MathUtils.degToRad(camera.fov) / 2) * camera.aspect); }
   function narrow() { return camera.aspect < 0.95; }
   function deskPose(out) {
-    const n = narrow();
-    // far enough back that the desk's front edge is in the shot
-    out.pos.set(0.02, n ? 1.02 : 0.7, n ? 2.1 : 1.66);
-    out.look.set(0.02, n ? 0.12 : 0.08, -0.25);
+    // the opening shot: monitor, keyboard and mouse as large as the screen
+    // allows. A phone looks down a little more, to use its height; a wide
+    // screen sits closer the wider it is
+    if (narrow()) {
+      out.pos.set(0.02, 1.16, 1.56); out.look.set(0.02, 0.1, -0.2);
+    } else {
+      const near = MathUtils.clamp((camera.aspect - 1) / 0.5, 0, 1);
+      out.pos.set(0.02, 0.7 - 0.03 * near, 1.66 - 0.39 * near);
+      out.look.set(0.02, 0.08 + 0.095 * near, -0.25);
+    }
     out.up.set(0, 1, 0);
     return out;
   }
@@ -573,12 +584,13 @@ export async function mount(opts) {
     const bg = light ? 0xc4c7c2 : 0x000000;
     scene.background.set(bg); scene.fog.color.set(bg);
     floor.material.color.set(light ? 0x7d7870 : 0x0d0e0e); wall.material.color.set(light ? 0xcfcbc3 : 0x131615);
-    hemi.intensity = light ? 0.5 : 0.12;
+    hemi.intensity = light ? 0.5 : 0.22;
     hemi.color.set(light ? 0xf1f3f0 : 0xd8e6df); hemi.groundColor.set(light ? 0x4a3a2e : 0x000000);
-    lamp.intensity = light ? 0.7 : 1.15;
-    renderer.toneMappingExposure = light ? 1 : 1.05;
+    lamp.intensity = light ? 0.7 : 1.6;
+    fill.intensity = light ? 0.2 : 0.55;
+    renderer.toneMappingExposure = light ? 1 : 1.14;
     if (bloom) bloom.strength = light ? 0.1 : BLOOM;
-    scene.environmentIntensity = light ? 0.34 : 0.14;
+    scene.environmentIntensity = light ? 0.34 : 0.2;
     if (!party) pool.material.opacity = light ? 0.2 : 0.34;
   }
   if (opts.light) setTheme(true);
@@ -1111,7 +1123,7 @@ const SIGNAL = "#79B397";
    camera phones and portrait tablets get, so its type is larger still */
 const HERO_LAYOUT = {
   desktop: { L: 120, head: 128, step: 136, wrap: 860, name: 64, role: 52, gap: 76, face: 860, faceX: 0.75 },
-  compact: { L: 96, head: 150, step: 158, wrap: 900, name: 90, role: 82, gap: 104, face: 900, faceX: 0.78 }
+  compact: { L: 96, head: 138, step: 144, wrap: 900, name: 90, role: 82, gap: 92, face: 900, faceX: 0.78 }
 };
 function heroMinFont(layout) { const h = HERO_LAYOUT[layout]; return Math.min(h.head, h.name, h.role); }
 function drawHero(ctx, W, H, s, st) {

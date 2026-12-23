@@ -163,6 +163,19 @@ and "Starting the engine…", never the drawn bike. The bike is a generic
 390-class adventure bike: no maker's name, logo or livery, and no images from
 a maker's website.
 
+## Finding your way (normal view)
+
+The homepage has a section map built from its sections at render time
+(`paintPageMap` and `.pagemap` at 1180 px and up, `.mappill` below). `paintMap`
+is a different thing: it paints the capability map. Search (`findOpen`) opens
+with Cmd/Ctrl+K, `/`, the header button or the menu's "Search this site". The
+experience page shows its roles as a route strip (`routeStrip`). The solo trip
+pins and scrolls sideways above 760 px and stacks below it.
+
+`canvas-confetti` and `rough-notation` are copied to `docs/vendor/` by the
+build and loaded only when first needed (`loadLib`). The build also fails on a
+CSS rule nested inside another rule's braces (`checkCss`).
+
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.
 
