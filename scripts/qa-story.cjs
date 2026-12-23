@@ -60,10 +60,24 @@ const playing = page => page.waitForFunction(() => {
   FILM.ch.forEach((t, i) => { if (i) assert.ok(t > FILM.ch[i - 1], "chapter starts ascend"); });
   console.log(`PASS film files: ${mb.toFixed(1)} MB, ${cues.length} captions in the script's words, ${FILM.ch.length} chapters`);
 
-  const { server, base: root } = await serveDocs();
-  const base = root + PAGES.NORMAL;
+  const { server, base: site } = await serveDocs();
+  const base = site + PAGES.DESK; // its header has the launcher; the normal version keeps it in the menu
   const browser = await launchBrowser();
   try {
+    // the normal version, as visitors get it: the story opens from the menu
+    for (const width of [390, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(site + PAGES.NORMAL + "#/");
+      assert.equal(await page.locator("#storyLaunch").isVisible(), false);
+      await page.locator("#navToggle").click();
+      await page.locator("#drawerStory").click();
+      await page.locator("#storyScrim").waitFor({ state: "visible" });
+      await page.locator("#svBig").click();
+      await playing(page);
+      await page.close();
+    }
+    console.log("PASS the normal version opens and plays the story from its menu, on a phone and a desktop");
+
     for (const width of WIDTHS) {
       const page = await browser.newPage({ viewport: { width, height: width < 700 ? 780 : 900 } });
       const errors = [], fetched = [];

@@ -214,6 +214,8 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
         assert.equal(await nearest(), from + 2, "four quick wheel notches move one stop");
         await play([[0, -100]]);
         await settle(from + 1);
+        await page.waitForTimeout(600); // let the glide end, or its last frames undo the next jump
+        assert.equal(await nearest(), from + 1, "a notch up moves one stop back");
         await page.evaluate(() => __kb.freeze(false));
         console.log("PASS one wheel gesture, a flick or a burst of notches, moves exactly one checkpoint");
       }
