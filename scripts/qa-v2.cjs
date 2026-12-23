@@ -1,5 +1,5 @@
 /**
- * The keyboard version (/v2.html): the whole site on one 3D desktop keyboard,
+ * The keyboard, the site's start page: the whole site on one 3D desktop keyboard,
  * tested in a real browser over HTTP, so the hand model and the scene bundle
  * load as they do for visitors.
  *
@@ -12,7 +12,8 @@
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
 const assert = require("node:assert/strict");
 
-const PAGE = "v2.html";
+const { PAGES } = require("./lib/site.cjs");
+const PAGE = PAGES.KEYBOARD;
 
 /* Counts the WebGL contexts the page creates, how many are live, and draws. */
 function countContexts() {
@@ -120,6 +121,59 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
   const { server, base } = await serveDocs();
   const browser = await launchBrowser({ args: ["--enable-unsafe-swiftshader"] });
   try {
+    /* ---- the first thing anyone sees is the desk: a picture of it until the
+       3D is up, in the same place, with no loader and no page of text ---- */
+    await Promise.all([[1440, 900, "dark"], [1024, 768, "light"], [800, 1280, "dark"], [393, 851, "light"]].map(async ([w, h, theme]) => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h } });
+      await ctx.addInitScript(t => localStorage.setItem("site-theme", t), theme);
+      const page = await ctx.newPage();
+      let release; const held = new Promise(r => { release = r; });
+      await page.route("**/v2-scene.js*", async r => { await held; await r.continue(); });
+      await page.goto(base + PAGE, { waitUntil: "domcontentloaded" });
+      await page.waitForSelector("body.kb-at-home", { state: "attached" });
+      const first = await page.evaluate(() => {
+        const intro = document.getElementById("kbIntro").getBoundingClientRect(), poster = getComputedStyle(document.querySelector(".kbs-poster"));
+        return { loader: !!document.getElementById("vload"), text: intro.width * intro.height, h1: document.querySelector("#kbIntro h1").textContent, opacity: poster.opacity, image: /url\("([^"]+)"/.exec(poster.backgroundImage)[1] };
+      });
+      assert.equal(first.loader, false, "no loader");
+      assert.ok(first.text <= 1, "the intro text is for screen readers only");
+      assert.equal(first.h1, "Avinash");
+      assert.equal(first.opacity, "1");
+      assert.match(first.image, new RegExp(theme + "\\.webp$"), "the picture follows the theme");
+      // the same pixels with the picture and with the live scene, monitor dark in both
+      await page.addStyleTag({ content: "body > *:not(#kbStage), #kbStage > *:not(canvas):not(.kbs-poster) { display: none !important; } .kbs-poster { transition: none !important; }" });
+      await page.evaluate(src => { const i = new Image(); i.src = src; return i.decode(); }, first.image);
+      const still = await page.screenshot();
+      release();
+      await page.waitForSelector("body.kb-ready", { state: "attached", timeout: 90000 });
+      await page.evaluate(() => __kb.setScreen({ off: true }));
+      await page.waitForFunction(() => { const n = __kb.frames(), was = window.__was; window.__was = n; return n === was; }, null, { polling: 1500, timeout: 90000 });
+      const live = await page.screenshot();
+      const diff = await page.evaluate(async shots => {
+        const [a, b] = await Promise.all(shots.map(async b64 => {
+          const img = new Image(); img.src = "data:image/png;base64," + b64; await img.decode();
+          const c = document.createElement("canvas"); c.width = 160; c.height = Math.round(160 * img.height / img.width);
+          const g = c.getContext("2d"); g.drawImage(img, 0, 0, c.width, c.height); return g.getImageData(0, 0, c.width, c.height).data;
+        }));
+        let sum = 0; for (let i = 0; i < a.length; i++) sum += Math.abs(a[i] - b[i]);
+        return sum / (a.length * 0.75);
+      }, [still.toString("base64"), live.toString("base64")]);
+      assert.ok(diff < 5, "the opening picture matches the live desk at " + w + "x" + h + " " + theme + " (mean difference " + diff.toFixed(1) + " of 255): run scripts/render-kb-poster.cjs");
+      console.log("PASS opens straight on the desk at " + w + "x" + h + " " + theme + "; picture and 3D differ by " + diff.toFixed(1) + " of 255");
+      await ctx.close();
+    }));
+    {
+      // earlier addresses land where they used to point
+      const page = await browser.newPage();
+      await page.goto(base + "v2.html#/about");
+      await page.waitForURL(base + "#/about");
+      await page.goto(base + "?view=normal#/work");
+      await page.waitForURL(base + PAGES.NORMAL + "#/work");
+      assert.ok(await page.evaluate(() => document.body.classList.contains("normal-view")));
+      await page.close();
+      console.log("PASS /v2.html opens the start page and ?view=normal the normal version, both on the same section");
+    }
+
     /* ---- desktop: the 3D keyboard ---- */
     {
       const { context, page, errors, warnings } = await open(browser, base, {});
@@ -278,7 +332,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
 
       // view options: Normal goes to the main site in this tab, party mode and the theme toggle and stick
       const normal = page.locator("#kbTools #kbNormal");
-      assert.match(await normal.getAttribute("href"), /\?view=normal/);
+      assert.match(await normal.getAttribute("href"), /^normal\.html#\/$/);
       // the click runs the page's link handling, then is stopped before it navigates
       await page.evaluate(() => { window.addEventListener("click", (e) => e.preventDefault(), { once: true }); document.getElementById("kbNormal").click(); });
       assert.notEqual(await normal.getAttribute("target"), "_blank", "Normal replaces this page, not a new tab");
@@ -512,7 +566,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await ctx.newPage();
-      await page.goto(base + "index.html?view=normal#/");
+      await page.goto(base + PAGES.NORMAL + "#/");
       const sw = page.locator("#themeToggle");
       assert.ok(await sw.isVisible(), "the normal header has the light switch");
       assert.equal(await sw.getAttribute("role"), "switch");
@@ -520,7 +574,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light");
       assert.equal(await page.evaluate(() => localStorage.getItem("site-theme")), "light");
       assert.equal(await page.locator("#toInteractive").getAttribute("target"), null, "Interactive opens in this tab");
-      await Promise.all([page.waitForURL(/v2\.html/), page.locator("#toInteractive").click()]);
+      await Promise.all([page.waitForURL(u => /^\/(index\.html)?$/.test(u.pathname)), page.locator("#toInteractive").click()]);
       assert.equal(ctx.pages().length, 1, "no new tab");
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the keyboard version opens in light mode too");
       await page.locator("#vload").waitFor({ state: "hidden", timeout: 30000 });
@@ -530,7 +584,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       const old = await browser.newContext();
       await old.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.clear(); localStorage.setItem("v2-theme", "light"); } });
       const p2 = await old.newPage();
-      await p2.goto(base + "index.html?view=normal#/");
+      await p2.goto(base + PAGES.NORMAL + "#/");
       assert.equal(await p2.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the old v2 choice carries over");
       assert.equal(await p2.evaluate(() => localStorage.getItem("site-theme")), "light");
       await old.close();
@@ -538,7 +592,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       const blocked = await browser.newContext();
       await blocked.addInitScript(() => { Object.defineProperty(window, "localStorage", { get() { throw new Error("blocked"); } }); });
       const p3 = await blocked.newPage(); const errs = []; p3.on("pageerror", e => errs.push(e.message));
-      await p3.goto(base + "index.html?view=normal#/");
+      await p3.goto(base + PAGES.NORMAL + "#/");
       assert.equal(await p3.evaluate(() => document.documentElement.getAttribute("data-theme")), null, "blocked storage means dark");
       await p3.locator("#themeToggle").click();
       assert.equal(await p3.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the switch still works for this visit");

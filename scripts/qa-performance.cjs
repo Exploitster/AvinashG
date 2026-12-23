@@ -1,13 +1,15 @@
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
+const { PAGES } = require('./lib/site.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 (async () => {
-  const html = fs.readFileSync('docs/index.html', 'utf8');
+  const html = fs.readFileSync('docs/normal.html', 'utf8');
   assert(!/SplitText\.min|ScrambleTextPlugin\.min|portrait-glitch\.gif/.test(html));
   const tags = [...html.matchAll(/<script[^>]+src=[^>]+>/g)].map(m => m[0]);
   assert.equal(tags.length, 2);
   assert(tags.every(tag => tag.includes('defer')));
-  const { server, base } = await serveDocs();
+  const { server, base: root } = await serveDocs();
+  const base = root + PAGES.DESK; // the normal version, opening included
   const browser = await launchBrowser();
   try {
     for (const mode of ['desktop', 'touch', 'reduced']) {

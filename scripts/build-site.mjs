@@ -1,11 +1,14 @@
 #!/usr/bin/env node
 /**
- * Wraps the portfolio source into a standalone page for GitHub Pages.
+ * Wraps the portfolio's two sources into standalone pages for the host.
  *
- * design/avinash-console.html is authored as a fragment because the Claude
- * Artifact host supplies the document shell. GitHub Pages does not, so the
- * viewport meta in particular has to be added here or the site renders at a
- * 980px fallback width on phones.
+ *   design/v2/avinash-laptop.html  -> docs/index.html   the keyboard, the start page
+ *   design/avinash-console.html    -> docs/normal.html  the normal version
+ *
+ * Both are authored as fragments because the Claude Artifact host supplies the
+ * document shell. The site's own host does not, so the viewport meta in
+ * particular has to be added here or phones render the site at a 980px
+ * fallback width.
  */
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -20,24 +23,22 @@ const { resumeUrl, storyFilm } = createRequire(import.meta.url)("./lib/site.cjs"
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const SRC = resolve(root, "design/avinash-console.html");
-const OUT = resolve(root, "docs/index.html");
-/* The keyboard version is a separate experiment with its own
-   source, published at /v2 so the live homepage is never touched by it. */
-const V2_SRC = resolve(root, "design/v2/avinash-laptop.html");
-const V2_OUT = resolve(root, "docs/v2.html");
+const OUT = resolve(root, "docs/normal.html");
+const KB_SRC = resolve(root, "design/v2/avinash-laptop.html");
+const KB_OUT = resolve(root, "docs/index.html");
 
 const RESUME_URL = resumeUrl(readFileSync(SRC, "utf8"));
 mkdirSync(resolve(root, "docs/images"), { recursive: true });
 for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp", "share-card.jpg"]) {
   copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
 }
-/* Organisation logos, place photographs, and story mode's film, poster and
-   captions: every image, video and caption file in these folders is
-   published, so adding one needs no edit here. The narration's per-line
-   recordings (the film's source) and the captioned copy made for sharing
-   stay in assets/. Stale copies are cleared first so a file deleted from
-   assets/ does not live on in docs/. */
-for (const dir of ["logos", "places", "story"]) {
+/* Organisation logos, place photographs, the desk's opening pictures, and
+   story mode's film, poster and captions: every image, video and caption
+   file in these folders is published, so adding one needs no edit here. The
+   narration's per-line recordings (the film's source) and the captioned
+   copy made for sharing stay in assets/. Stale copies are cleared first so
+   a file deleted from assets/ does not live on in docs/. */
+for (const dir of ["logos", "places", "story", "desk"]) {
   const from = resolve(root, "assets/images", dir);
   const to = resolve(root, "docs/images", dir);
   rmSync(to, { recursive: true, force: true });
@@ -97,9 +98,9 @@ function vendorize(body, isMain) {
 /* The 3D scenes are ES modules bundled with three.js, and the hands are the
    MIT-licensed WebXR generic hand (Amazon, 2019). Each bundle's URL carries
    its content hash because /vendor/ is cached for a year: a hand-written
-   version would serve a stale scene after a change. v2 gets the keyboard and
-   the ride in one bundle; the main site gets the ride alone, loaded only when
-   the footer ride nears the screen. */
+   version would serve a stale scene after a change. The keyboard page gets
+   the keyboard and the ride in one bundle; the normal page gets the ride
+   alone, loaded only when the footer ride nears the screen. */
 async function bundleScene(entry, file, globalName) {
   const { build: esbuild } = await import("esbuild");
   await esbuild({
@@ -120,8 +121,9 @@ function stampHash(name, placeholder, hash) {
   };
 }
 
-/* v2 is a copy of the main source, so facts written once in the main source
-   must match there: a stale résumé link or film would ship silently. */
+/* The keyboard page is a copy of the main source, so facts written once in the
+   main source must match there: a stale résumé link or film would ship
+   silently. */
 function checkV2Facts(v2) {
   const main = readFileSync(SRC, "utf8");
   if (resumeUrl(v2) !== RESUME_URL) throw new Error("design/v2/avinash-laptop.html: RESUME_URL differs from the main source");
@@ -159,7 +161,7 @@ function checkCss(css, file) {
   }
 }
 
-async function build(src, out, extraHead, edit) {
+async function build(src, out, edit) {
 const source = readFileSync(src, "utf8");
 for (const [, css] of source.matchAll(/<style>([\s\S]*?)<\/style>/g)) checkCss(css, src);
 let body = vendorize(source, src === SRC);
@@ -170,7 +172,7 @@ let page = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="${DESCRIPTION}">
-<meta name="theme-color" content="#000000">${extraHead || ""}
+<meta name="theme-color" content="#000000">
 <link rel="canonical" href="${SITE_URL}">
 <meta property="og:url" content="${SITE_URL}">
 <meta property="og:title" content="Avinash Garudapalli">
@@ -199,7 +201,7 @@ let page = `<!doctype html>
 <body>
 ${body}
 <noscript>
-<style>.stage, .vload, .topbar, #spacer, #view, .site-footer, .edge-rail, .intro-resume { display: none !important; } .offline-profile { max-width: 760px; margin: 60px auto; padding: 24px; color: #f4f4f4; font: 18px/1.6 system-ui, sans-serif; } .offline-profile a { color: #79B397; display: inline-block; margin: 10px 18px 10px 0; }</style>
+<style>.kbs, .kbs-veil, .kbs-dock, .kbs-dock-fade, .kbs-tools, .stage, .vload, .topbar, #spacer, #view, .site-footer, .edge-rail, .intro-resume { display: none !important; } .offline-profile { max-width: 760px; margin: 60px auto; padding: 24px; color: #f4f4f4; font: 18px/1.6 system-ui, sans-serif; } .offline-profile a { color: #79B397; display: inline-block; margin: 10px 18px 10px 0; }</style>
 <main class="offline-profile">
 <h1>Avinash Garudapalli - AI Product Manager</h1>
 <p>Enterprise Voice AI product work and end-to-end business ownership at Nosh House Cafe.</p>
@@ -232,10 +234,23 @@ console.log(`built ${out} (${(page.length / 1024).toFixed(1)} KB)`);
 }
 
 const rideHash = await bundleScene("design/v2/ride-scene.mjs", "ride-scene.js", "RideScene");
-await build(SRC, OUT, "", stampHash("design/avinash-console.html", "RIDE_SCENE_HASH", rideHash));
-if (existsSync(V2_SRC)) {
-  checkV2Facts(readFileSync(V2_SRC, "utf8"));
-  const sceneHash = await bundleScene("design/v2/scene.mjs", "v2-scene.js", "V2Scene");
-  // an experiment: kept out of search results, pointed at the live site
-  await build(V2_SRC, V2_OUT, `\n<meta name="robots" content="noindex">`, stampHash("design/v2/avinash-laptop.html", "V2_SCENE_HASH", sceneHash));
-}
+await build(SRC, OUT, stampHash("design/avinash-console.html", "RIDE_SCENE_HASH", rideHash));
+checkV2Facts(readFileSync(KB_SRC, "utf8"));
+const sceneHash = await bundleScene("design/v2/scene.mjs", "v2-scene.js", "V2Scene");
+await build(KB_SRC, KB_OUT, stampHash("design/v2/avinash-laptop.html", "V2_SCENE_HASH", sceneHash));
+
+/* The keyboard had its own address, /v2.html, while it was being made. Links
+   to it still work: they open the start page, on the same section. */
+writeFileSync(resolve(root, "docs/v2.html"), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avinash Garudapalli</title>
+<meta name="robots" content="noindex">
+<link rel="canonical" href="${SITE_URL}">
+<script>location.replace("./" + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=./"></noscript>
+</head>
+<body><a href="./">Avinash Garudapalli</a></body>
+</html>
+`);

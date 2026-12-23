@@ -1,9 +1,10 @@
 /* Run against the built site: node scripts/qa-portfolio-refinements.cjs (serves docs/ itself; QA_BASE_URL overrides) */
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
-const { RESUME_URL } = require('./lib/site.cjs');
+const { RESUME_URL, PAGES } = require('./lib/site.cjs');
 const assert = require('node:assert/strict');
 (async () => {
-  const { server, base } = await serveDocs();
+  const { server, base: root } = await serveDocs();
+  const base = root + PAGES.DESK; // the normal version, opening included
   const browser = await launchBrowser();
   try {
     for (const width of [320, 393, 600, 768, 1024, 1440]) {

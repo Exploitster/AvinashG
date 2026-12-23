@@ -9,6 +9,11 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 
+<!-- The keyboard is the page, so its scene starts downloading with the HTML. -->
+<link rel="preload" as="script" href="vendor/v2-scene.js?v=V2_SCENE_HASH" media="(prefers-reduced-motion: no-preference)">
+
+<!-- Old links: ?view=normal was the normal version before it had its own page. -->
+<script>if (/[?&]view=normal(&|$)/.test(location.search)) location.replace("normal.html" + location.hash);</script>
 <script>try { var t = localStorage.getItem("site-theme"); if (t === null) { t = localStorage.getItem("v2-theme"); if (t) localStorage.setItem("site-theme", t); } if (t === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { /* storage blocked: dark */ }</script>
 <style>
   :root {
@@ -2697,7 +2702,7 @@
   /* ---------- print (the résumé page) ---------- */
   @media print {
     .topbar, .rail, .stage, .drawer, .drawer-scrim, .site-footer,
-    .backdrop, #spacer, .print-hide, .vload { display: none !important; }
+    .backdrop, #spacer, .print-hide { display: none !important; }
     body { background: #fff; color: #111; padding: 0; font-size: 16px; }
     .cv { color: #111; }
     .cv a { color: #111; text-decoration: none; }
@@ -2710,59 +2715,9 @@
     .packet { display: none; }
   }
 
-  /* A short voice-wave introduction on each full page load; always skippable. */
-  .vload { display: none; }
-  .vload.on {
-    position: fixed;
-    inset: 0;
-    z-index: 1000;
-    display: grid;
-    place-items: center;
-    align-content: center;
-    gap: 26px;
-    padding: 0 16px;
-    background: #000;
-    transition: opacity .42s var(--md-ease);
-    will-change:opacity;
-  }
-  .vload.out { opacity: 0; pointer-events: none; }
-  .vload-fact { margin: 0; max-width: 40ch; min-height: 3.2em; text-align: center; text-wrap: balance; font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.6; color: var(--paper); }
-  .vload-wave { display: flex; align-items: center; gap: 6px; height: 56px; }
-  .vload-wave i {
-    display: block;
-    width: 5px;
-    height: 56px;
-    border-radius: 3px;
-    background: var(--signal);
-    transform: scaleY(.06);
-    transform-origin: 50% 50%;
-    will-change: transform;
-  }
-  .vload.waving .vload-wave i { animation: vwave 1s ease-in-out infinite alternate; }
-  @keyframes vwave {
-    0% { transform: scaleY(.08); }
-    100% { transform: scaleY(var(--peak, .8)); }
-  }
-  .vload-fact { transition: opacity .3s var(--md-ease); }
-  .vload-name {
-    margin: 0;
-    text-align: center;
-    font-size: 1rem;
-    font-weight: 600;
-    letter-spacing: -.01em;
-    color: var(--paper);
-    opacity: 0;
-    transform: translateY(6px);
-    transition: opacity .45s var(--md-ease), transform .45s var(--md-ease);
-  }
-  .vload-name span { display: block; margin-top: 4px; font-weight: 400; color: var(--dim); }
-  .vload.named .vload-name { opacity: 1; transform: none; }
-
   /* Hiring journeys: sage surfaces, clear actions and optional detail. */
   .skip-link { position: fixed; top: 8px; left: 8px; z-index: 1100; padding: 12px 18px; background: var(--signal); color: #04150E; transform: translateY(-180%); }
   .skip-link:focus { transform: none; }
-  .vload-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-  .vload-actions button, .vload-actions a { padding: 12px 18px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 999px; font: inherit; color: var(--signal); background: var(--panel); cursor: pointer; }
   .intro-actions { position: absolute; top: clamp(14px, 7vh, 62px); left: 50%; transform: translateX(-50%); display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; max-width: calc(100% - 40px); width: max-content; z-index: 8; pointer-events: auto; }
   .intro-actions .scroll-cue { position: static; left: auto; top: auto; transform: none; }
   .intro-actions .scroll-cue:hover { transform: translateY(-1px); }
@@ -3237,11 +3192,26 @@
   html.lenis.lenis-stopped { overflow: hidden; }
 
   .kbs { position: fixed; inset: 0; z-index: 0; overflow: hidden; background: #000; }
-  .kbs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity .9s ease, filter .4s ease; }
-  body.kb-ready .kbs-canvas { opacity: 1; }
-  .kbs-poster { position: absolute; inset: 0; pointer-events: none; transition: opacity .9s ease;
-    background: radial-gradient(42% 30% at 50% 66%, rgba(var(--signal-rgb), .16), transparent 70%), radial-gradient(30% 22% at 50% 34%, rgba(var(--signal-rgb), .08), transparent 70%); }
+  .kbs-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; transition: filter .4s ease; }
+  /* The opening shot as a picture, up at once while the 3D loads: the same
+     desk, from the same camera (scripts/render-kb-poster.cjs). The lens is set
+     by the screen's height, so a picture as tall as the screen lines up with
+     the live scene at any width, and the scene fades in where it stands. */
+  .kbs-poster { position: absolute; inset: 0; pointer-events: none; transition: opacity .6s ease; background: #000 url("images/desk/wide-dark.webp") 50% 50% / auto 100% no-repeat; }
+  html[data-theme="light"] .kbs-poster { background-color: #d9d5cc; background-image: url("images/desk/wide-light.webp"); }
+  @media (max-aspect-ratio: 7/5) {
+    .kbs-poster { background-image: url("images/desk/mid-dark.webp"); }
+    html[data-theme="light"] .kbs-poster { background-image: url("images/desk/mid-light.webp"); }
+  }
+  @media (max-aspect-ratio: 19/20) {
+    .kbs-poster { background-image: url("images/desk/tall-dark.webp"); }
+    html[data-theme="light"] .kbs-poster { background-image: url("images/desk/tall-light.webp"); }
+  }
   body.kb-ready .kbs-poster { opacity: 0; }
+  /* on a slow connection only: says the desk is not frozen */
+  .kbs-wait { position: absolute; z-index: 3; left: 50%; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); transform: translateX(-50%); margin: 0; padding: 12px 18px; border-radius: 999px; background: rgba(6, 8, 7, .86); border: 1px solid rgba(var(--signal-rgb), .35); color: var(--paper); font-size: .9rem; white-space: nowrap; opacity: 0; animation: kbWait .4s ease 2.5s forwards; }
+  @keyframes kbWait { to { opacity: 1; } }
+  body.kb-ready .kbs-wait, body.kb-panel .kbs-wait { display: none; }
   body.kb-flat .kbs { display: none; }
 
   /* home: nothing in the page takes the pointer, so the keys under it can */
@@ -3249,17 +3219,13 @@
   body.kb-at-home:not(.kb-flat) .site-footer { display: none; }
   body.kb-at-home:not(.kb-flat) .rail { display: none; }
   .kbh { position: relative; }
-  .kbh-intro { position: fixed; z-index: 2; left: clamp(20px, 5vw, 72px); top: clamp(24px, 9vh, 96px); max-width: 400px; pointer-events: none; }
   .kb-kicker { font-family: var(--f-mono); font-size: .78rem; letter-spacing: .12em; text-transform: uppercase; color: var(--signal); margin: 0 0 12px; }
   .kbh-intro h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 3.6vw, 2.8rem); line-height: 1.06; letter-spacing: -.02em; color: var(--paper); }
   .kbh-intro p { margin: 0; color: var(--dim); font-size: 1rem; line-height: 1.5; }
   .kbh-flat { display: none; }
-  .kb-cue { margin-top: 18px !important; font-family: var(--f-mono); font-size: .78rem !important; letter-spacing: .1em; text-transform: uppercase; color: var(--paper) !important; display: inline-flex; gap: 8px; align-items: center; }
-  .kb-cue i { display: inline-block; width: 1px; height: 22px; background: linear-gradient(var(--signal), transparent); animation: kbCue 1.6s ease-in-out infinite; }
-  @keyframes kbCue { 0%, 100% { transform: translateY(-4px); opacity: .4; } 50% { transform: translateY(4px); opacity: 1; } }
-  /* once the 3D is up the monitor shows the name, so the text steps aside
-     for everyone but screen readers */
-  body.kb-ready:not(.kb-flat) .kbh-intro { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  /* the monitor shows the name, so over the 3D this text is only for screen
+     readers; the flat keyboard, which has no monitor, shows it */
+  body:not(.kb-flat) .kbh-intro { position: fixed; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .kbh-runway { position: relative; }
   .kbh-stop { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
 
@@ -3280,8 +3246,8 @@
   .kbd-name span { font-size: .82rem; color: var(--dim); white-space: normal; }
 
   body.kb-flat .kbh { padding: clamp(32px, 8vh, 88px) 0 32px; }
-  body.kb-flat .kbh-intro { position: static; max-width: 640px; margin-bottom: 30px; }
-  body.kb-flat .kbh-live, body.kb-flat .kb-cue { display: none; }
+  body.kb-flat .kbh-intro { max-width: 640px; margin-bottom: 30px; }
+  body.kb-flat .kbh-live { display: none; }
   body.kb-flat .kbh-flat { display: block; }
   body.kb-flat .kbd { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 
@@ -3422,7 +3388,6 @@
   body.kb-flat .kbh, body.kb-flat.kb-at-home .site-footer { padding-bottom: 88px; }
 
   @media (max-width: 760px) {
-    .kbh-intro { top: 18px; left: 0; right: 0; max-width: none; padding: 0 20px; }
     .kbh-intro h1 { font-size: 1.7rem; }
     .kb-card { top: auto; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); left: 12px; width: calc(100vw - 24px); max-height: 70vh; padding: 14px 16px 12px; }
     .kb-card h3 { font-size: 1.02rem; }
@@ -3456,7 +3421,7 @@
     .kb-card-more > ul { font-size: .85rem; line-height: 1.4; margin-bottom: 8px; } .kb-card-more > ul li + li { margin-top: 3px; }
     .kb-card-peek { margin-bottom: 10px; } .kb-card-go { min-height: 40px; }
   }
-  @media (prefers-reduced-motion: reduce) { .kb-cue i { animation: none; } .kbs-veil, .kb-card { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .kbs-wait { animation-duration: .01s; } .kbs-veil, .kb-card { transition: none; } }
 
   /* ---------- view options, top right: version, party mode, theme ---------- */
   .kbs-tools { position: fixed; z-index: 20; top: clamp(16px, 3vh, 28px); right: clamp(16px, 4vw, 56px); display: flex; align-items: center; gap: 8px; }
@@ -3507,7 +3472,6 @@
     .kbt-track { width: 36px; }
     .kbt-switch[aria-checked="true"] .kbt-thumb { transform: translateX(14px); }
     .kbs-progress { top: 70px; }
-    .kbh-intro { top: 76px; }
   }
   @media (prefers-reduced-motion: reduce) { .kbt-thumb { transition: none; } .kbt-party[aria-checked="true"] .kbt-track, body.kb-party .kbs-dock .ask-field { animation: none; } }
 
@@ -3553,8 +3517,7 @@
   html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
   /* the stage and its glass */
   html[data-theme="light"] .kbs { background: #c4c7c2; }
-  html[data-theme="light"] .kbs-poster { background: radial-gradient(42% 30% at 50% 66%, rgba(var(--signal-rgb), .12), transparent 70%); }
-  html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .kbs-cue, html[data-theme="light"] .dock-btn,
+  html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .kbs-cue, html[data-theme="light"] .kbs-wait, html[data-theme="light"] .dock-btn,
   html[data-theme="light"] .kbs-dock .ask-field, html[data-theme="light"] .kbt-mode, html[data-theme="light"] .kbt-btn {
     background: rgba(241, 238, 232, .94); border-color: rgba(var(--signal-rgb), .38); }
   html[data-theme="light"] .kbt-party .kbt-track { background: rgba(16, 24, 20, .16); box-shadow: inset 0 0 0 1px rgba(16, 24, 20, .12); }
@@ -3596,12 +3559,6 @@
 
 </style>
 
-<div class="vload" id="vload" aria-label="Opening animation">
-  <div class="vload-wave" id="vloadWave" aria-hidden="true"></div>
-  <p class="vload-fact" id="vloadFact" aria-live="polite" aria-atomic="true"></p>
-  <p class="vload-name">Avinash Garudapalli<span>AI Product Manager</span></p>
-  <div class="vload-actions"><button type="button" id="loaderSkip">Skip intro →</button><a target="_blank" rel="noopener noreferrer" href="#/resume" data-resume-link>Download résumé</a></div>
-</div>
 <script>
   /* =========================================================
      VOICE-WAVE LOADER - runs before the main script, and alone
@@ -3609,231 +3566,12 @@
      Self-contained on purpose: it must not depend on anything the main
      script defines. The main script marks itself ready through window.__vload
      and holds the monitor's typing until the loader has cleared. */
+  /* THE RÉSUMÉ LINK. This is the only place it is written: the main script,
+     the static links, the build's no-JS fallback and the QA scripts all read
+     it from here. The keyboard has no loader: the page opens on the desk. */
   (function () {
-    /* THE RÉSUMÉ LINK. This is the only place it is written: the main script,
-       the static links, the build's no-JS fallback and the QA scripts all
-       read it from here. It lives in this script because the loader's own
-       "Download résumé" must work before the rest of the page has arrived. */
     var RESUME_URL = "https://drive.google.com/file/d/1ODgZYKm-etElhyXoso72f87N1UIoUh0R/view?usp=drivesdk";
-
-    var node = document.getElementById("vload");
-    var gate = window.__vload = { done: false, cbs: [], skipRequested: false, resume: RESUME_URL };
-
-    function finish() {
-      if (gate.done) return;
-      gate.done = true;
-      if (node && node.parentNode) node.parentNode.removeChild(node);
-      // the visitor starts at the top of the monitor intro, unless they
-      // asked to skip it
-      if (!gate.skipRequested && /^#?\/?$/.test(location.hash)) window.scrollTo(0, 0);
-      release();
-      var cbs = gate.cbs;
-      gate.cbs = [];
-      for (var i = 0; i < cbs.length; i++) {
-        try { cbs[i](); } catch (e) { /* one late callback must not stop the rest */ }
-      }
-    }
-
-    // These controls must work even while the rest of the HTML is arriving.
-    function requestSkip(event) {
-      event.preventDefault();
-      gate.skipRequested = true;
-      finish();
-      if (gate.skipToContent) gate.skipToContent();
-    }
-    function openResume(event) {
-      event.preventDefault();
-      window.open(RESUME_URL, "_blank", "noopener,noreferrer");
-      finish();
-    }
-    if (node) {
-      var skip = node.querySelector("#loaderSkip");
-      var resume = node.querySelector(".vload-actions a");
-      if (resume) resume.href = RESUME_URL;
-      ["pointerdown", "click"].forEach(function (eventName) {
-        if (skip) skip.addEventListener(eventName, requestSkip);
-        if (resume && eventName === "click") resume.addEventListener(eventName, openResume);
-      });
-    }
-
-    /* The page must not move behind the loader. Scrolling there used to run
-       the monitor intro unseen: three wheel notches spent a third of it, a
-       flick all of it, and the visitor landed past it as if the page had
-       scrolled itself. So while the loader shows, wheel, touch and scroll
-       keys are cancelled, and the first of them dismisses the loader
-       instead. A trackpad flick keeps sending wheel events for a second or
-       more, so after the loader goes, wheel input stays cancelled until it
-       has been quiet for 250 ms: the gesture that dismissed the loader never
-       carries on into the intro. The loader's own buttons and links keep
-       their keys. */
-    var SCROLL_KEYS = { " ": 1, Spacebar: 1, PageDown: 1, PageUp: 1, ArrowDown: 1, ArrowUp: 1, Home: 1, End: 1 };
-    var active = { passive: false, capture: true }, lastWheel = 0, holding = false;
-    function hold(event) {
-      if (event.type === "keydown" && (!SCROLL_KEYS[event.key] || (node && node.contains(event.target)))) return;
-      if (event.type === "wheel") lastWheel = Date.now();
-      if (event.cancelable) event.preventDefault();
-      if (!gate.done) leave();
-    }
-    function release() {
-      if (!holding) return;
-      window.removeEventListener("touchmove", hold, active);
-      window.removeEventListener("keydown", hold, active);
-      (function quiet() {
-        var since = Date.now() - lastWheel;
-        if (since < 250) { setTimeout(quiet, 250 - since); return; }
-        window.removeEventListener("wheel", hold, active);
-        holding = false;
-      })();
-    }
-    if (node) {
-      holding = true;
-      window.addEventListener("wheel", hold, active);
-      window.addEventListener("touchmove", hold, active);
-      window.addEventListener("keydown", hold, active);
-    }
-
-    if (!node) { finish(); return; }
-    var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    // Personal learning and principles already described in About, ten words each.
-    var facts = [
-      "I learned to see customers through sales, support, and operations.",
-      "Running a cafe taught me to connect decisions with consequences.",
-      "Voice AI taught me that milliseconds can change customer trust.",
-      "Different roles taught me to question my first product instinct.",
-      "I study different disciplines to see what one perspective misses.",
-      "I reflect on how I think, then question my assumptions.",
-      "Curiosity helps me connect customer needs with wider business realities.",
-      "I learn from customer conversations, then test ideas through experiments.",
-      "Owning operations keeps my product thinking close to everyday realities.",
-      "I bring engineering, customers, and business constraints into one conversation.",
-      "Being a philomath means following questions beyond one familiar subject.",
-      "Being a metacognist means examining how I reach each conclusion.",
-      "My internships taught me that teams experience problems very differently.",
-      "I connect course learning with decisions I face in practice.",
-      "I look beyond features to understand the problem underneath them.",
-      "I want decisions to work for customers and internal teams."
-    ];
-    var personalFactCount = facts.length;
-    // Additional combinations keep longer sessions fresh after the personal lines.
-    var starts = ["I connect perspectives", "I question assumptions", "I follow curiosity", "I explore possibilities", "I welcome feedback", "I value reflection", "I seek context", "I study patterns"];
-    var middles = ["explore customer needs", "consider team constraints", "connect different disciplines", "learn through experiments", "listen before deciding", "test my understanding", "look beyond features", "consider business realities"];
-    var endings = ["and reconsider my assumptions.", "and reflect before deciding.", "and keep learning deliberately.", "and question easy answers.", "and learn across disciplines.", "and examine different perspectives.", "and connect the dots.", "and stay open minded."];
-    starts.forEach(function (start) {
-      middles.forEach(function (middle) {
-        endings.forEach(function (end) { facts.push(start + ", " + middle + ", " + end); });
-      });
-    });
-    // A session cookie shares the history across tabs without persisting it
-    // into a fresh browser session. Blocked cookies fall back to tab storage.
-    var historyKey = "vload-thought-facts-v2", factStore = null, sessionId = "tab";
-    var seen = [];
-    var elFact = document.getElementById("vloadFact");
-    // Returns the index shown, or -1. `held` lists lines other tabs have just
-    // claimed, which their writes to storage may not have reached here yet.
-    function claimFact(held) {
-      if (gate.done || leaving) return -1;
-      if (!factStore) {
-        try {
-          var cookie = document.cookie.match(/(?:^|; )ag_loader_session=([a-z0-9]+)/);
-          sessionId = cookie ? cookie[1] : Date.now().toString(36) + Math.random().toString(36).slice(2);
-          if (!cookie) document.cookie = "ag_loader_session=" + sessionId + "; Path=/; SameSite=Lax";
-          if (document.cookie.indexOf("ag_loader_session=" + sessionId) >= 0) factStore = window.localStorage;
-          else { sessionId = "tab"; factStore = window.sessionStorage; }
-        } catch (e) { sessionId = "tab"; try { factStore = window.sessionStorage; } catch (ignored) { /* memory-only rotation */ } }
-      }
-      // Another tab may have shown a line since this loader last rotated.
-      try {
-        var saved = JSON.parse(factStore.getItem(historyKey));
-        if (saved && saved.session === sessionId && Array.isArray(saved.seen)) {
-          saved.seen.forEach(function (index) { if (seen.indexOf(index) < 0) seen.push(index); });
-        }
-      } catch (e) { /* first visit or unavailable browser storage */ }
-      (held || []).forEach(function (index) { if (seen.indexOf(index) < 0) seen.push(index); });
-      var available = [];
-      for (var i = 0; i < personalFactCount; i++) if (seen.indexOf(i) < 0) available.push(i);
-      if (!available.length) {
-        for (var j = personalFactCount; j < facts.length; j++) if (seen.indexOf(j) < 0) available.push(j);
-      }
-      // Never wrap back to a quote already displayed in this session.
-      if (!available.length) { elFact.textContent = ""; return -1; }
-      var index = available[Math.floor(Math.random() * available.length)];
-      elFact.textContent = facts[index];
-      seen.push(index);
-      try { factStore.setItem(historyKey, JSON.stringify({ session: sessionId, seen: seen })); } catch (e) { /* rotation still works in memory */ }
-      return index;
-    }
-    function showFact() {
-      var locks = window.navigator.locks, claimed = false;
-      function claimOnce(held) {
-        if (claimed) return -1;
-        claimed = true;
-        return claimFact(held);
-      }
-      if (!locks || !window.isSecureContext) { claimOnce([]); return; }
-      // Tabs claim one at a time under a lock, but localStorage reaches other
-      // tabs a moment late, so the lock alone still let simultaneous tabs read
-      // the same history. Each tab therefore also holds a lock named after its
-      // line for a few seconds: the lock manager answers for every tab at
-      // once, so the next tab sees the claim even before storage catches up.
-      var prefix = historyKey + ":";
-      locks.request(historyKey, function () {
-        return locks.query().then(function (state) {
-          var held = [];
-          (state.held || []).forEach(function (lock) {
-            var name = lock.name || "";
-            if (name.indexOf(prefix) === 0) held.push(+name.slice(prefix.length));
-          });
-          return held;
-        }, function () { return []; }).then(function (held) {
-          var index = claimOnce(held);
-          if (index < 0) return;
-          // Release the outer lock only once this line's lock is held.
-          return new Promise(function (granted) {
-            locks.request(prefix + index, function () {
-              granted();
-              return new Promise(function (release) { setTimeout(release, 5000); });
-            }).catch(granted);
-          });
-        });
-      }).catch(function () { claimOnce([]); });
-    }
-    showFact();
-    node.classList.add("on", "named");
-    // The wave is a CSS animation, so it runs on the compositor and keeps
-    // moving while the main thread is busy parsing the rest of the page. A
-    // JS loop here stuttered exactly when the page was doing the most work.
-    var wave = document.getElementById("vloadWave"), N = 25;
-    for (var i = 0; i < N; i++) {
-      var bar = document.createElement("i");
-      var envelope = 1 - Math.abs(i - 12) / 13;
-      bar.style.setProperty("--peak", (0.22 + 0.74 * envelope).toFixed(3));
-      bar.style.animationDelay = (-(i * 0.07) - (i % 3) * 0.13).toFixed(2) + "s";
-      bar.style.animationDuration = (0.9 + (i % 4) * 0.12).toFixed(2) + "s";
-      if (reduced) bar.style.transform = "scaleY(" + (0.12 + 0.65 * envelope) + ")";
-      wave.appendChild(bar);
-    }
-    var leaving = false;
-    function leave() {
-      if (gate.done || leaving) return;
-      leaving = true;
-      node.classList.add("out");
-      setTimeout(finish, 440);
-    }
-    if (!reduced) node.classList.add("waving");
-    // Long enough to read one line; after that, leave the moment the page is
-    // ready instead of waiting out another whole reading window.
-    var shownAt = Date.now();
-    function poll() {
-      if (gate.done || leaving) return;
-      var held = Date.now() - shownAt;
-      if (gate.ready && held >= 1600) { leave(); return; }
-      if (held >= 4200 && !node.getAttribute("data-second")) { node.setAttribute("data-second", "1"); showFact(); }
-      setTimeout(poll, 120);
-    }
-    setTimeout(poll, 400);
-    // A broken or stalled page must never trap the visitor behind the loader.
-    setTimeout(leave, 6500);
-    setTimeout(finish, 7200);
+    window.__vload = { done: true, cbs: [], resume: RESUME_URL };
   })();
 </script>
 
@@ -4053,6 +3791,7 @@
 <div class="kbs" id="kbStage">
   <canvas class="kbs-canvas" id="kbCanvas" aria-hidden="true"></canvas>
   <div class="kbs-poster" aria-hidden="true"></div>
+  <p class="kbs-wait">Loading the keyboard…</p>
   <div class="kb-card" id="kbCard" aria-live="polite" data-lenis-prevent></div>
   <!-- where you are on the board, with a way to step for anyone who would rather press than scroll -->
   <div class="kbs-progress" id="kbProgress" role="group" aria-label="Step through the keys">
@@ -4074,7 +3813,7 @@
 <div class="kbs-tools" id="kbTools" role="group" aria-label="View options">
   <div class="kbt-mode" role="group" aria-label="Version of the site">
     <span class="kbt-seg is-on" aria-current="page">Interactive</span>
-    <a class="kbt-seg" id="kbNormal" href="./?view=normal#/" data-same-tab>Normal</a>
+    <a class="kbt-seg" id="kbNormal" href="normal.html#/" data-same-tab>Normal</a>
   </div>
   <!-- two switches, each with its own picture: a party popper, and a sun or moon riding the theme's thumb -->
   <button class="kbt-btn kbt-switch kbt-party" id="kbParty" type="button" role="switch" aria-checked="false" aria-label="Party mode"><svg class="kbt-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.8 11.3 2 22l10.7-3.8"/><path d="M4 3h.01M22 8h.01M15 2h.01M22 20h.01"/><path d="m22 2-2.2.8a2.9 2.9 0 0 0-2 3.1c.1.9-.6 1.6-1.4 1.6H16c-.9 0-1.6.6-1.8 1.4L14 10"/><path d="m22 13-.8-.3c-.9-.4-1.8.2-2 1.1-.1.7-.7 1.2-1.4 1.2H17"/><path d="m11 2 .3.8c.4.9-.2 1.8-1.1 2C9.5 4.9 9 5.5 9 6.2V7"/><path d="M11 13c1.9 1.9 2.8 4.2 2 5-.8.8-3.1-.1-5-2s-2.8-4.2-2-5c.8-.8 3.1.1 5 2Z"/></svg><span class="kbt-txt">Party</span><span class="kbt-track" aria-hidden="true"><span class="kbt-thumb"></span></span></button>
@@ -6997,7 +6736,6 @@ function bootPortfolio() {
         '<p class="kbh-tag">AI Product Manager · Metacognist &amp; Philomath</p>' +
         '<p class="kbh-live">My whole portfolio lives on this keyboard. Scroll to sit down, then keep scrolling: it moves key by key.</p>' +
         '<p class="kbh-flat">My whole portfolio, as a keyboard. Each key opens one part of it.</p>' +
-        '<p class="kb-cue"><i aria-hidden="true"></i>Scroll</p>' +
       '</div>' +
       '<div class="kbh-runway" id="kbRunway" aria-hidden="true"></div>' +
       kbDomKeys() +
@@ -7045,7 +6783,7 @@ function bootPortfolio() {
      then the key the keyboard is on */
   /* the monitor's first screen is the main site's hero, in its words, cut to
      what reads on a monitor across the desk: no buttons, no paragraph */
-  var KB_HERO = { home: true, headline: "I take AI products from zero to one.", name: "Avinash Garudapalli", role: "AI Product Manager" };
+  var KB_HERO = { home: true, headline: "I take AI products from zero to one.", name: "Avinash Garudapalli", role: "AI Product Manager", tag: "Metacognist & Philomath" };
   function kbScreenFor(cp) {
     if (cp < 0) return KB_HERO;
     var k = KB_BY_ID[KB_ORDER[cp]];
@@ -7084,8 +6822,6 @@ function bootPortfolio() {
     if (kbApi) kbApi.setPath(s);
     var cue = el("kbCue");
     if (cue) cue.classList.toggle("off", s > 0.15);
-    var intro = el("kbIntro");
-    if (intro) { var f = Math.min(1, s); intro.style.opacity = String(Math.max(0, 1 - f * 2.4)); intro.style.transform = "translateY(" + (-f * 24) + "px)"; }
     var r = Math.round(s);
     kbSetCp(r >= 2 && Math.abs(s - r) < 0.42 ? Math.min(KB_ORDER.length - 1, r - 2) : -1);
   }

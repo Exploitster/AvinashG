@@ -20,4 +20,9 @@ function storyFilm(html) {
   return JSON.parse(match[1]);
 }
 
-module.exports = { SOURCE, resumeUrl, RESUME_URL: resumeUrl(), STORY_FILM_RE, storyFilm };
+/* The published pages, relative to the site's root. The start page is the
+   keyboard; NORMAL is the normal version; DESK is the normal version with its
+   older opening, the loader and the zoom into a drawn desk. */
+const PAGES = { KEYBOARD: "", NORMAL: "normal.html", DESK: "normal.html?view=desk" };
+
+module.exports = { PAGES, SOURCE, resumeUrl, RESUME_URL: resumeUrl(), STORY_FILM_RE, storyFilm };

@@ -4,7 +4,7 @@
  * (plus anything dropped in rag/sources/*.txt — extracted PDF text) with a
  * Gemini embedding attached to each chunk.
  *
- * Site text is captured by actually rendering docs/index.html with
+ * Site text is captured by actually rendering the normal version (docs/normal.html) with
  * Playwright and reading #view per route, so the index can never drift from
  * what a visitor actually sees (no re-implementing the SPA's templates).
  *
@@ -62,7 +62,7 @@ async function renderRoutes() {
   const pages = [];
 
   for (const r of ROUTES) {
-    await page.goto(`${base}#${r.path}`, { waitUntil: "load" });
+    await page.goto(`${base}normal.html#${r.path}`, { waitUntil: "load" });
     await page.waitForFunction(
       () => (document.getElementById("view")?.innerText || "").trim().length > 40,
       null, { timeout: 5000 }

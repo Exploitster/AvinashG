@@ -7,11 +7,19 @@ once the single-file site replaced it.
 
 ## The one rule that matters
 
-`design/avinash-console.html` is the source of truth. It is the entire site:
-markup, CSS, data, views, and the motion engine, in one file, plain ES5-style
-JavaScript with no build step.
+The site has two pages, each written as one file: markup, CSS, data, views and
+the motion engine, in plain ES5-style JavaScript with no build step.
 
-`docs/index.html` is **generated**. Never edit it by hand — it is overwritten.
+| Address | Source | Built to |
+| --- | --- | --- |
+| `/`, the start page for everyone: the keyboard | `design/v2/avinash-laptop.html` | `docs/index.html` |
+| `/normal.html`, the normal version, behind the "Normal" switch | `design/avinash-console.html` | `docs/normal.html` |
+
+"The main source" below means `design/avinash-console.html`, and "v2" the
+keyboard. Old addresses still work: `/v2.html` opens the start page and
+`/?view=normal` the normal version, on the same section.
+
+Everything in `docs/` is **generated**. Never edit it by hand, it is overwritten.
 After changing the source, run:
 
 ```
@@ -27,18 +35,19 @@ at a 980px fallback width.
 
 | Path | What it is |
 | --- | --- |
-| `design/avinash-console.html` | the site — edit this |
-| `docs/index.html` | generated output, served by GitHub Pages |
-| `scripts/build-site.mjs` | wraps the fragment into a standalone page |
-| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports x 15 routes |
+| `design/avinash-console.html` | the normal version — edit this |
+| `docs/` | generated output, served by the host |
+| `scripts/build-site.mjs` | wraps both sources into standalone pages |
+| `scripts/render-kb-poster.cjs` | takes the keyboard page's opening pictures (`assets/images/desk/`) |
+| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports; 19 routes on the keyboard, 15 on the normal version |
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
-| `design/v2/` | the keyboard version, published at `/v2.html` (noindex): the whole site on one 3D desktop keyboard, with each page opening in a panel over it. Its own copy of the source plus the three.js scenes, which the build bundles into `docs/vendor/v2-scene.js` |
+| `design/v2/` | the keyboard, the start page: the whole site on one 3D desktop keyboard, with each page opening in a panel over it. Its own copy of the source plus the three.js scenes, which the build bundles into `docs/vendor/v2-scene.js` |
 | `scripts/qa-v2.cjs` | the keyboard version's checkpoints, key map, hand, panels, ride and fallbacks, checked in a real browser |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Chatterbox) |
 | `film/` | story mode's film, made with Remotion; see `film/README.md` |
 | `scripts/story-captions.py` | checks the film's captions against the finished film |
-| `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the homepage, mobile and desktop |
+| `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the start page, mobile and desktop; `QA_PAGE=normal.html` for the normal version |
 | `rag/` | the assistant's backend — see `rag/README.md` |
 | `planning/` | plans and reports for each round of work; `planning/reports/*-content-gaps.md` lists what only the owner can supply |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
@@ -50,16 +59,31 @@ horizontal overflow, tap targets under 40px, type under 11.5px, content stuck
 mid-transition, rendered `undefined`, and leaked CSS escape sequences.
 
 ```
-node scripts/build-site.mjs && node scripts/qa-responsive.cjs
+node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs
 ```
 
-Green means 13 devices x 15 routes with 0 failures and 0 warnings.
-
-For the keyboard version, run the same audit on it, then its own checks:
+Green means 13 devices x 19 routes (keyboard) and 13 x 15 (normal version)
+with 0 failures and 0 warnings. Then the keyboard's own checks:
 
 ```
-QA_PAGE=v2.html node scripts/qa-responsive.cjs && node scripts/qa-v2.cjs
+node scripts/qa-v2.cjs
 ```
+
+### The keyboard opens on the desk
+
+There is no loader and no page of text before the keyboard. The page paints a
+picture of the desk at once (`.kbs-poster`, `assets/images/desk/`), and the live
+scene fades in over it in the same place, then the monitor lights up. The two
+must match, and `qa-v2` compares them. After any change to the desk, its
+lights or the opening camera, take the pictures again:
+
+```
+node scripts/build-site.mjs && node scripts/render-kb-poster.cjs && node scripts/build-site.mjs
+```
+
+Lighthouse and PageSpeed draw WebGL on the CPU, so the start page scores about
+55 for performance there however fast it is on a real graphics card. Judge it by
+first and largest paint, and hold the normal version to the 90 / 95 targets.
 
 `design/v2/avinash-laptop.html` is a copy of the main source, so a content
 change must be made in both. The build fails if their `RESUME_URL` or
@@ -91,13 +115,13 @@ not a key: the bottom dock holds View résumé (left), the Ask bar (middle) and
 Top view (right) on every page.
 
 Top right on the keyboard (`#kbTools`) are the view options:
-- **Interactive / Normal**: Normal links to `./?view=normal#/`. The main
-  source reads that parameter in its loader script and in `bootPortfolio`:
-  no loader, and no desk intro on any visit to the homepage (the stage and its
-  scroll spacer stay off), so it opens on the hero. In `body.normal-view` the
-  header's "Hear my story" button gives way to a Normal / Interactive switch
-  (`.mode-switch`, Interactive goes back to `v2.html` in the same tab), and "Hear my story"
-  moves into the menu drawer (`#drawerStory`). Audit it with `QA_PAGE="index.html?view=normal" node scripts/qa-responsive.cjs`.
+- **Interactive / Normal**: Normal links to `normal.html`, which has no loader
+  and no desk intro (`body.normal-view`): it opens on the hero. Its header has a
+  Normal / Interactive switch (`.mode-switch`; Interactive goes back to the start
+  page in the same tab), and "Hear my story" sits in the menu drawer
+  (`#drawerStory`). `normal.html?view=desk` still shows the homepage's older
+  opening, a loader and then a zoom into a drawn desk. Nothing links to it, but
+  the journey, performance and refinement checks cover it.
 - **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
   with its own icon: a party popper, and a moon or sun in the thumb.
 - **Party mode**: `kbApi.party(on)` runs a rainbow across the key backlights,
@@ -127,7 +151,8 @@ surfaces: seen straight down from the top view they can give NaN pixels, and
 the bloom spreads a NaN over the whole frame, which renders black.
 
 The monitor shows the headshot (`avinash-portrait-768.webp`), the headline
-typed letter by letter, then the name and role (`setScreen` and `drawHero` in
+typed letter by letter, then the name, the role and "Metacognist &
+Philomath" (`setScreen` and `drawHero` in
 `kb-scene.mjs`, text from `KB_HERO` in the page). It has no buttons or small
 text, since nothing on it can be clicked. Phones and tablets get a larger
 layout (`HERO_LAYOUT.compact`); `qa-v2` keeps its smallest type at 11.5 CSS
@@ -179,7 +204,7 @@ CSS rule nested inside another rule's braces (`checkCss`).
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.
 
-Note that the overview renders the page scaled down *inside* the monitor for
+With `?view=desk`, the overview renders the page scaled down *inside* the monitor for
 the length of the intro, so anything measured before the spacer is spent
 reports the preview's dimensions rather than the layout's. The audit already
 scrolls past it; new checks must too.
@@ -211,11 +236,11 @@ Whenever creating or updating a PR:
 
 ## Footer ride (ratings)
 
-The homepage footer has a rev-to-rate motorbike (`rideMarkup` and `rideFrame`
+The normal version's footer has a rev-to-rate motorbike (`rideMarkup` and `rideFrame`
 in the source). Both sources draw it in 3D with `design/v2/ride-scene.mjs`:
 the main site loads it alone from `docs/vendor/ride-scene.js` (global
 `RideScene`, stamped with `RIDE_SCENE_HASH` by the build) only when the ride
-nears the screen, so three.js stays off the homepage's first load. The drawn
+nears the screen, so three.js stays off that page's first load. The drawn
 SVG ride is the fallback for reduced motion or no WebGL. Ratings are POSTed as `text/plain` JSON to the assistant
 Worker's `/api/feedback` route (`rag/worker/src/worker.js`). That route keeps
 them in the `portfolio-feedback` KV namespace, which the deploy workflow

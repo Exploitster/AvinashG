@@ -10,7 +10,7 @@ contact section instead of guessing.
 Two parts:
 
 - **`scripts/build-rag-index.mjs`** — offline builder. Renders every route of
-  `docs/index.html` with Playwright (so the index matches what a visitor
+  `docs/normal.html` with Playwright (so the index matches what a visitor
   actually sees, not a hand-copied version of it), chunks the text, embeds
   each chunk with Gemini, and writes `worker/src/index-data.json`.
 - **`worker/`** — a Cloudflare Worker that embeds the visitor's question,
@@ -68,7 +68,7 @@ Skip this whole section if you used the dashboard path above.
 Whenever the site content or `rag/sources/` changes:
 
 ```
-node scripts/build-site.mjs                      # from repo root: refresh docs/index.html
+node scripts/build-site.mjs                      # from repo root: refresh docs/
 GEMINI_API_KEY=... node rag/scripts/build-rag-index.mjs
 ```
 

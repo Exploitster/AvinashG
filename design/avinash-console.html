@@ -3495,8 +3495,9 @@
       window.addEventListener("keydown", hold, active);
     }
 
-    // ?view=normal, from the keyboard version's "Normal" switch: no loader
-    if (/[?&]view=normal(&|$)/.test(location.search)) { finish(); return; }
+    // the normal version opens on its hero: no loader, unless ?view=desk asks
+    // for the older opening (see normalView)
+    if (!/[?&]view=desk(&|$)/.test(location.search)) { finish(); return; }
     if (!node) { finish(); return; }
     var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     // Personal learning and principles already described in About, ten words each.
@@ -3828,7 +3829,7 @@
   <!-- the normal view's way back to the 3D keyboard version, in the story button's place -->
   <div class="mode-switch" role="group" aria-label="Version of the site">
     <span class="ms-seg is-on" aria-current="page">Normal</span>
-    <a class="ms-seg" id="toInteractive" href="v2.html" data-same-tab>Interactive</a>
+    <a class="ms-seg" id="toInteractive" href="./#/" data-same-tab>Interactive</a>
   </div>
   <button class="story-launch" id="storyLaunch" type="button" aria-haspopup="dialog">
     <span class="sl-orb" aria-hidden="true"><span class="sl-eq"><i></i><i></i><i></i><i></i></span></span>
@@ -3956,9 +3957,11 @@
 function bootPortfolio() {
   "use strict";
 
-  /* ?view=normal: the keyboard version's "Normal" switch. The site opens on
-     the hero with no desk and no zoom; a button in the top bar goes back. */
-  var normalView = /[?&]view=normal(&|$)/.test(window.location.search);
+  /* This is the normal version, behind the keyboard's "Normal" switch. It
+     opens on the hero with no desk and no zoom; a switch in the top bar goes
+     back. ?view=desk still shows the older opening: a loader, then a zoom
+     into a drawn desk. Nothing links to it. */
+  var normalView = !/[?&]view=desk(&|$)/.test(window.location.search);
   if (normalView) document.body.classList.add("normal-view");
 
   /* =========================================================
@@ -9505,7 +9508,7 @@ function bootPortfolio() {
     items.push({ label: "Copy email address", note: "Contact", words: "mail contact " + PROFILE.email, run: function () { copyText(PROFILE.email, function () { copyStatus.textContent = "Copied"; celebrate(el("findBtn")); }, function () { window.location.href = "mailto:" + PROFILE.email; }); } });
     items.push({ label: "Hear my story", note: "Video", words: "film video watch", run: function () { storyOpen(); } });
     items.push({ label: siteIsLight() ? "Switch to dark" : "Switch to light", note: "Theme", words: "theme light dark mode", run: function () { siteSetTheme(!siteIsLight()); } });
-    items.push({ label: "Interactive keyboard version", note: "3D", words: "interactive keyboard 3d", run: function () { window.location.href = "v2.html"; } });
+    items.push({ label: "Interactive keyboard version", note: "3D", words: "interactive keyboard 3d", run: function () { window.location.href = "./#/"; } });
     return items;
   }
   function findClose() {

@@ -10,7 +10,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
-const { SOURCE, storyFilm } = require("./lib/site.cjs");
+const { SOURCE, PAGES, storyFilm } = require("./lib/site.cjs");
 
 const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
 const root = path.resolve(__dirname, "..");
@@ -60,7 +60,8 @@ const playing = page => page.waitForFunction(() => {
   FILM.ch.forEach((t, i) => { if (i) assert.ok(t > FILM.ch[i - 1], "chapter starts ascend"); });
   console.log(`PASS film files: ${mb.toFixed(1)} MB, ${cues.length} captions in the script's words, ${FILM.ch.length} chapters`);
 
-  const { server, base } = await serveDocs();
+  const { server, base: root } = await serveDocs();
+  const base = root + PAGES.NORMAL;
   const browser = await launchBrowser();
   try {
     for (const width of WIDTHS) {

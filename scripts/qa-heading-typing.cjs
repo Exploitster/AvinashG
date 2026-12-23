@@ -1,7 +1,9 @@
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
+const { PAGES } = require("./lib/site.cjs");
 const assert = require('node:assert/strict');
 (async () => {
-  const { server, base } = await serveDocs();
+  const { server, base: root } = await serveDocs();
+  const base = root + PAGES.NORMAL;
   const browser = await launchBrowser();
   try {
     for (const width of [393, 768, 1440]) {

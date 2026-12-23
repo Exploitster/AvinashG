@@ -1119,15 +1119,15 @@ function drawScreen(ctx, c, s, st = {}) {
 const SIGNAL = "#79B397";
 /* the hero's two layouts, in the screen canvas's own pixels (1600 x 900).
    Nothing on it is a button and nothing is small: the headline, the name and
-   the role line, and the headshot. The compact one is for the far, wide-lens
+   two lines under it, and the headshot. The compact one is for the far, wide-lens
    camera phones and portrait tablets get, so its type is larger still */
 const HERO_LAYOUT = {
-  desktop: { L: 120, head: 128, step: 136, wrap: 860, name: 64, role: 52, gap: 76, face: 860, faceX: 0.75 },
-  compact: { L: 96, head: 138, step: 144, wrap: 900, name: 90, role: 82, gap: 92, face: 900, faceX: 0.78 }
+  desktop: { L: 120, head: 120, step: 130, wrap: 860, name: 64, role: 50, tag: 46, gap: 70, face: 860, faceX: 0.75 },
+  compact: { L: 96, head: 122, step: 132, wrap: 900, name: 88, role: 78, tag: 72, gap: 74, face: 900, faceX: 0.78 }
 };
-function heroMinFont(layout) { const h = HERO_LAYOUT[layout]; return Math.min(h.head, h.name, h.role); }
+function heroMinFont(layout) { const h = HERO_LAYOUT[layout]; return Math.min(h.head, h.name, h.role, h.tag); }
 function drawHero(ctx, W, H, s, st) {
-  const n = st.n == null ? Infinity : st.n, faceA = st.faceA == null ? 1 : st.faceA;
+  const n = st.n == null ? Infinity : st.n, faceA = s.off ? 0 : st.faceA == null ? 1 : st.faceA;
   const h = HERO_LAYOUT[st.layout] || HERO_LAYOUT.desktop;
   ctx.textBaseline = "alphabetic"; ctx.textAlign = "left";
   // a faint green light behind the headshot, as the hero's backdrop
@@ -1147,7 +1147,7 @@ function drawHero(ctx, W, H, s, st) {
   ctx.font = "800 " + h.head + "px " + FONT;
   if ("letterSpacing" in ctx) ctx.letterSpacing = "-3px";
   const lines = wrapLines(ctx, s.headline || "", h.wrap);
-  const block = lines.length * h.step + h.gap + h.name + 20 + h.role;
+  const block = lines.length * h.step + h.gap + h.name + 20 + h.role + 18 + h.tag;
   const y = Math.round((H - block) / 2 + h.head * 0.8);
   let left = n, cx = h.L, cy = y;
   ctx.fillStyle = "#fff";
@@ -1163,6 +1163,7 @@ function drawHero(ctx, W, H, s, st) {
   ctx.globalAlpha = faceA;
   ctx.fillStyle = "#fff"; ctx.font = "700 " + h.name + "px " + FONT; ctx.fillText(s.name || "", h.L, ny);
   ctx.fillStyle = SIGNAL; ctx.font = "600 " + h.role + "px " + FONT; ctx.fillText(s.role || "", h.L, ny + 20 + h.role);
+  ctx.fillStyle = "#C9D3CE"; ctx.font = "500 " + h.tag + "px " + FONT; ctx.fillText(s.tag || "", h.L, ny + 38 + h.role + h.tag);
   ctx.globalAlpha = 1;
 }
 function wrapLines(ctx, text, w) {

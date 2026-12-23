@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { createServer } = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
-const { RESUME_URL } = require('./lib/site.cjs');
+const { RESUME_URL, PAGES } = require('./lib/site.cjs');
 async function assertDriveClick(page, selector) {
   let seen;
   const requested = new Promise(resolve => { seen = resolve; });
@@ -30,7 +30,7 @@ async function assertDriveClick(page, selector) {
 const docs = path.resolve(__dirname, '../docs');
 const server = createServer((req, res) => {
   if (new URL(req.url, 'http://localhost').pathname === '/slow.html') {
-    const html = fs.readFileSync(path.join(docs, 'index.html'), 'utf8');
+    const html = fs.readFileSync(path.join(docs, 'normal.html'), 'utf8');
     const split = html.lastIndexOf('<script>');
     res.setHeader('Content-Type', 'text/html');
     res.write(html.slice(0, split));
@@ -49,13 +49,13 @@ const server = createServer((req, res) => {
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const browser = await launchBrowser();
   try {
-    const base = 'http://127.0.0.1:' + server.address().port + '/';
+    const base = 'http://127.0.0.1:' + server.address().port + '/', home = base + PAGES.DESK;
     for (const width of [320, 393, 768, 1100, 1440, 1920]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(base + '#/work');
+      await page.goto(home + '#/work');
       // the header has no inline links: every section is in the menu
       assert.equal(await page.locator('#topbar nav a').count(), 0);
       assert.equal((await page.locator('#navBody .drawer-link .dl-name').nth(1).textContent()).trim(), 'Work');
@@ -82,7 +82,7 @@ const server = createServer((req, res) => {
         }
         assert.equal(await page.locator('#printCv, [data-rec-open]').count(), 0, 'no print or notes launcher');
       }
-      await page.goto(base + '#/work');
+      await page.goto(home + '#/work');
       await page.waitForTimeout(400);
       await page.evaluate(() => window.scrollTo({ top: 450, behavior: 'instant' }));
       await page.waitForTimeout(150);
@@ -130,7 +130,7 @@ const server = createServer((req, res) => {
     const loaderPage = await loaderContext.newPage();
     await loaderPage.clock.install();
     await loaderPage.clock.pauseAt(new Date());
-    await loaderPage.goto(base);
+    await loaderPage.goto(home);
     const firstFact = await loaderPage.locator('#vloadFact:not(:empty)').innerText();
     assert.equal(firstFact.trim().split(/\s+/).length, 10);
     // the wave is a compositor animation, so it keeps moving while the page parses
@@ -153,7 +153,7 @@ const server = createServer((req, res) => {
       seenFacts.add(fact);
     }
     const siblingPage = await loaderContext.newPage();
-    await siblingPage.goto(base);
+    await siblingPage.goto(home);
     assert(!seenFacts.has(await siblingPage.locator('#vloadFact:not(:empty)').innerText()), 'new tabs share session fact history');
     await siblingPage.close();
     await loaderPage.locator('#loaderSkip').click();
@@ -164,7 +164,7 @@ const server = createServer((req, res) => {
     const blockedPage = await cookieBlocked.newPage();
     const blockedFacts = new Set();
     for (let i = 0; i < 8; i++) {
-      await blockedPage.goto(base);
+      await blockedPage.goto(home);
       const fact = await blockedPage.locator('#vloadFact:not(:empty)').innerText();
       assert(!blockedFacts.has(fact), 'blocked cookies retain tab-session non-repetition');
       blockedFacts.add(fact);
@@ -173,7 +173,7 @@ const server = createServer((req, res) => {
     const simultaneous = await browser.newContext({ reducedMotion: 'reduce' });
     await simultaneous.addInitScript(() => { Math.random = () => 0; });
     const tabs = await Promise.all(Array.from({ length: 6 }, () => simultaneous.newPage()));
-    await Promise.all(tabs.map(tab => tab.goto(base)));
+    await Promise.all(tabs.map(tab => tab.goto(home)));
     const simultaneousFacts = await Promise.all(tabs.map(async tab => {
       await tab.locator('#vloadFact:not(:empty)').waitFor();
       return tab.locator('#vloadFact:not(:empty)').innerText();
@@ -183,7 +183,7 @@ const server = createServer((req, res) => {
     for (const width of [320, 393, 768, 1440]) {
       const controls = await browser.newContext({ viewport: { width, height: 851 }, reducedMotion: 'reduce' });
       const controlsPage = await controls.newPage();
-      await controlsPage.goto(base);
+      await controlsPage.goto(home);
       await controlsPage.locator('#vload').waitFor({ state: 'hidden' });
       const skip = await controlsPage.locator('#scrollCue').boundingBox();
       const resume = await controlsPage.locator('.intro-resume').boundingBox();
@@ -196,11 +196,11 @@ const server = createServer((req, res) => {
     console.log('PASS rotating ten-word facts, fast-load reading time, waveform, explicit skip, side-by-side controls and new email');
     const stalledContext = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: 'reduce' });
     const stalledPage = await stalledContext.newPage();
-    const loaderHtml = fs.readFileSync(path.join(docs, 'index.html'), 'utf8');
-    await stalledPage.route('**/loader-only.html', route => route.fulfill({ contentType: 'text/html', body: loaderHtml.slice(0, loaderHtml.lastIndexOf('<script>')) }));
+    const loaderHtml = fs.readFileSync(path.join(docs, 'normal.html'), 'utf8');
+    await stalledPage.route('**/loader-only.html*', route => route.fulfill({ contentType: 'text/html', body: loaderHtml.slice(0, loaderHtml.lastIndexOf('<script>')) }));
     await stalledPage.clock.install();
     await stalledPage.clock.pauseAt(new Date());
-    await stalledPage.goto(base + 'loader-only.html');
+    await stalledPage.goto(base + 'loader-only.html?view=desk');
     const stalledFact = await stalledPage.locator('#vloadFact:not(:empty)').innerText();
     const staticWave = await stalledPage.locator('#vloadWave').innerHTML();
     await stalledPage.clock.runFor(4400);
@@ -215,20 +215,20 @@ const server = createServer((req, res) => {
     console.log('PASS slow-load fact rotation, reduced-motion waveform and stalled-script escape');
     const intro = await browser.newContext({ viewport: { width: 393, height: 851 } });
     const introPage = await intro.newPage();
-    await introPage.goto(base);
+    await introPage.goto(home);
     await introPage.locator('#vload').waitFor({ state: 'hidden' });
     await assertDriveClick(introPage, '.intro-resume');
     await intro.close();
     const firstLoadResume = await browser.newContext({ viewport: { width: 393, height: 851 } });
     const firstLoadPage = await firstLoadResume.newPage();
-    await firstLoadPage.goto(base, { waitUntil: 'commit' });
+    await firstLoadPage.goto(home, { waitUntil: 'commit' });
     await firstLoadPage.locator('.vload-actions a').waitFor({ state: 'visible' });
     await assertDriveClick(firstLoadPage, '.vload-actions a');
     await firstLoadResume.close();
     for (const action of ['skip', 'resume']) {
       const slow = await browser.newContext({ viewport: { width: 393, height: 851 } });
       const slowPage = await slow.newPage();
-      await slowPage.goto(base + 'slow.html', { waitUntil: 'commit' });
+      await slowPage.goto(base + 'slow.html?view=desk', { waitUntil: 'commit' });
       await slowPage.locator('#loaderSkip').waitFor();
       assert.equal(await slowPage.locator('#view h1').count(), 0, 'main script has not arrived yet');
       if (action === 'skip') {
@@ -241,7 +241,7 @@ const server = createServer((req, res) => {
     }
     const experience = await browser.newContext({ viewport: { width: 1100, height: 700 } });
     const experiencePage = await experience.newPage();
-    await experiencePage.goto(base + '#/experience');
+    await experiencePage.goto(home + '#/experience');
     await experiencePage.waitForTimeout(600);
     await experiencePage.evaluate(() => window.scrollTo({ top: 1800, behavior: 'instant' }));
     await experiencePage.waitForTimeout(500);
@@ -257,7 +257,7 @@ const server = createServer((req, res) => {
     await experience.close();
     const bypass = await browser.newContext({ viewport: { width: 393, height: 851 } });
     const bypassPage = await bypass.newPage();
-    await bypassPage.goto(base);
+    await bypassPage.goto(home);
     if (await bypassPage.locator('#loaderSkip').isVisible()) await bypassPage.locator('#loaderSkip').click();
     else await bypassPage.locator('#scrollCue').click();
     await bypassPage.waitForFunction(() => scrollY > 200 && getComputedStyle(document.getElementById('stage')).opacity === '0');
@@ -265,7 +265,7 @@ const server = createServer((req, res) => {
     console.log('PASS normal-motion intro résumé link and immediate bypass');
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
-    await page.goto(base + '#/');
+    await page.goto(home + '#/');
     let mode = 'failure';
     const requests = [];
     await page.route('**/api/chat', route => {
@@ -334,7 +334,7 @@ const server = createServer((req, res) => {
     await context.close();
     const nojs = await browser.newContext({ javaScriptEnabled: false });
     const fallback = await nojs.newPage();
-    await fallback.goto(base);
+    await fallback.goto(home);
     assert(await fallback.locator('.offline-profile a[href^="mailto:"]').isVisible());
     await nojs.close();
     const storage = await browser.newContext({ reducedMotion: 'reduce' });
@@ -344,7 +344,7 @@ const server = createServer((req, res) => {
     });
     const safe = await storage.newPage();
     await safe.route('**/vendor/*', route => route.abort());
-    await safe.goto(base + '#/work');
+    await safe.goto(home + '#/work');
     assert.equal(await safe.locator('#view h1').count(), 1);
     assert.equal(await safe.locator('#view .rcard').count(), 5);
     await storage.close();

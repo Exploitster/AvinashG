@@ -1,5 +1,6 @@
 /**
- * Responsive + interaction QA for the built portfolio (docs/index.html).
+ * Responsive + interaction QA for the built portfolio: the start page (the
+ * keyboard, docs/index.html) and the normal version (docs/normal.html).
  *
  * Runs the real deployed file through a device matrix and asserts the things
  * that actually break on phones: horizontal overflow, tap target size, unread-
@@ -7,13 +8,13 @@
  * interactions work by tap rather than hover.
  *
  * Usage: node scripts/qa-responsive.cjs
- *        QA_PAGE=v2.html node scripts/qa-responsive.cjs   (the keyboard version)
+ *        QA_PAGE=normal.html node scripts/qa-responsive.cjs   (the normal version)
  *        QA_THEME=light node scripts/qa-responsive.cjs    (either page, in light mode)
  */
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
 const { RESUME_URL } = require("./lib/site.cjs");
 
-// served over HTTP, as visitors get it: the keyboard version (QA_PAGE=v2.html)
+// served over HTTP, as visitors get it: the keyboard
 // fetches its 3D hand models, which a file:// page is not allowed to
 let FILE;
 
@@ -23,9 +24,9 @@ const ROUTES = [
   "#/work/yapita-health", "#/work/events-fusion",
   "#/lab", "#/thinking", "#/about", "#/resume", "#/contact",
 ];
-// the keyboard version (v2.html) puts the whole site on one keyboard, so it
+// the keyboard puts the whole site on one keyboard, so it
 // also has a page for each part the homepage carried
-const V2 = /v2/.test(process.env.QA_PAGE || "");
+const V2 = !/^normal\.html/.test(process.env.QA_PAGE || "");
 if (V2) ROUTES.push("#/trip", "#/youtube", "#/rate", "#/lab/0");
 // light or dark, seeded into the stored choice both pages read before first
 // paint, so every check below (contrast above all) runs in that theme
@@ -183,7 +184,7 @@ function audit(isTouch) {
 
 (async () => {
   const { server, base } = await serveDocs();
-  FILE = base + (process.env.QA_PAGE || "index.html");
+  FILE = base + (process.env.QA_PAGE || "");
   const browser = await launchBrowser();
 
   for (const d of DEVICES) {

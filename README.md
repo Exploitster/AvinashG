@@ -10,23 +10,25 @@ Live at **https://expoitster.github.io/AvinashG/**
 
 ## How it is built
 
-One authored file, no framework and no bundler:
+Two authored files, no framework:
 
-- **`design/avinash-console.html`** — the site. Markup, CSS, data, views and
-  the scroll-motion engine, in a single file of plain JavaScript.
-- **`docs/index.html`** — generated output, served by GitHub Pages. Never edit
-  it directly.
+- **`design/v2/avinash-laptop.html`** — the start page: the whole site on one
+  3D keyboard, built to `docs/index.html`. Its three.js scenes sit beside it.
+- **`design/avinash-console.html`** — the normal version, built to
+  `docs/normal.html`. Markup, CSS, data, views and the scroll-motion engine,
+  in a single file of plain JavaScript.
+- **`docs/`** — generated output. Never edit it directly.
 
-The source is authored as a fragment because the Claude Artifact host supplies
+The sources are authored as fragments because the Claude Artifact host supplies
 the surrounding document; GitHub Pages does not. The build step adds that
 shell — the viewport meta especially, without which phones render the page at
 a 980px fallback width:
 
 ```bash
-node scripts/build-site.mjs      # design/avinash-console.html -> docs/index.html
+node scripts/build-site.mjs      # design/ -> docs/
 ```
 
-Commit the regenerated `docs/index.html` alongside any source change.
+Commit the regenerated `docs/` alongside any source change.
 `.github/workflows/deploy-pages.yml` publishes `docs/` on every push to
 `main`, and `docs/.nojekyll` keeps Pages from running it through Jekyll.
 
