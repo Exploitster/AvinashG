@@ -9,9 +9,6 @@
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"></script>
 
-<!-- The keyboard is the page, so its scene starts downloading with the HTML. -->
-<link rel="preload" as="script" href="vendor/v2-scene.js?v=V2_SCENE_HASH" media="(prefers-reduced-motion: no-preference)">
-
 <!-- Old links: ?view=normal was the normal version before it had its own page. -->
 <script>if (/[?&]view=normal(&|$)/.test(location.search)) location.replace("normal.html" + location.hash);</script>
 <script>try { var t = localStorage.getItem("site-theme"); if (t === null) { t = localStorage.getItem("v2-theme"); if (t) localStorage.setItem("site-theme", t); } if (t === "light") document.documentElement.setAttribute("data-theme", "light"); } catch (e) { /* storage blocked: dark */ }</script>
@@ -3801,6 +3798,24 @@
   </div>
   <button type="button" class="kbs-cue" id="kbCue">Scroll to explore<i aria-hidden="true"></i></button>
 </div>
+<script>
+  /* The keyboard is the page, so its scene starts downloading while the rest
+     of the HTML arrives, but only where it can run: with reduced motion or no
+     WebGL the flat keyboard needs none of it. window.__kbGL keeps the answer,
+     so the main script does not open a second WebGL context to ask again. */
+  (function () {
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    try {
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2") || c.getContext("webgl");
+      window.__kbGL = !!gl;
+      var lose = gl && gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext();
+    } catch (e) { window.__kbGL = false; }
+    if (!window.__kbGL) return;
+    var l = document.createElement("link");
+    l.rel = "preload"; l.as = "script"; l.href = "vendor/v2-scene.js?v=V2_SCENE_HASH";
+    document.head.appendChild(l);
+  })();
+</script>
 <div class="kbs-veil" aria-hidden="true"></div>
 <!-- an open page's header: which key it came from, and the way back -->
 <div class="sheet-bar" id="panelBar" hidden>
@@ -6748,7 +6763,7 @@ function bootPortfolio() {
   var KB_ZOOM = 1, KB_SEG = 0.85;
   // asked once: every probe is a WebGL context of its own, and browsers drop
   // the oldest live one past their limit, which may be a scene on screen
-  var kbGL = null;
+  var kbGL = window.__kbGL == null ? null : window.__kbGL;
   function kbCanWebGL() {
     if (kbGL === null) {
       try {
