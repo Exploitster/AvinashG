@@ -89,11 +89,16 @@ npm test && node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_
 ```
 
 Green means 13 devices x 19 routes (keyboard) and 13 x 15 (normal version)
-with 0 failures and 0 warnings. Then the keyboard's own checks:
+with 0 failures and 0 warnings. Then the keyboard's own checks, and that everything which moves in on scroll
+comes to rest in place:
 
 ```
-node scripts/qa-v2.cjs
+node scripts/qa-v2.cjs && node scripts/qa-reveals.cjs
 ```
+
+Both long ones split into independent parts that can run side by side:
+`QA_SHARD=1/3` for the audit, and `QA_PART=opening` (or `desktop`, `phone`,
+`choices`) for `qa-v2`.
 
 ### The keyboard opens on the desk
 

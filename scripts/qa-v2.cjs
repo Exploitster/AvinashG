@@ -116,13 +116,19 @@ async function faceContrast(page, id) {
 /* the smallest type on the monitor, in CSS pixels on screen */
 const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); return { layout: s.layout, px: s.minFont / s.canvasH * s.projH }; });
 
+/* QA_PART=opening, desktop, phone or choices runs that part alone. They do not
+   depend on each other, so they can run side by side. */
+const PARTS = ["opening", "desktop", "phone", "choices"], only = process.env.QA_PART;
+assert.ok(!only || PARTS.includes(only), "QA_PART is one of " + PARTS.join(", "));
+const part = name => !only || only === name;
+
 (async () => {
   const { server, base } = await serveDocs();
   const browser = await launchBrowser({ args: ["--enable-unsafe-swiftshader"] });
   try {
     /* ---- the first thing anyone sees is the desk: a picture of it until the
        3D is up, in the same place, with no loader and no page of text ---- */
-    await Promise.all([[1440, 900, "dark"], [1024, 768, "light"], [800, 1280, "dark"], [393, 851, "light"]].map(async ([w, h, theme]) => {
+    if (part("opening")) await Promise.all([[1440, 900, "dark"], [1024, 768, "light"], [800, 1280, "dark"], [393, 851, "light"]].map(async ([w, h, theme]) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h } });
       await ctx.addInitScript(t => localStorage.setItem("site-theme", t), theme);
       const page = await ctx.newPage();
@@ -161,7 +167,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       console.log("PASS opens straight on the desk at " + w + "x" + h + " " + theme + "; picture and 3D differ by " + diff.toFixed(1) + " of 255");
       await ctx.close();
     }));
-    {
+    if (part("opening")) {
       // earlier addresses land where they used to point
       const page = await browser.newPage();
       await page.goto(base + "v2.html#/about");
@@ -174,7 +180,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     }
 
     /* ---- desktop: the 3D keyboard ---- */
-    {
+    if (part("desktop")) {
       const { context, page, errors, warnings } = await open(browser, base, {});
       await page.waitForSelector("body.kb-ready", { timeout: 90000 });
       const map = await page.evaluate(() => __kbMap);
@@ -435,7 +441,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     }
 
     /* ---- phone: the same keyboard, zoomed to one area at a time ---- */
-    {
+    if (part("phone")) {
       const { context, page, errors } = await open(browser, base, { context: { viewport: { width: 393, height: 851 }, hasTouch: true, isMobile: true } });
       await page.waitForSelector("body.kb-ready", { timeout: 90000 });
       const map = await page.evaluate(() => __kbMap);
@@ -476,7 +482,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     }
 
     /* ---- the checkpoint is marked by its backlight; the room changes with the theme ---- */
-    {
+    if (part("phone")) {
       const { context, page, errors } = await open(browser, base, {});
       await page.waitForSelector("body.kb-ready", { timeout: 90000 });
       const map = await page.evaluate(() => __kbMap);
@@ -528,7 +534,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     }
 
     /* ---- phones: a short card with See more, and a legible monitor ---- */
-    for (const [w, h] of [[390, 844], [768, 1024]]) {
+    if (part("phone")) for (const [w, h] of [[390, 844], [768, 1024]]) {
       const { context, page, errors } = await open(browser, base, { context: { viewport: { width: w, height: h }, hasTouch: true, isMobile: true } });
       await page.waitForSelector("body.kb-ready", { timeout: 90000 });
       const f = await screenFloor(page);
@@ -564,7 +570,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     }
 
     /* ---- one theme for both versions; switching versions stays in this tab ---- */
-    {
+    if (part("choices")) {
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
       const page = await ctx.newPage();
       await page.goto(base + PAGES.NORMAL + "#/");
@@ -602,7 +608,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
     }
 
     /* ---- AE2 fallbacks: reduced motion, and no WebGL ---- */
-    for (const [name, opts] of [["reduced motion", { context: { reducedMotion: "reduce" } }], ["no WebGL", { init: noWebGL }]]) {
+    if (part("choices")) for (const [name, opts] of [["reduced motion", { context: { reducedMotion: "reduce" } }], ["no WebGL", { init: noWebGL }]]) {
       const { context, page, errors, requests } = await open(browser, base, opts);
       await page.waitForSelector("body.kb-flat");
       const map = await page.evaluate(() => __kbMap);

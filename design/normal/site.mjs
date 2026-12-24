@@ -17,14 +17,16 @@ import { markInk } from "./ink.mjs";
 import { buildMapUi } from "./page-map.mjs";
 import "./search.mjs";
 
+// the ride is on the home page's footer only
+function showRide() { rideShow((window.location.hash || "#/") === "#/"); }
+
 export function startNormal() {
   startAsk();
   startStory();
   startMotion();
-  renderFooter("3D hands on the ride:");
   startRouter({
     view: function (route) { return route === "#/" ? viewHome() : null; },
-    leaving: function () { rideShow((window.location.hash || "#/") === "#/"); },
+    leaving: showRide,
     drawn: function () {},
     shown: function (route) {
       askBind();
@@ -36,6 +38,11 @@ export function startNormal() {
     scrollTo: function (y) { window.scrollTo({ top: y, behavior: "instant" }); },
     landed: function () { return false; }
   });
-  startDust();
+  // below and behind the page, so it need not hold up the page's first paint
+  setTimeout(function () {
+    renderFooter("3D hands on the ride:");
+    showRide();
+    startDust();
+  }, 0);
   onTheme(markInk);
 }

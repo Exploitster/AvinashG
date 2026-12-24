@@ -321,6 +321,8 @@ test('footer ratings are validated, stored and readable only with the admin key'
   assert.equal((await post({ rating: 0 })).status, 400, 'rating below 1 is refused');
   assert.equal((await post({ rating: 9 })).status, 400, 'rating above 6 is refused');
   assert.equal((await post({ rating: 4, note: 'nice', wantsPortfolio: true, contact: 'x' })).status, 201);
+  // two ratings in the same millisecond have no newest
+  await new Promise(resolve => setTimeout(resolve, 5));
   assert.equal((await post({ rating: 6, note: 'loved the ride', wantsPortfolio: true, contact: 'me@example.com' })).status, 201);
 
   const rows = [...saved.values()].map(v => JSON.parse(v));

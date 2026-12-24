@@ -3,7 +3,7 @@ import { el, reduceMotion } from "./dom.mjs";
 import { closeTransient } from "./dialogs.mjs";
 import { preparePageLinks } from "./links.mjs";
 import { opening, motionRoute, refreshLayout, settleAt } from "../motion/engine.mjs";
-import { hasGsap } from "../motion/gsap.mjs";
+import { adoptGsap, hasGsap } from "../motion/gsap.mjs";
 import { countUp } from "../motion/counters.mjs";
 import { bindLab } from "../features/latency-lab.mjs";
 import { bindMap } from "../features/capability-map.mjs";
@@ -118,6 +118,7 @@ function render(page) {
   page.leaving();
   var backTo = enter(route);
 
+  adoptGsap();
   view.innerHTML = sectionHtml(page, route);
   page.drawn(route);
   var heading = headPage(view, route);

@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node scripts/build-site.mjs",
     "test": "node --test tests/*.test.mjs rag/worker/test/*.test.mjs",
-    "qa": "node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs && node scripts/qa-v2.cjs",
+    "qa": "node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs && node scripts/qa-v2.cjs && node scripts/qa-reveals.cjs",
     "rag:index": "node rag/scripts/build-rag-index.mjs",
     "rag:bundle": "node rag/scripts/bundle-worker.mjs"
   },

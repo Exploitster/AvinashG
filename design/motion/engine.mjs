@@ -1,6 +1,6 @@
 import { el, reduceMotion } from "../core/dom.mjs";
 import { setupReveals } from "./reveals.mjs";
-import { adoptGsap, hasGsap } from "./gsap.mjs";
+import { hasGsap } from "./gsap.mjs";
 import { setupHScroll } from "./trip-track.mjs";
 import { setupMapDraw } from "./map-draw.mjs";
 import { bindTilt } from "./tilt.mjs";
@@ -173,7 +173,6 @@ function frame() {
 
 /* A page was drawn: bind its motion. */
 export function motionRoute(isHome, backTo) {
-  if (!reduceMotion) adoptGsap();
   opening.route(isHome, backTo);
   collectLayers();
   setupReveals();
@@ -215,7 +214,10 @@ export function refreshLayout() {
    them. */
 export function startMotion() {
   if (!reduceMotion) document.body.classList.add("anim");
-  var timer = null, width = window.innerWidth;
+  // the width is read once the page has settled: asked for now, it would
+  // make the browser lay out a page that is about to be drawn over
+  var timer = null, width = 0;
+  function settled() { width = window.innerWidth; remeasure(); }
   window.addEventListener("resize", function () {
     // a phone's browser bars change the height during a scroll: not a new layout
     if (window.innerWidth === width && window.innerWidth <= 780) return;
@@ -224,6 +226,6 @@ export function startMotion() {
     timer = setTimeout(remeasure, 140);
   });
   // late assets change geometry, so re-measure once settled
-  if (document.readyState === "complete") setTimeout(remeasure, 60);
-  else window.addEventListener("load", function () { setTimeout(remeasure, 60); });
+  if (document.readyState === "complete") setTimeout(settled, 60);
+  else window.addEventListener("load", function () { setTimeout(settled, 60); });
 }
