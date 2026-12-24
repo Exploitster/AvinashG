@@ -26,7 +26,7 @@ const OUT = resolve(root, "rag/worker/src/index-data.json");
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const EMBED_MODEL = "gemini-embedding-001";
-const EMBED_DIM = 768; // Matryoshka truncation: keeps index small; must match worker.js's request
+const EMBED_DIM = 768; // Matryoshka truncation: keeps index small; must match EMBED_DIM in ../worker/src/passages.mjs
 const API_KEY = process.env.GEMINI_API_KEY;
 
 if (!DRY_RUN && !API_KEY) {

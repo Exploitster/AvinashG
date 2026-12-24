@@ -1,0 +1,212 @@
+/* ---------- abstract plates ----------
+   Stand-ins for photography. Deliberately non-photographic so nothing
+   pretends to be a real memory; swap for real images when they exist. */
+.plate {
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground-2);
+  border: 1px solid var(--rule);
+  aspect-ratio: 4 / 3;
+}
+.plate svg { display: block; width: 100%; height: 100%; }
+.plate figcaption {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 14px 16px;
+  font-size: .82rem;
+  color: var(--dim);
+  background: linear-gradient(to top, rgba(255, 255, 255,.94), rgba(255, 255, 255,0));
+}
+.plate-wide { aspect-ratio: 16 / 7; }
+
+/* a photograph in a plate's frame, cropped to the frame */
+.photo-plate { aspect-ratio: 16 / 9; background: var(--panel); }
+.photo-plate.plate-wide { aspect-ratio: 16 / 7; }
+.photo-plate img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* over a photograph a light fade vanishes into bright skies; a dark scrim
+   keeps the caption legible on any picture */
+.photo-plate figcaption {
+  color: #F4F6F2;
+  padding-top: 36px;
+  background: linear-gradient(to top, rgba(6, 18, 10, .82), rgba(6, 18, 10, 0));
+}
+
+/* the drawn artwork drifts against its frame as the section scrolls */
+.plate .art { transform: translate3d(0, calc((var(--p, .5) - .5) * -26px), 0); }
+
+/* ---------- live products ---------- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px;
+  padding: 0; margin: -1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+.live-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 18px; }
+.live-card {
+  display: flex;
+  flex-direction: column;
+  padding: 24px;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color .3s, transform .5s var(--md-ease);
+}
+.live-card:hover, .live-card:focus-visible { border-color: var(--signal); transform: translateY(-4px); }
+.live-head { display: flex; align-items: center; gap: 14px; }
+
+/* fixed box, so a favicon of any shape or size cannot break the layout */
+.mark-chip {
+  position: relative;
+  flex: none;
+  width: var(--chip, 34px);
+  height: var(--chip, 34px);
+  display: grid;
+  place-items: center;
+  background: var(--ground-2);
+  border: 1px solid var(--rule-2);
+  overflow: hidden;
+}
+.mark-chip img {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 4px;
+  /* product logos are drawn for a white page (BlankStore's is black ink) */
+  background: #fff;
+}
+.mark-word {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: calc(var(--chip, 34px) * .46);
+  color: var(--signal);
+}
+
+.live-name { font-family: var(--f-display); font-size: 1.1rem; font-weight: 600; }
+.live-kind { margin-top: 3px; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; color: var(--dim-2); }
+.live-blurb { margin-top: 16px; color: var(--dim); font-size: .92rem; font-weight: 400; line-height: 1.6; }
+.live-go { margin-top: auto; padding-top: 18px; font-size: .88rem; color: var(--dim-2); }
+.live-card:hover .live-go { color: var(--signal); }
+.live-go::after { content: " ↗"; }
+
+/* inline "visit the live site" button used inside case studies */
+.visit {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 48px;
+  margin-top: 22px;
+  padding: 10px 16px;
+  border: 1px solid var(--signal-deep);
+  background: rgba(var(--signal-rgb), .09);
+  color: var(--signal);
+  text-decoration: none;
+  font-size: .92rem;
+  transition: background-color .2s, border-color .2s;
+}
+.visit:hover { background: rgba(var(--signal-rgb), .16); border-color: var(--signal); }
+.visit::after { content: "↗"; opacity: .7; }
+
+/* ---------- results cards ---------- */
+.results { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+.rcard {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  padding: 28px 26px 22px;
+  text-decoration: none;
+  color: inherit;
+  overflow: hidden;
+  transition: border-color .3s, transform .5s var(--md-ease);
+}
+.rcard:hover, .rcard:focus-visible { border-color: var(--signal); transform: translateY(-5px); }
+.rcard-label { font-size: .8rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); }
+.rcard h3 { margin-top: 14px; font-size: 1.3rem; font-weight: 600; }
+.rcard-figs { display: flex; flex-wrap: wrap; gap: 16px 24px; margin-top: 22px; }
+/* labels wrap inside a figure first; a figure drops a line only when it cannot fit */
+.rcard-figs .rcard-fig { flex: 1 1 84px; max-width: max-content; }
+.rcard-fig .v {
+  font-family: var(--f-display);
+  font-size: 2rem;
+  font-weight: 600;
+  letter-spacing: -.03em;
+  color: var(--data);
+  line-height: 1;
+}
+.rcard-fig .k { margin-top: 7px; font-size: .82rem; color: var(--dim); }
+
+/* the snapshot: revealed on hover where there is a pointer, always shown
+   where there is not, so touch users are never locked out of it */
+.rcard-go { margin-top: auto; padding-top: 18px; font-size: .86rem; color: var(--dim-2); }
+.rcard:hover .rcard-go { color: var(--signal); }
+
+/* flip cards (homepage case studies): the card takes the front's height;
+   the back is laid over it, and while it shows the card grows to fit it
+   (setFlip animates a min-height), so the front never carries empty space */
+.rcard.flip { padding: 0; background: none; border: 0; overflow: visible; box-shadow: none; perspective: 1600px; cursor: pointer; }
+.rcard.flip::after { display: none; }
+.rcard.flip:hover, .rcard.flip:focus-within { transform: translateY(-5px); }
+.flip-inner { position: relative; display: grid; flex: 1; width: 100%; transform-style: preserve-3d; transition: transform .7s var(--md-ease), min-height .45s var(--md-ease); }
+.rcard.flip.is-flipped .flip-inner { transform: rotateY(180deg); }
+.flip-face {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--md-r-m);
+  box-shadow: var(--md-e1);
+  padding: 28px 26px 22px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  transition: border-color .3s, box-shadow var(--md-medium) var(--md-ease);
+}
+.flip-back { position: absolute; inset: 0; transform: rotateY(180deg); }
+.rcard.flip:hover .flip-face, .rcard.flip:focus-within .flip-face { border-color: var(--signal); box-shadow: var(--md-e3); }
+.flip-cta, .flip-back-btn {
+  display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+  min-height: 44px; padding: 10px 16px; margin-top: auto;
+  font: inherit; font-size: .86rem; color: var(--signal); cursor: pointer;
+  background: transparent; border: 1px solid var(--rule-2); border-radius: 999px;
+  transition: border-color .2s, background-color .2s;
+}
+/* the front reads like a stat card: headline up top, the numbers centred
+   straight under it, the flip button at the foot */
+.flip-front .rcard-figs { margin-top: 22px; padding-bottom: 24px; }
+.flip-front .rcard-fig .v { font-size: clamp(2rem, 2.9vw, 2.7rem); }
+.flip-front .flip-cta { margin-top: auto; }
+.flip-cta:hover, .flip-back-btn:hover { border-color: var(--signal); background: rgba(var(--signal-rgb), .08); }
+.flip-ico { display: inline-block; font-size: 1.05rem; transition: transform .5s var(--md-ease); }
+.rcard.flip:hover .flip-ico { transform: rotate(180deg); }
+.flip-list { margin: 12px 0 0; padding-left: 17px; }
+.flip-list li { color: var(--dim); font-size: .88rem; line-height: 1.5; margin-bottom: 7px; }
+.flip-list li::marker { color: var(--rule-2); }
+.flip-actions { margin-top: auto; padding-top: 10px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.flip-open {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 10px 16px;
+  font-size: .9rem; font-weight: 600; text-decoration: none;
+  color: var(--ground); background: var(--signal); border-radius: 999px;
+}
+.flip-open:hover { filter: brightness(1.08); }
+.flip-back-btn { margin-top: 0; border-color: transparent; color: var(--dim); padding-inline: 6px; }
+.flip-back-btn:hover { color: var(--signal); background: none; border-color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  .flip-inner { transition: none; }
+  .flip-ico { transition: none; }
+}
+@media print {
+  .rcard.flip .flip-inner { display: block; transform: none; }
+  .rcard.flip .flip-face { position: static; transform: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+  .rcard.flip .flip-inner { min-height: 0 !important; }
+  .flip-cta, .flip-back-btn { display: none; }
+}

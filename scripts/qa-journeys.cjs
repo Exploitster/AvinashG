@@ -1,12 +1,9 @@
 /* Browser regression checks for navigation, résumé access and assistant recovery.
  * CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/qa-journeys.cjs
  */
-const { launchBrowser } = require('./lib/browser.cjs');
+const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
 const assert = require('node:assert/strict');
-const { createServer } = require('node:http');
-const fs = require('node:fs');
-const path = require('node:path');
-const { RESUME_URL, PAGES } = require('./lib/site.cjs');
+const { RESUME_URL, PAGES, isLibrary } = require('./lib/site.cjs');
 async function assertDriveClick(page, selector) {
   let seen;
   const requested = new Promise(resolve => { seen = resolve; });
@@ -27,29 +24,13 @@ async function assertDriveClick(page, selector) {
     await popup.close();
   } finally { clearTimeout(timer); }
 }
-const docs = path.resolve(__dirname, '../docs');
-const server = createServer((req, res) => {
-  if (new URL(req.url, 'http://localhost').pathname === '/slow.html') {
-    const html = fs.readFileSync(path.join(docs, 'normal.html'), 'utf8');
-    const split = html.lastIndexOf('<script>');
-    res.setHeader('Content-Type', 'text/html');
-    res.write(html.slice(0, split));
-    setTimeout(() => { if (!res.destroyed) res.end(html.slice(split)); }, 2500);
-    return;
-  }
-  const file = path.resolve(docs, '.' + new URL(req.url, 'http://localhost').pathname);
-  if (file !== docs && !file.startsWith(docs + path.sep)) { res.writeHead(404).end(); return; }
-  try {
-    const target = fs.statSync(file).isDirectory() ? path.join(file, 'index.html') : file;
-    res.setHeader('Content-Type', target.endsWith('.js') ? 'application/javascript' : 'text/html');
-    res.end(fs.readFileSync(target));
-  } catch { res.writeHead(404).end('Not found'); }
-});
+/* the desk page's own program, which the loader has to do without for a while */
+const PROGRAM = '**/vendor/desk-*.js';
 (async () => {
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const { server, base } = await serveDocs();
   const browser = await launchBrowser();
   try {
-    const base = 'http://127.0.0.1:' + server.address().port + '/', home = base + PAGES.DESK;
+    const home = base + PAGES.DESK;
     for (const width of [320, 393, 768, 1100, 1440, 1920]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
@@ -196,11 +177,10 @@ const server = createServer((req, res) => {
     console.log('PASS rotating ten-word facts, fast-load reading time, waveform, explicit skip, side-by-side controls and new email');
     const stalledContext = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: 'reduce' });
     const stalledPage = await stalledContext.newPage();
-    const loaderHtml = fs.readFileSync(path.join(docs, 'normal.html'), 'utf8');
-    await stalledPage.route('**/loader-only.html*', route => route.fulfill({ contentType: 'text/html', body: loaderHtml.slice(0, loaderHtml.lastIndexOf('<script>')) }));
+    await stalledPage.route(PROGRAM, route => route.abort());
     await stalledPage.clock.install();
     await stalledPage.clock.pauseAt(new Date());
-    await stalledPage.goto(base + 'loader-only.html?view=desk');
+    await stalledPage.goto(home);
     const stalledFact = await stalledPage.locator('#vloadFact:not(:empty)').innerText();
     const staticWave = await stalledPage.locator('#vloadWave').innerHTML();
     await stalledPage.clock.runFor(4400);
@@ -228,7 +208,8 @@ const server = createServer((req, res) => {
     for (const action of ['skip', 'resume']) {
       const slow = await browser.newContext({ viewport: { width: 393, height: 851 } });
       const slowPage = await slow.newPage();
-      await slowPage.goto(base + 'slow.html?view=desk', { waitUntil: 'commit' });
+      await slowPage.route(PROGRAM, route => setTimeout(() => route.continue().catch(() => {}), 2500));
+      await slowPage.goto(home, { waitUntil: 'commit' });
       await slowPage.locator('#loaderSkip').waitFor();
       assert.equal(await slowPage.locator('#view h1').count(), 0, 'main script has not arrived yet');
       if (action === 'skip') {
@@ -343,11 +324,11 @@ const server = createServer((req, res) => {
       Storage.prototype.setItem = () => { throw new Error('storage blocked'); };
     });
     const safe = await storage.newPage();
-    await safe.route('**/vendor/*', route => route.abort());
+    await safe.route(isLibrary, route => route.abort());
     await safe.goto(home + '#/work');
     assert.equal(await safe.locator('#view h1').count(), 1);
     assert.equal(await safe.locator('#view .rcard').count(), 5);
     await storage.close();
     console.log('PASS assistant success, failure, retry, source validation, malformed responses, offline, timeout, cancellation, keyboard focus, blocked storage, missing libraries and no-JavaScript recovery');
-  } finally { await browser.close(); server.close(); }
-})().catch(error => { console.error(error); server.close(); process.exitCode = 1; });
+  } finally { await browser.close(); if (server) server.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -2,18 +2,18 @@
   "name": "avinash-portfolio",
   "version": "0.1.0",
   "private": true,
-  "description": "Portfolio site: a single authored HTML source built into docs/ for GitHub Pages, plus the retrieval backend that answers questions about it.",
+  "description": "Portfolio site: modules, styles and templates in design/ built into static pages in docs/, plus the retrieval backend that answers questions about it.",
   "scripts": {
     "build": "node scripts/build-site.mjs",
-    "qa": "node scripts/qa-responsive.cjs",
+    "test": "node --test tests/*.test.mjs rag/worker/test/*.test.mjs",
+    "qa": "node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs && node scripts/qa-v2.cjs",
     "rag:index": "node rag/scripts/build-rag-index.mjs",
     "rag:bundle": "node rag/scripts/bundle-worker.mjs"
   },
   "devDependencies": {
     "clean-css": "^5.3.3",
     "esbuild": "^0.28.2",
-    "playwright": "^1.63.0",
-    "terser": "^5.51.2"
+    "playwright": "^1.63.0"
   },
   "dependencies": {
     "@webxr-input-profiles/assets": "^1.0.20",

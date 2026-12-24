@@ -1,48 +1,74 @@
 # Working in this repo
 
-This is **not** a framework app. There is no bundler, no build step for the
-site's JavaScript, and no component tree. Treat anything that assumes
-Next.js, React, or a `src/` directory as out of date — that draft was removed
-once the single-file site replaced it.
+This is **not** a framework app. There is no React, no Next.js and no `src/`
+directory. It is plain JavaScript modules, plain CSS and HTML templates, put
+together by one build script (esbuild) into static files.
 
 ## The one rule that matters
 
-The site has two pages, each written as one file: markup, CSS, data, views and
-the motion engine, in plain ES5-style JavaScript with no build step.
-
-| Address | Source | Built to |
-| --- | --- | --- |
-| `/`, the start page for everyone: the keyboard | `design/v2/avinash-laptop.html` | `docs/index.html` |
-| `/normal.html`, the normal version, behind the "Normal" switch | `design/avinash-console.html` | `docs/normal.html` |
-
-"The main source" below means `design/avinash-console.html`, and "v2" the
-keyboard. Old addresses still work: `/v2.html` opens the start page and
-`/?view=normal` the normal version, on the same section.
-
-Everything in `docs/` is **generated**. Never edit it by hand, it is overwritten.
-After changing the source, run:
+Edit `design/`, then build. Everything in `docs/` is **generated**: never edit
+it by hand, it is overwritten.
 
 ```
 node scripts/build-site.mjs
 ```
 
-That wrapper exists because the source is authored as a fragment (the Claude
-Artifact host supplies the document shell) while GitHub Pages does not. The
-viewport meta in particular has to be added there, or phones render the site
-at a 980px fallback width.
+| Address | Template | Program | Built to |
+| --- | --- | --- | --- |
+| `/`, the start page for everyone: the keyboard | `design/pages/keyboard.html` | `design/keyboard/main.mjs` | `docs/index.html` |
+| `/normal.html`, the normal version, behind the "Normal" switch | `design/pages/normal.html` | `design/normal/main.mjs` | `docs/normal.html` |
+| `/desk.html`, the normal version with its older opening; nothing links to it | `design/pages/desk.html` | `design/desk/main.mjs` | `docs/desk.html` |
 
-## Layout
+Old addresses still work: `/v2.html` opens the start page, `/?view=normal` the
+normal version, and `/normal.html?view=desk` the older opening, on the same
+section.
+
+## Where things are
+
+A change is made **once**: the pages share everything except what makes each
+of them itself.
+
+| Path | What it holds |
+| --- | --- |
+| `design/content/` | every word, number and link on the site, as data. `facts.json` has the résumé link and the film's times, which scripts read too |
+| `design/views/` | each section's HTML, from the content |
+| `design/features/` | parts that do something on their own: the assistant, the story player, the rating ride, the capability map, the latency lab |
+| `design/core/` | what a page runs on: the router, dialogs, the light or dark theme, the assistant's address |
+| `design/motion/` | the scroll engine, reveals, counters, the trip's sideways track |
+| `design/normal/`, `design/keyboard/`, `design/desk/` | what only that page has |
+| `design/scenes/` | the three.js scenes: the keyboard and the ride |
+| `design/styles/` | the CSS, one file per subject. A page lists the ones it uses, in cascade order |
+| `design/pages/`, `design/parts/` | the page templates, and the HTML they share |
+
+How the parts meet, and the places to add to:
+
+- **A page and the router.** `startRouter(page)` in `core/router.mjs` draws
+  every route. What differs between the versions is the adapter each passes
+  in: `normal/site.mjs` and `keyboard/pages.mjs`.
+- **A dialog** calls `addDialog` (`core/dialogs.mjs`) and gets Esc and the tab
+  trap. **A theme switch** is any button with `data-theme-switch`. Anything
+  with `data-story` opens the story.
+- **The keyboard** is one stage (`keyboard/stage.mjs`) that keeps the scene,
+  the scroll and the card in step. The rules it follows are pure modules, with
+  no page in them: `journey.mjs` (where the stops are, one gesture one stop)
+  and `keys.mjs` (the key map).
+- **A rating** is `features/rating.mjs`, pure as well; the 3D and the drawn
+  ride both draw the frames it gives.
+- Code behind an `import()` is a separate file, fetched when first needed: the
+  scenes, confetti, the hand-drawn underline and, on the keyboard, GSAP.
+
+The modules keep to ES5-style code inside (`var`, `function`), with `import`
+and `export` between them.
 
 | Path | What it is |
 | --- | --- |
-| `design/avinash-console.html` | the normal version — edit this |
 | `docs/` | generated output, served by the host |
-| `scripts/build-site.mjs` | wraps both sources into standalone pages |
+| `scripts/build-site.mjs` | builds the pages |
+| `tests/` | fast tests of the pure modules; `npm test` runs them and the assistant's, in about a second |
 | `scripts/render-kb-poster.cjs` | takes the keyboard page's opening pictures (`assets/images/desk/`) |
 | `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports; 19 routes on the keyboard, 15 on the normal version |
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
-| `design/v2/` | the keyboard, the start page: the whole site on one 3D desktop keyboard, with each page opening in a panel over it. Its own copy of the source plus the three.js scenes, which the build bundles into `docs/vendor/v2-scene.js` |
-| `scripts/qa-v2.cjs` | the keyboard version's checkpoints, key map, hand, panels, ride and fallbacks, checked in a real browser |
+| `scripts/qa-v2.cjs` | the keyboard's checkpoints, key map, hand, panels, ride and fallbacks, checked in a real browser |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Chatterbox) |
 | `film/` | story mode's film, made with Remotion; see `film/README.md` |
@@ -59,7 +85,7 @@ horizontal overflow, tap targets under 40px, type under 11.5px, content stuck
 mid-transition, rendered `undefined`, and leaked CSS escape sequences.
 
 ```
-node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs
+npm test && node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs
 ```
 
 Green means 13 devices x 19 routes (keyboard) and 13 x 15 (normal version)
@@ -85,17 +111,18 @@ Lighthouse and PageSpeed draw WebGL on the CPU, so the start page scores about
 55 for performance there however fast it is on a real graphics card. Judge it by
 first and largest paint, and hold the normal version to the 90 / 95 targets.
 
-`design/v2/avinash-laptop.html` is a copy of the main source, so a content
-change must be made in both. The build fails if their `RESUME_URL` or
-`STORY_FILM` differ.
+The scene compiles its shaders in the background before its first frame
+(`compileAsync`, in both scenes). A material added later than that stops the
+page while it compiles, so create materials while mounting.
 
-In v2 the keys are a table, `KB_KEYS`, and the scroll order is `KB_ORDER`,
-both in `design/v2/avinash-laptop.html`. A new section needs a key there.
+The keys are a table, `KEYS`, and the scroll order is `ORDER`, both in
+`design/keyboard/keys.mjs`. A new section needs a key there; `npm test` checks
+that every key leads somewhere.
 Content keys show only a logo or icon. The company logos are SVGs in
 `assets/images/logos/` (`*-mark.svg`, `yapita-word.svg`, `aiesec.svg`): the
 official files where the company publishes one, otherwise traced or drawn
 to the published mark. They stay sharp at any zoom. A logo with white in it
-(Masters' Union) sits on a black square (`dark: true` in `KB_KEYS`), the way
+(Masters' Union) sits on a black square (`dark: true` in `KEYS`), the way
 the company shows it.
 
 Logo faces are unlit (`MeshBasicMaterial` at `LOGO_LEVEL` in `kb-scene.mjs`),
@@ -104,13 +131,13 @@ keep their own colours in both themes. White tiles (`tile: true`) use the
 slightly lower `TILE_LEVEL`.
 
 v2's home scroll glides from stop to stop with Lenis and its Snap add-on
-(MIT, bundled into `v2-scene.js`), not CSS scroll snap. One wheel gesture or
-one swipe moves exactly one stop: `kbGesture`, Lenis's `virtualScroll` hook,
-takes every wheel and touch event, steps with `kbStepStop`, and swallows the
-rest of the gesture (a coasting trackpad flick, a burst of wheel notches)
-until the glide has landed. `qa-v2` checks both. Pages open in a sheet
+(MIT, `keyboard/glide.mjs`), not CSS scroll snap. One wheel gesture or
+one swipe moves exactly one stop: `glide.mjs` hands every wheel and touch event
+to the journey (`journey.mjs`), which says whether to step and spends the rest
+of the gesture (a coasting trackpad flick, a burst of wheel notches) until the
+glide has landed. `tests/journey.test.mjs` and `qa-v2` check both. Pages open in a sheet
 (`#panelBar` header with Close, then `#view`); its CSS classes are `sheet-*`
-because the copied source already uses `panel-*` inside pages. The résumé is
+because the pages already use `panel-*`. The résumé is
 not a key: the bottom dock holds View résumé (left), the Ask bar (middle) and
 Top view (right) on every page.
 
@@ -119,7 +146,7 @@ Top right on the keyboard (`#kbTools`) are the view options:
   and no desk intro (`body.normal-view`): it opens on the hero. Its header has a
   Normal / Interactive switch (`.mode-switch`; Interactive goes back to the start
   page in the same tab), and "Hear my story" sits in the menu drawer
-  (`#drawerStory`). `normal.html?view=desk` still shows the homepage's older
+  (`#drawerStory`). `desk.html` still shows the homepage's older
   opening, a loader and then a zoom into a drawn desk. Nothing links to it, but
   the journey, performance and refinement checks cover it.
 - **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
@@ -130,8 +157,8 @@ Top right on the keyboard (`#kbTools`) are the view options:
 - **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
   so every page follows. The mint bands keep their own tokens, and the story
   player stays dark. The choice is shared by both versions: one
-  `localStorage` key, `site-theme`, read by an identical pre-paint script in
-  each source's head (it carries over an old `v2-theme` once). The normal
+  `localStorage` key, `site-theme`, read before the first paint by the script in
+  `design/parts/head.html` (it carries over an old `v2-theme` once). The normal
   view has the same switch in its header (`#themeToggle`, in the menu drawer
   as `#drawerTheme` under 420px). Light mode is a soft paper (`#E6E3DC`), not
   white, with dark green text that passes AA. `kbApi.theme(light)` changes
@@ -153,7 +180,7 @@ the bloom spreads a NaN over the whole frame, which renders black.
 The monitor shows the headshot (`avinash-portrait-768.webp`), the headline
 typed letter by letter, then the name, the role and "Metacognist &
 Philomath" (`setScreen` and `drawHero` in
-`kb-scene.mjs`, text from `KB_HERO` in the page). It has no buttons or small
+`kb-scene.mjs`, text from `HERO` in `keyboard/stage.mjs`). It has no buttons or small
 text, since nothing on it can be clicked. Phones and tablets get a larger
 layout (`HERO_LAYOUT.compact`); `qa-v2` keeps its smallest type at 11.5 CSS
 px or more on screen. A checkpoint's screen replaces it while the camera is
@@ -178,8 +205,8 @@ at the back. No free model was realistic enough and unbranded.
 The header holds the name (left) and, on the right, Hear my story (or the
 version switch), Let's connect, the theme switch and Menu. Every section
 (Home, Work, Experience, About, résumé, Contact) is in the menu drawer
-(`MENU`, built by `renderMenu`), at every width. There is no location or clock
-HUD. The footer still lists the main pages from `NAV`.
+(`MENU` in `content/sections.mjs`, built by `normal/menu.mjs`), at every width. There is no location or clock
+HUD. The footer still lists the main pages from `NAV`, beside it.
 
 The rating ride's far valley is a CC0 photograph
 (`assets/images/places/himalaya-trek-backdrop.webp`, see its CREDITS) on a
@@ -191,20 +218,20 @@ a maker's website.
 ## Finding your way (normal view)
 
 The homepage has a section map built from its sections at render time
-(`paintPageMap` and `.pagemap` at 1180 px and up, `.mappill` below). `paintMap`
-is a different thing: it paints the capability map. Search (`findOpen`) opens
+(`normal/page-map.mjs`; `.pagemap` at 1180 px and up, `.mappill` below). The
+capability map (`features/capability-map.mjs`) is a different thing. Search
+(`normal/search.mjs`) opens
 with Cmd/Ctrl+K, `/`, the header button or the menu's "Search this site". The
 experience page shows its roles as a route strip (`routeStrip`). The solo trip
 pins and scrolls sideways above 760 px and stacks below it.
 
-`canvas-confetti` and `rough-notation` are copied to `docs/vendor/` by the
-build and loaded only when first needed (`loadLib`). The build also fails on a
-CSS rule nested inside another rule's braces (`checkCss`).
+The build fails on a CSS rule nested inside another rule's braces
+(`checkCss`).
 
 The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
 use a different browser binary.
 
-With `?view=desk`, the overview renders the page scaled down *inside* the monitor for
+On `desk.html`, the overview renders the page scaled down *inside* the monitor for
 the length of the intro, so anything measured before the spacer is spent
 reports the preview's dimensions rather than the layout's. The audit already
 scrolls past it; new checks must too.
@@ -221,9 +248,8 @@ so visibly rather than filling the space with plausible text. The assistant in
 `rag/` follows the same rule: it answers only from indexed site content and
 declines otherwise.
 
-The résumé link is written once: `RESUME_URL` at the top of the loader script
-in `design/avinash-console.html`. Every button, the build's no-JS fallback and
-the QA scripts read it from there.
+The résumé link is written once: `resumeUrl` in `design/content/facts.json`.
+Every button, the build's no-JS fallback and the QA scripts read it from there.
 
 ## PR previews
 
@@ -236,13 +262,12 @@ Whenever creating or updating a PR:
 
 ## Footer ride (ratings)
 
-The normal version's footer has a rev-to-rate motorbike (`rideMarkup` and `rideFrame`
-in the source). Both sources draw it in 3D with `design/v2/ride-scene.mjs`:
-the main site loads it alone from `docs/vendor/ride-scene.js` (global
-`RideScene`, stamped with `RIDE_SCENE_HASH` by the build) only when the ride
-nears the screen, so three.js stays off that page's first load. The drawn
-SVG ride is the fallback for reduced motion or no WebGL. Ratings are POSTed as `text/plain` JSON to the assistant
-Worker's `/api/feedback` route (`rag/worker/src/worker.js`). That route keeps
+The normal version's footer, and the keyboard's `#/rate`, have a rev-to-rate
+motorbike (`features/ride.mjs`). It is drawn in 3D by `scenes/ride-scene.mjs`,
+fetched only when the ride nears the screen, so three.js stays off the normal
+version's first load. The drawn SVG ride (`features/ride-drawing.mjs`) is the
+fallback for reduced motion or no WebGL. Ratings are POSTed as `text/plain` JSON to the assistant
+Worker's `/api/feedback` route (`rag/worker/src/ratings.mjs`). That route keeps
 them in the `portfolio-feedback` KV namespace, which the deploy workflow
 creates and binds (`rag/scripts/ensure-feedback-store.mjs`).
 
@@ -252,12 +277,11 @@ The owner reads ratings in either of two places:
   is set.
 
 When nothing is stored yet, the site keeps unsent ratings in localStorage and
-retries them.
+retries them (`features/rating-outbox.mjs`).
 
 ## Story mode
 
-"Hear my story" in the header opens a video player (`sv*` functions in the
-source) with YouTube-style controls: a draggable timeline with chapter
+"Hear my story" opens a video player (`features/story-player.mjs`) with YouTube-style controls: a draggable timeline with chapter
 marks, 10-second skips, speeds from 0.75x to 2x, captions on or off, and
 chapters, plus the usual keys (Space/K, J/L, arrows, C, M, F, 0-9).
 
@@ -266,8 +290,8 @@ Remotion: illustrated, animated scenes per chapter, cued word by word from
 the narration's timeline (`film/scripts/timeline.py`, Whisper word
 timestamps), so pictures, numbers, voice and captions share one clock.
 `film/render.mjs` writes `film.mp4`, its poster and a captioned copy for
-sharing in `assets/images/story/`, and updates `STORY_FILM` (length and
-chapter starts) in the source. The captions (`film.en.vtt`) come from the
+sharing in `assets/images/story/`, and updates `storyFilm` (length and
+chapter starts) in `design/content/facts.json`. The captions (`film.en.vtt`) come from the
 same timeline and keep the script's wording; `scripts/story-captions.py
 check` fails if any is more than 0.3 s out. See `film/README.md`.
 
@@ -279,6 +303,6 @@ narration is recorded per line in `assets/images/story/`
 also has Whisper check every take against the script. Names are respelled
 for the voice only (`SAY` in that script), so they are said the local way.
 
-After changing a line in `STORY`, follow "After changing the story" in
+After changing a line in `design/content/story.mjs`, follow "After changing the story" in
 `film/README.md`: re-record the line, rebuild the timeline, render the film,
 check the captions, then run `node scripts/qa-story.cjs`.

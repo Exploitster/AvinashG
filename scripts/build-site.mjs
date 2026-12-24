@@ -1,149 +1,96 @@
 #!/usr/bin/env node
 /**
- * Wraps the portfolio's two sources into standalone pages for the host.
+ * Builds the site in design/ into docs/, which the host serves as it is.
  *
- *   design/v2/avinash-laptop.html  -> docs/index.html   the keyboard, the start page
- *   design/avinash-console.html    -> docs/normal.html  the normal version
+ *   design/pages/keyboard.html -> docs/index.html   the keyboard, the start page
+ *   design/pages/normal.html   -> docs/normal.html  the normal version
+ *   design/pages/desk.html     -> docs/desk.html    its older opening
  *
- * Both are authored as fragments because the Claude Artifact host supplies the
- * document shell. The site's own host does not, so the viewport meta in
- * particular has to be added here or phones render the site at a 980px
- * fallback width.
+ * A page lists what it is made of: parts to include, stylesheets, one module.
+ * The styles are minified and inlined, so the first paint waits for nothing.
+ * The modules are bundled together, so code that two pages share is one file
+ * a visitor downloads once, and what is behind an import() (the 3D scenes,
+ * confetti, the hand-drawn underline) arrives only when it is needed.
  */
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, existsSync, readdirSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, copyFileSync, rmSync, readdirSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { dirname, resolve } from "node:path";
+import { basename, dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { minify } from "terser";
 import CleanCSS from "clean-css";
-import { createRequire } from "node:module";
+import { build as esbuild, transform } from "esbuild";
 
-const { resumeUrl, storyFilm } = createRequire(import.meta.url)("./lib/site.cjs");
+import { PROFILE } from "../design/content/profile.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const SRC = resolve(root, "design/avinash-console.html");
-const OUT = resolve(root, "docs/normal.html");
-const KB_SRC = resolve(root, "design/v2/avinash-laptop.html");
-const KB_OUT = resolve(root, "docs/index.html");
-
-const RESUME_URL = resumeUrl(readFileSync(SRC, "utf8"));
-mkdirSync(resolve(root, "docs/images"), { recursive: true });
-for (const image of ["avinash-portrait.webp", "avinash-portrait-480.webp", "avinash-portrait-768.webp", "avinash-portrait-glitch-480.webp", "avinash-portrait-glitch-768.webp", "avinash-portrait-glitch-960.webp", "share-card.jpg"]) {
-  copyFileSync(resolve(root, "assets/images", image), resolve(root, "docs/images", image));
-}
-/* Organisation logos, place photographs, the desk's opening pictures, and
-   story mode's film, poster and captions: every image, video and caption
-   file in these folders is published, so adding one needs no edit here. The
-   narration's per-line recordings (the film's source) and the captioned
-   copy made for sharing stay in assets/. Stale copies are cleared first so
-   a file deleted from assets/ does not live on in docs/. */
-for (const dir of ["logos", "places", "story", "desk"]) {
-  const from = resolve(root, "assets/images", dir);
-  const to = resolve(root, "docs/images", dir);
-  rmSync(to, { recursive: true, force: true });
-  if (!existsSync(from)) continue;
-  mkdirSync(to, { recursive: true });
-  for (const name of readdirSync(from)) {
-    if (/\.(webp|svg|png|jpe?g|mp4|webm|vtt)$/i.test(name) && name !== "film-captioned.mp4") copyFileSync(resolve(from, name), resolve(to, name));
-  }
-}
-
-/* GSAP is vendored rather than fetched.
- *
- * The source carries CDN URLs because it is also previewed as a fragment in
- * the Claude Artifact host, which has no build step to rewrite anything. The
- * deployed site should not depend on a third party staying up, and the QA
- * harness loads the built file over file:// with no network at all - a CDN
- * script there would silently fail and every motion assertion would go with
- * it. So the build copies the exact installed version next to the page and
- * points the tags at it. Version drift is impossible: these are the same
- * files npm resolved, not a URL that might serve something else later.
- */
-/* [ file inside node_modules, name written to docs/vendor/, exact CDN URL in
-   the source ]. The CDN URL is listed rather than derived: SplitType ships at
-   /umd/index.min.js but is vendored under a descriptive name, so anything that
-   infers one from the other silently stops matching. */
-const VENDOR = [
-  ["gsap/dist/gsap.min.js", "gsap.min.js",
-   "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"],
-  ["gsap/dist/ScrollTrigger.min.js", "ScrollTrigger.min.js",
-   "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/ScrollTrigger.min.js"],
-  // loaded on first use only: an underline in the hero (main page), and a
-  // burst of confetti on the rare moments worth it
-  ["canvas-confetti/dist/confetti.browser.js", "confetti.browser.js",
-   "https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.4/dist/confetti.browser.js"],
-  ["rough-notation/lib/rough-notation.iife.js", "rough-notation.iife.js",
-   "https://cdn.jsdelivr.net/npm/rough-notation@0.5.1/lib/rough-notation.iife.js", "main only"],
-];
-const vendorDir = resolve(root, "docs/vendor");
-mkdirSync(vendorDir, { recursive: true });
-for (const [from, to] of VENDOR) copyFileSync(resolve(root, "node_modules", from), resolve(vendorDir, to));
-function vendorize(body, isMain) {
-  for (const [, to, cdn, only] of VENDOR) {
-    if (only && !isMain && !body.includes(cdn)) continue;
-    if (!body.includes(cdn)) {
-      throw new Error(`vendored ${to} but the source never referenced ${cdn}`);
-    }
-    // the version rides in the URL, so the host can cache these for a year
-    // and an upgrade is still fetched at once
-    body = body.split(cdn).join("vendor/" + to + "?v=" + /@([^/]+)\//.exec(cdn)[1]);
-  }
-  if (body.includes("cdn.jsdelivr.net")) {
-    throw new Error("a CDN URL survived vendoring - add it to VENDOR or fix the version in the source");
-  }
-  return body;
-}
-
-/* The 3D scenes are ES modules bundled with three.js, and the hands are the
-   MIT-licensed WebXR generic hand (Amazon, 2019). Each bundle's URL carries
-   its content hash because /vendor/ is cached for a year: a hand-written
-   version would serve a stale scene after a change. The keyboard page gets
-   the keyboard and the ride in one bundle; the normal page gets the ride
-   alone, loaded only when the footer ride nears the screen. */
-async function bundleScene(entry, file, globalName) {
-  const { build: esbuild } = await import("esbuild");
-  await esbuild({
-    entryPoints: [resolve(root, entry)],
-    bundle: true, minify: true, format: "iife", globalName,
-    target: "es2019", outfile: resolve(vendorDir, file), logLevel: "warning",
-  });
-  const hands = resolve(root, "node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
-  mkdirSync(resolve(root, "docs/images/v2"), { recursive: true });
-  for (const side of ["left", "right"]) copyFileSync(resolve(hands, side + ".glb"), resolve(root, "docs/images/v2/hand-" + side + ".glb"));
-  copyFileSync(resolve(hands, "../../../LICENSE.md"), resolve(root, "docs/images/v2/HAND-LICENSE.md"));
-  return createHash("sha256").update(readFileSync(resolve(vendorDir, file))).digest("hex").slice(0, 10);
-}
-function stampHash(name, placeholder, hash) {
-  return (body) => {
-    if (!body.includes(placeholder)) throw new Error(name + " no longer loads its scene bundle with ?v=" + placeholder);
-    return body.split(placeholder).join(hash);
-  };
-}
-
-/* The keyboard page is a copy of the main source, so facts written once in the
-   main source must match there: a stale résumé link or film would ship
-   silently. */
-function checkV2Facts(v2) {
-  const main = readFileSync(SRC, "utf8");
-  if (resumeUrl(v2) !== RESUME_URL) throw new Error("design/v2/avinash-laptop.html: RESUME_URL differs from the main source");
-  if (JSON.stringify(storyFilm(v2)) !== JSON.stringify(storyFilm(main))) throw new Error("design/v2/avinash-laptop.html: STORY_FILM differs from the main source");
-}
-
-for (const obsolete of ["vendor/kb-scene.js", "vendor/SplitText.min.js", "vendor/ScrambleTextPlugin.min.js", "images/avinash-portrait-glitch.gif"]) {
-  rmSync(resolve(root, "docs", obsolete), { force: true });
-}
-
-const DESCRIPTION =
-  "Avinash Garudapalli - AI product manager. Voice AI, generative and " +
-  "agentic products, and the business case underneath them.";
+const at = (...parts) => resolve(root, ...parts);
+const PAGES = { "keyboard.html": "index.html", "normal.html": "normal.html", "desk.html": "desk.html" };
 
 // All deployments name the preferred public domain; SITE_URL can override it.
-const SITE_URL = new URL(
-  process.env.SITE_URL || "https://avinashg.tech/"
-).href;
+const SITE_URL = new URL(process.env.SITE_URL || "https://avinashg.tech/").href;
+const FACTS = {
+  siteUrl: SITE_URL,
+  description: "Avinash Garudapalli - AI product manager. Voice AI, generative and " +
+    "agentic products, and the business case underneath them.",
+  resumeUrl: PROFILE.resume, email: PROFILE.email, linkedin: PROFILE.linkedin,
+};
 
-/* A rule typed inside another rule's braces is valid nested CSS to a browser
+/* ---------- media ----------
+   Every image, video and caption file in these folders is published, so
+   adding one needs no edit here. The narration's per-line recordings (the
+   film's source) and the captioned copy made for sharing stay in assets/.
+   Old copies are cleared first, so a file deleted from assets/ does not live
+   on in docs/. */
+function publishMedia() {
+  rmSync(at("docs/images"), { recursive: true, force: true });
+  for (const dir of ["", "logos", "places", "story", "desk"]) {
+    const from = at("assets/images", dir), to = at("docs/images", dir);
+    mkdirSync(to, { recursive: true });
+    for (const name of readdirSync(from)) {
+      if (/\.(webp|svg|png|jpe?g|mp4|webm|vtt)$/i.test(name) && name !== "film-captioned.mp4") copyFileSync(resolve(from, name), resolve(to, name));
+    }
+  }
+  // the hands are the MIT-licensed WebXR generic hand (Amazon, 2019)
+  const hands = at("node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
+  mkdirSync(at("docs/images/hands"), { recursive: true });
+  for (const side of ["left", "right"]) copyFileSync(resolve(hands, side + ".glb"), at("docs/images/hands", side + ".glb"));
+  copyFileSync(resolve(hands, "../../../LICENSE.md"), at("docs/images/hands/LICENSE.md"));
+}
+
+/* ---------- scripts ----------
+   Everything in vendor/ is cached for a year, so every address there changes
+   with its content: bundled files carry a hash, copied ones a ?v=. */
+const vendorDir = at("docs/vendor");
+async function bundle(entries) {
+  const { metafile } = await esbuild({
+    entryPoints: entries, outdir: vendorDir, entryNames: "[dir]-[hash]", chunkNames: "[name]-[hash]", outbase: at("design"),
+    bundle: true, splitting: true, format: "esm", minify: true, target: "es2020", legalComments: "none", metafile: true, logLevel: "warning",
+    absWorkingDir: root,
+  });
+  const outputs = metafile.outputs, page = (file) => relative("docs", file);
+  /* a file and all it imports up front, itself first */
+  const withImports = (file, seen = []) => {
+    if (!seen.includes(file)) {
+      seen.push(file);
+      for (const i of outputs[file].imports) if (i.kind === "import-statement") withImports(i.path, seen);
+    }
+    return seen;
+  };
+  const outputOf = (source) => {
+    const found = Object.keys(outputs).find((o) => outputs[o].entryPoint === relative(root, source));
+    if (!found) throw new Error(`nothing was bundled from ${source}`);
+    return found;
+  };
+  return { files: (source) => withImports(outputOf(source)).map(page) };
+}
+function vendored(file) {
+  const bytes = readFileSync(file);
+  copyFileSync(file, resolve(vendorDir, basename(file)));
+  return `vendor/${basename(file)}?v=${createHash("sha256").update(bytes).digest("hex").slice(0, 8)}`;
+}
+
+/* ---------- styles ----------
+   A rule typed inside another rule's braces is valid nested CSS to a browser
    but not to the minifier, which then drops the outer rule's layout: the
    footer's links once ran together that way. Fail the build instead. */
 function checkCss(css, file) {
@@ -160,88 +107,55 @@ function checkCss(css, file) {
     else prelude += ch;
   }
 }
-
-async function build(src, out, edit) {
-const source = readFileSync(src, "utf8");
-for (const [, css] of source.matchAll(/<style>([\s\S]*?)<\/style>/g)) checkCss(css, src);
-let body = vendorize(source, src === SRC);
-if (edit) body = edit(body);
-let page = `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="${DESCRIPTION}">
-<meta name="theme-color" content="#000000">
-<link rel="canonical" href="${SITE_URL}">
-<meta property="og:url" content="${SITE_URL}">
-<meta property="og:title" content="Avinash Garudapalli">
-<meta property="og:description" content="${DESCRIPTION}">
-<meta property="og:type" content="website">
-<meta property="og:image" content="${new URL("images/share-card.jpg", SITE_URL).href}">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Avinash Garudapalli - AI product manager">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000000'/><circle cx='16' cy='16' r='7' fill='%2379B397'/></svg>">
-<style>
-  :root { color-scheme: dark; }
-  html, body { margin: 0; }
-  /* The intro lives at the very top of the page, so any swipe that ran past
-     the top edge fired Chrome's pull-to-refresh and reloaded the whole site
-     mid-animation - caught on a real phone recording, where it looked like the
-     intro randomly restarting. overscroll-behavior does not make html a scroll
-     container, so unlike overflow-x: clip it leaves position: sticky alone. */
-  html { overscroll-behavior-y: none; }
-
-  img { max-width: 100%; }
-  [hidden] { display: none !important; }
-</style>
-</head>
-<body>
-${body}
-<noscript>
-<style>.kbs, .kbs-veil, .kbs-dock, .kbs-dock-fade, .kbs-tools, .stage, .vload, .topbar, #spacer, #view, .site-footer, .edge-rail, .intro-resume { display: none !important; } .offline-profile { max-width: 760px; margin: 60px auto; padding: 24px; color: #f4f4f4; font: 18px/1.6 system-ui, sans-serif; } .offline-profile a { color: #79B397; display: inline-block; margin: 10px 18px 10px 0; }</style>
-<main class="offline-profile">
-<h1>Avinash Garudapalli - AI Product Manager</h1>
-<p>Enterprise Voice AI product work and end-to-end business ownership at Nosh House Cafe.</p>
-<p>Enable JavaScript to explore the interactive case studies. You can also read the résumé or contact me directly.</p>
-<a target="_blank" rel="noopener noreferrer" href="${RESUME_URL}">Download résumé</a>
-<a href="mailto:avinashdev.garudapalli2027@mastersunion.org">Email Avinash</a>
-<a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/in/avinashdevg/">LinkedIn</a>
-</main>
-</noscript>
-</body>
-</html>
-`;
-
-// Compress only the published output; the authored source stays readable.
-page = page.replace(/<style>([\s\S]*?)<\/style>/g, (_, css) => {
+function minifyCss(css, file) {
+  checkCss(css, file);
   const result = new CleanCSS({ level: 1 }).minify(css);
-  if (result.errors.length) throw new Error(result.errors.join("\n"));
-  return "<style>" + result.styles + "</style>";
-});
-const inlineScripts = [...page.matchAll(/<script>([\s\S]*?)<\/script>/g)];
-for (const match of inlineScripts) {
-  const result = await minify(match[1], { format: { inline_script: true, comments: false } });
-  // A function, not a string: a replacement string treats $' $` $& as
-  // patterns, and minified code can contain them (null===$'...' did once).
-  page = page.replace(match[0], () => "<script>" + result.code + "</script>");
-}
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, page);
-console.log(`built ${out} (${(page.length / 1024).toFixed(1)} KB)`);
+  if (result.errors.length) throw new Error(`${file}: ${result.errors.join("\n")}`);
+  return result.styles;
 }
 
-const rideHash = await bundleScene("design/v2/ride-scene.mjs", "ride-scene.js", "RideScene");
-await build(SRC, OUT, stampHash("design/avinash-console.html", "RIDE_SCENE_HASH", rideHash));
-checkV2Facts(readFileSync(KB_SRC, "utf8"));
-const sceneHash = await bundleScene("design/v2/scene.mjs", "v2-scene.js", "V2Scene");
-await build(KB_SRC, KB_OUT, stampHash("design/v2/avinash-laptop.html", "V2_SCENE_HASH", sceneHash));
+/* ---------- pages ---------- */
+const pagesDir = at("design/pages");
+const source = (path) => readFileSync(resolve(pagesDir, path), "utf8");
+const include = (html) => html.replace(/<!-- include (\S+) -->\n?/g, (_, path) => include(source(path)));
+const moduleOf = (html) => /<script type="module" src="([^"]+)"><\/script>/.exec(html)[1];
+
+async function buildPage(name, bundled) {
+  let html = include(source(name));
+  const css = [], links = /<link rel="stylesheet" href="([^"]+)">\n/g;
+  for (const [, path] of html.matchAll(links)) css.push(minifyCss(source(path), path));
+  const main = moduleOf(html), files = bundled.files(resolve(pagesDir, main));
+  // a function each time: a replacement string treats $' and $& as patterns,
+  // and minified code can hold them
+  let styled = false;
+  html = html.replace(links, () => (styled ? "" : ((styled = true), `<style>${css.join("")}</style>\n`)));
+  html = html.replace(/<script type="module"[^>]*><\/script>/, () =>
+    files.slice(1).map((f) => `<link rel="modulepreload" href="${f}">\n`).join("") + `<script type="module" src="${files[0]}"></script>`);
+  html = html.replace(/(<script defer src=")([^"]+)/g, (_, tag, path) => tag + vendored(resolve(pagesDir, path)));
+  html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, path) => `<script>${source(path)}</script>`);
+  html = html.replace(/\{\{(\w+)\}\}/g, (_, fact) => {
+    if (fact === "sceneChunks") return JSON.stringify(bundled.files(at("design/scenes/kb-scene.mjs")).filter((f) => !files.includes(f)));
+    if (!(fact in FACTS)) throw new Error(`${name}: no fact called ${fact}`);
+    return FACTS[fact];
+  });
+  html = html.replace(/<!--[\s\S]*?-->\n?/g, "");
+  for (const [whole, code] of [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]) {
+    const small = await transform(code, { minify: true, target: "es2017" });
+    html = html.replace(whole, () => `<script>${small.code.trim()}</script>`);
+  }
+  writeFileSync(at("docs", PAGES[name]), html);
+  console.log(`built docs/${PAGES[name]} (${(html.length / 1024).toFixed(1)} KB)`);
+}
+
+publishMedia();
+rmSync(vendorDir, { recursive: true, force: true });
+mkdirSync(vendorDir, { recursive: true });
+const bundled = await bundle(Object.keys(PAGES).map((name) => resolve(pagesDir, moduleOf(source(name)))));
+for (const name of Object.keys(PAGES)) await buildPage(name, bundled);
 
 /* The keyboard had its own address, /v2.html, while it was being made. Links
    to it still work: they open the start page, on the same section. */
-writeFileSync(resolve(root, "docs/v2.html"), `<!doctype html>
+writeFileSync(at("docs/v2.html"), `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">

@@ -1,0 +1,151 @@
+/* ---------- readouts (impact) ---------- */
+/* Separate cards, not a hairline grid: a 1px-gap grid paints its grey
+   background through every rounded corner. */
+.readouts { display: grid; grid-template-columns: repeat(auto-fit, minmax(232px, 1fr)); gap: 16px; }
+.ro {
+  background: var(--panel); padding: 22px 20px; border: 1px solid var(--rule-2);
+  box-shadow: 0 14px 32px -12px rgba(0, 0, 0, .7), 0 2px 6px rgba(0, 0, 0, .35), inset 0 1px 0 rgba(255, 255, 255, .04);
+}
+.ro .v {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 2.1rem;
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--data);
+}
+.ro .k { font-size: .92rem; font-weight: 500; margin-top: 10px; }
+.ro .d { font-size: .82rem; color: var(--dim-2); margin-top: 6px; line-height: 1.5; }
+
+/* ---------- capability map ----------
+   Real DOM elements so it reflows at any width; the connector wires are a
+   progressive enhancement drawn from measured positions on wide screens. */
+.sysmap-shell { border: 1px solid var(--rule); background: var(--ground-2); }
+
+.sysmap {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 84px;
+  padding: 20px;
+}
+.sysmap-wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.sysmap-wires .wire {
+  fill: none;
+  stroke: #21231F;
+  stroke-width: 1.2;
+  opacity: .5;
+  transition: stroke .2s, opacity .2s, stroke-width .2s;
+}
+.sysmap-wires .wire.on { stroke: var(--signal); stroke-width: 2; opacity: 1; }
+.sysmap.picking .wire:not(.on) { opacity: .07; }
+
+.sys-col { position: relative; z-index: 1; min-width: 0; }
+.sys-col-head {
+  font-family: var(--f-body);
+  font-size: .82rem;
+  font-weight: 500;
+  color: var(--dim-2);
+  margin-bottom: 14px;
+}
+.sys-list { display: grid; gap: 10px; }
+
+.sysnode {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  min-height: 58px;
+  text-align: left;
+  font: inherit;
+  color: var(--paper);
+  background: #111210;
+  border: 1px solid #23262A;
+  padding: 11px 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  transition: border-color .2s, background-color .2s;
+}
+.sysnode:hover { border-color: var(--signal); }
+.sysnode[aria-pressed="true"] { border-color: var(--signal); background: rgba(var(--signal-rgb), .1); }
+.sysnode-name { display: block; font-family: var(--f-display); font-weight: 600; font-size: 1rem; line-height: 1.2; }
+.sysnode-sub { display: block; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); margin-top: 3px; }
+.sysnode-n {
+  font-family: var(--f-mono);
+  font-size: .78rem;
+  color: var(--dim-2);
+  border: 1px solid var(--rule);
+  padding: 3px 7px;
+  white-space: nowrap;
+}
+.sysnode[aria-pressed="true"] .sysnode-n { color: var(--signal); border-color: var(--signal-deep); }
+
+.syscap {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  border: 1px solid #1D1E1B;
+  background: #111210;
+  color: var(--dim);
+  font-size: .93rem;
+  padding: 10px 14px;
+  transition: border-color .2s, color .2s, background-color .2s;
+}
+.syscap.on { border-color: var(--data); color: var(--data); background: rgba(var(--data-rgb), .08); }
+
+.sysmap-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 13px 20px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--f-mono);
+  font-size: .78rem;
+  color: var(--dim-2);
+}
+.sysmap-foot .sel { color: var(--signal); }
+.sys-open {
+  color: var(--data);
+  text-decoration: none;
+  border: 1px solid var(--data-deep);
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+.sys-open:hover { background: rgba(var(--data-rgb), .1); }
+.sys-open[hidden] { display: none; }
+
+/* stacked, wire-free layout on narrow screens */
+@media (max-width: 760px) {
+  .sysmap { grid-template-columns: 1fr; gap: 26px; padding: 18px 16px; }
+  .sysmap-wires { display: none; }
+}
+
+/* ---------- trace / timeline (a real sequence, so numbered) ---------- */
+.trace { display: grid; gap: 0; }
+.trace-row {
+  display: grid;
+  grid-template-columns: 62px 1fr;
+  gap: 20px;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  align-items: start;
+}
+.trace-row:last-child { border-bottom: 1px solid var(--rule); }
+
+/* ---------- capability matrix (not a sequence: no numbers) ---------- */
+.matrix { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 26px 34px; }
+.cap { border-left: 2px solid var(--rule-2); padding-left: 16px; }
+.cap h3 { color: var(--paper); }
+.cap p { color: var(--dim); font-size: .92rem; margin-top: 7px; }

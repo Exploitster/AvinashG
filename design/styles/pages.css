@@ -1,0 +1,77 @@
+/* ---------- wayfinding: three doors ---------- */
+.doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+.door {
+  display: block;
+  position: relative;
+  padding: 30px 26px 26px;
+  text-decoration: none;
+  color: inherit;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  overflow: hidden;
+  transition: border-color .3s, transform .45s var(--md-ease);
+}
+.door:hover { border-color: var(--signal); transform: translateY(-4px); }
+.door-n {
+  font-family: var(--f-mono);
+  font-size: .78rem;
+  color: var(--signal);
+  letter-spacing: .04em;
+}
+.door h3 { margin-top: 14px; font-size: 1.5rem; font-weight: 600; }
+.door p { margin-top: 10px; color: var(--dim); font-size: .94rem; font-weight: 400; }
+.door-go { margin-top: 20px; display: block; font-size: .86rem; color: var(--dim-2); }
+.door:hover .door-go { color: var(--signal); }
+
+/* ---------- story ---------- */
+.about-chapter { padding: clamp(20px, 3vw, 32px); border: 1px solid var(--rule); border-radius: 16px; }
+.about-chapter h3 { margin-top: 12px; font-size: clamp(1.2rem, 2vw, 1.5rem); line-height: 1.35; }
+.about-chapter p { margin-top: 16px; color: var(--dim); line-height: 1.75; }
+.story-lede { font-size: clamp(1.3rem, 2.6vw, 1.9rem); font-weight: 400; line-height: 1.42; letter-spacing: -.015em; color: var(--paper); max-width: 22ch; }
+.story-block { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(28px, 5vw, 72px); align-items: center; }
+.story-block.flip > .plate { order: 2; }
+.story-block h3 { font-size: clamp(1.3rem, 2.4vw, 1.75rem); font-weight: 600; }
+.story-block p { margin-top: 16px; color: var(--dim); font-weight: 400; line-height: 1.7; }
+
+/* ---------- beyond ---------- */
+.beyond-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; }
+.beyond-card { background: var(--panel); border: 1px solid var(--rule); overflow: hidden; }
+.beyond-card .plate { border: 0; border-bottom: 1px solid var(--rule); }
+.beyond-body { padding: 22px; }
+.beyond-body h3 { font-size: 1.15rem; }
+.beyond-body p { margin-top: 10px; color: var(--dim); font-size: .93rem; font-weight: 400; line-height: 1.62; }
+.beyond-when { display: block; margin-top: 12px; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
+
+/* ---------- experience spine ---------- */
+.xp { display: grid; gap: 0; }
+.xp-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: clamp(20px, 4vw, 56px);
+  padding: clamp(30px, 4vh, 52px) 0;
+  border-top: 1px solid var(--rule);
+  align-items: start;
+}
+.xp-row:last-child { border-bottom: 1px solid var(--rule); }
+.xp-when { font-family: var(--f-mono); font-size: .8rem; color: var(--dim-2); padding-top: 6px; }
+.xp-org { font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 600; letter-spacing: -.02em; }
+.xp-role { margin-top: 6px; color: var(--signal); font-size: .96rem; }
+.xp-sum { margin-top: 14px; color: var(--dim); font-weight: 400; line-height: 1.66; }
+.xp-points { margin: 16px 0 0; padding-left: 18px; }
+.xp-points li { color: var(--dim); font-size: .95rem; font-weight: 400; margin-bottom: 8px; line-height: 1.6; }
+.xp-points li::marker { color: var(--rule-2); }
+.xp-metrics { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 18px; }
+.xp-metric { font-size: .9rem; color: var(--dim); }
+.xp-metric b { font-family: var(--f-mono); color: var(--data); font-weight: 500; margin-right: 6px; }
+.xp-link {
+  display: inline-flex; align-items: center; min-height: 44px;
+  margin-top: 12px; font-size: .9rem; color: var(--signal); text-decoration: none;
+}
+.xp-link:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .story-block { grid-template-columns: 1fr; }
+  .story-block.flip > .plate { order: 0; }
+  .xp-row { grid-template-columns: 1fr; gap: 12px; }
+  .xp-when { padding-top: 0; }
+}

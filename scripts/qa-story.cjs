@@ -10,13 +10,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
-const { SOURCE, PAGES, storyFilm } = require("./lib/site.cjs");
+const { PAGES, STORY_FILM: FILM } = require("./lib/site.cjs");
 
 const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
 const root = path.resolve(__dirname, "..");
-const SRC = fs.readFileSync(SOURCE, "utf8");
-const STORY = eval(SRC.match(/var STORY = (\[[\s\S]*?\n\s*\]);/)[1]);
-const FILM = storyFilm(SRC);
 const MEDIA = /\/images\/story\/|\.mp3$|\.vtt$/;
 
 function readVtt(text) {
@@ -44,6 +41,7 @@ const playing = page => page.waitForFunction(() => {
 }, null, { timeout: 15000 });
 
 (async () => {
+  const { STORY } = await import("../design/content/story.mjs");
   // the files themselves
   const story = path.join(root, "assets/images/story");
   const mb = fs.statSync(path.join(story, "film.mp4")).size / 1048576;

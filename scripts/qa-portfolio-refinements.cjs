@@ -1,6 +1,6 @@
 /* Run against the built site: node scripts/qa-portfolio-refinements.cjs (serves docs/ itself; QA_BASE_URL overrides) */
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
-const { RESUME_URL, PAGES } = require('./lib/site.cjs');
+const { RESUME_URL, PAGES, isLibrary } = require('./lib/site.cjs');
 const assert = require('node:assert/strict');
 (async () => {
   const { server, base: root } = await serveDocs();
@@ -173,7 +173,6 @@ const assert = require('node:assert/strict');
       await page.evaluate(top => window.scrollTo(0, top), y);
       await page.waitForTimeout(250);
       assert.equal(await page.locator('#scrText').textContent(), before, 'PC text does not change on scroll');
-      assert.equal(await page.locator('#scrPreview').getAttribute('opacity'), '0');
     }
     assert.match(await page.locator('#scrollCue').textContent(), /Scroll to know more/);
     // once scrolled, the first-screen buttons leave together and stop taking taps
@@ -191,7 +190,7 @@ const assert = require('node:assert/strict');
     console.log('PASS normal-motion intro text, button spacing and zoom scroll');
     for (const [width, missingLibraries] of [[320, false], [768, false], [1440, false], [393, true]]) {
       const flickContext = await browser.newContext({ viewport: { width, height: 900 } });
-      if (missingLibraries) await flickContext.route('**/vendor/**', route => route.abort());
+      if (missingLibraries) await flickContext.route(isLibrary, route => route.abort());
       const flickPage = await flickContext.newPage();
       await flickPage.goto(base);
       await flickPage.reload(); // persisted history entries must still land at the hero

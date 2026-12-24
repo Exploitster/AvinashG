@@ -185,9 +185,12 @@ function audit(isTouch) {
 (async () => {
   const { server, base } = await serveDocs();
   FILE = base + (process.env.QA_PAGE || "");
+  // QA_SHARD=2/3 audits the second third of the devices, to split a run
+  const [part, parts] = (process.env.QA_SHARD || "1/1").split("/").map(Number);
+  const devices = DEVICES.filter((_, i) => i % parts === part - 1);
   const browser = await launchBrowser();
 
-  for (const d of DEVICES) {
+  for (const d of devices) {
     const ctx = await browser.newContext({
       viewport: { width: d.w, height: d.h },
       deviceScaleFactor: d.dpr,
@@ -209,41 +212,19 @@ function audit(isTouch) {
     });
 
     await page.goto(FILE, { waitUntil: "load" });
-    await page.locator("#vload").waitFor({ state: "hidden" });
     await page.waitForTimeout(2200);
 
     for (const route of ROUTES) {
       await page.evaluate((h) => { location.hash = h; }, route);
       await page.waitForTimeout(500);
-      // On the overview the intro renders the page scaled down inside the
-      // monitor, so anything measured before the spacer is spent reports the
-      // preview's dimensions, not the layout's. Clear the runway first.
-      await page.evaluate(() => {
-        const sp = document.getElementById("spacer");
-        const past = sp && sp.offsetHeight ? sp.offsetHeight + 400 : 400;
-        window.scrollTo(0, Math.min(past, document.body.scrollHeight));
-      });
-      // Scrolling the runway in one jump is a flick, and the intro now paces
-      // a flick rather than consuming it in three frames, so it can still be
-      // playing after a fixed wait that used to be long enough. Wait on the
-      // real end state rather than a timeout. This is belt-and-braces: the
-      // stage also hides itself once faded, which is what actually keeps the
-      // monitor's preview clone out of these measurements.
-      await page
-        .waitForFunction(() => {
-          const st = document.getElementById("stage");
-          if (!st || !st.classList.contains("live")) return true;
-          return parseFloat(getComputedStyle(st).opacity) === 0;
-        }, { timeout: 8000 })
-        .catch(() => warn(d.name, route, "intro never settled within 8s"));
+      await page.evaluate(() => window.scrollTo(0, Math.min(400, document.body.scrollHeight)));
       // reveals run 620ms plus up to 225ms of stagger; wait past that so the
       // audit measures settled state rather than a mid-transition frame
       await page.waitForTimeout(1200);
 
-      // The voice-wave loader removes itself within 3.5s at most. If it is
-      // still in the page here it is covering everything the audit measures.
-      if (await page.evaluate(() => !!document.getElementById("vload"))) {
-        fail(d.name, route, "voice-wave loader still covering the page");
+      // these two versions open straight on their content: no loader, no intro
+      if (await page.evaluate(() => !!document.querySelector("#vload, #stage"))) {
+        fail(d.name, route, "a loader or intro is on the page");
       }
 
       const r = await page.evaluate(audit, d.touch);
@@ -329,13 +310,6 @@ function audit(isTouch) {
     // (v2 keeps the map on its Work page)
     await page.evaluate((v2) => { location.hash = v2 ? "#/work" : "#/"; }, V2);
     await page.waitForTimeout(800);
-    if (!V2) {
-      // Finish the intro before selecting a project in the page underneath.
-      // A click during the intro deliberately settles it instead of activating
-      // an off-screen destination, so that is not a project-selection test.
-      await page.evaluate(() => document.getElementById("scrollCue").click());
-      await page.waitForFunction(() => { const s = getComputedStyle(document.getElementById("stage")); return s.visibility === "hidden" || s.display === "none"; });
-    }
     await page.locator('.sysnode[data-p="chat360"]').scrollIntoViewIfNeeded();
     const map = await page.evaluate(async () => {
       const n = document.querySelector('.sysnode[data-p="chat360"]');
@@ -364,10 +338,7 @@ function audit(isTouch) {
     const links = await page.evaluate(async (v2) => {
       location.hash = v2 ? "#/work" : "#/";
       await new Promise((r) => setTimeout(r, 500));
-      // Returning to the overview rewinds to the intro, which renders the page
-      // as a thumbnail on the monitor; measure past it or every box is scaled.
-      const sp = document.getElementById("spacer");
-      window.scrollTo(0, (sp && sp.offsetHeight ? sp.offsetHeight : 0) + 400);
+      window.scrollTo(0, 400);
       await new Promise((r) => setTimeout(r, 700));
       const want = ["tragenie.lovable.app", "noshhouse.lovable.app", "blankstore.lovable.app"];
       const ext = [...document.querySelectorAll('a[href^="http"]')];
@@ -384,7 +355,6 @@ function audit(isTouch) {
       return { found, unsafe: unsafe.length, spill, total: ext.length };
     }, V2);
     const fallback = await page.evaluate(() => {
-      // the intro preview is a decorative clone inside the SVG; audit the real page
       const chips = [...document.querySelectorAll("#view .mark-chip, .site-footer .mark-chip")];
       if (!chips.length) return { err: "no brand chips rendered" };
       const bad = chips.filter((c) => {
@@ -467,7 +437,6 @@ function audit(isTouch) {
   const rm = await rmCtx.newPage();
   rm.on("pageerror", (e) => fail("reduced-motion", "-", "JS error: " + e.message));
   await rm.goto(FILE, { waitUntil: "load" });
-  await rm.locator("#vload").waitFor({ state: "hidden" });
   await rm.waitForTimeout(1600);
   const rmRes = await rm.evaluate(() => {
     const hidden = [...document.querySelectorAll(".rv")]
@@ -476,7 +445,7 @@ function audit(isTouch) {
     const tiles = [...document.querySelectorAll("#kbDom .kbd-key")];
     const title = document.getElementById("kbTitle");
     return {
-      hidden, screen: (document.getElementById("scTag") || {}).textContent,
+      hidden, hero: [...document.querySelectorAll("#view .hero h1")].some((h) => h.offsetHeight && h.textContent.trim()),
       flat: document.body.classList.contains("kb-flat"),
       tiles: tiles.length, shown: tiles.filter((t) => t.offsetHeight >= 44 && parseFloat(getComputedStyle(t).opacity) > 0.5).length,
       title: title && title.offsetHeight ? title.textContent : "",
@@ -487,14 +456,14 @@ function audit(isTouch) {
     if (!rmRes.flat) fail("reduced-motion", "#/", "the 3D keyboard ran with reduced motion");
     if (!rmRes.tiles || rmRes.shown !== rmRes.tiles) fail("reduced-motion", "#/", `${rmRes.shown}/${rmRes.tiles} keys readable as tiles`);
     if (!/Avinash/.test(rmRes.title)) fail("reduced-motion", "#/", "the name is not shown above the keys");
-  } else if (!/Metacognist/.test(rmRes.screen || "")) fail("reduced-motion", "#/", "hero screen text not shown");
+  } else if (!rmRes.hero) fail("reduced-motion", "#/", "the hero heading is not shown");
   await rmCtx.close();
 
   await browser.close();
   if (server) server.close();
 
   console.log("\n================ RESULTS ================");
-  console.log(`devices: ${DEVICES.length}   routes/device: ${ROUTES.length}   theme: ${THEME}`);
+  console.log(`devices: ${devices.length}   routes/device: ${ROUTES.length}   theme: ${THEME}`);
   console.log(`FAILURES: ${fails.length}`);
   fails.forEach((f) => console.log("  ✗ " + f));
   console.log(`WARNINGS: ${warns.length}`);

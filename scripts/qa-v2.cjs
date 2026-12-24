@@ -53,7 +53,6 @@ async function open(browser, base, opts) {
   page.on("console", m => { if (/Too many active WebGL contexts/.test(m.text())) warnings.push(m.text()); });
   page.on("request", r => requests.push(r.url()));
   await page.goto(base + PAGE + (opts.hash || ""));
-  await page.locator("#vload").waitFor({ state: "hidden", timeout: 30000 });
   return { context, page, errors, warnings, requests };
 }
 
@@ -128,7 +127,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       await ctx.addInitScript(t => localStorage.setItem("site-theme", t), theme);
       const page = await ctx.newPage();
       let release; const held = new Promise(r => { release = r; });
-      await page.route("**/v2-scene.js*", async r => { await held; await r.continue(); });
+      await page.route("**/vendor/kb-scene-*.js", async r => { await held; await r.continue(); });
       await page.goto(base + PAGE, { waitUntil: "domcontentloaded" });
       await page.waitForSelector("body.kb-at-home", { state: "attached" });
       const first = await page.evaluate(() => {
@@ -579,7 +578,6 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       await Promise.all([page.waitForURL(u => /^\/(index\.html)?$/.test(u.pathname)), page.locator("#toInteractive").click()]);
       assert.equal(ctx.pages().length, 1, "no new tab");
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light", "the keyboard version opens in light mode too");
-      await page.locator("#vload").waitFor({ state: "hidden", timeout: 30000 });
       assert.equal(await page.locator("#kbTools #kbTheme").getAttribute("aria-checked"), "true");
       await ctx.close();
       // a visitor who chose light on the old key keeps it
@@ -618,7 +616,7 @@ const screenFloor = page => page.evaluate(() => { const s = __kb.screenInfo(); r
       await page.evaluate(() => { location.hash = "#/rate"; });
       await page.waitForTimeout(1500);
       assert.equal(await page.evaluate(() => document.getElementById("rideStage").classList.contains("is-3d")), false, "the drawn ride stays");
-      assert.equal(requests.some(u => /v2-scene\.js|\.glb/.test(u)), false, "the 3D files are never fetched");
+      assert.equal(requests.some(u => /vendor\/(kb|ride)-scene|\.glb/.test(u)), false, "the 3D files are never fetched");
       assert.deepEqual(errors, []);
       console.log("PASS " + name + ": every key as a tile that opens its page, the drawn ride, no 3D download");
       await context.close();

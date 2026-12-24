@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { bundleWorker } from '../../scripts/bundle.mjs';
+import { sourcesOf } from '../src/passages.mjs';
 
-const source = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 const values = Array.from({ length: 768 }, (_, i) => i === 0 ? 1 : 0);
 const embedding = Buffer.from(values.map(v => v * 127)).toString('base64');
 let loadCount = 0;
 async function loadWorker(chunks = [{ source: '#/work/chat360', title: 'Case study: Chat360', text: 'Owned the Voice AI platform.', embedding }]) {
-  const code = source.replace('import indexData from "./index-data.json";', 'const indexData = ' + JSON.stringify(chunks) + ';') + '\nexport { dedupeSources };\n// isolate ' + loadCount++;
+  const code = await bundleWorker(chunks) + '\n// isolate ' + loadCount++;
   return import('data:text/javascript;base64,' + Buffer.from(code).toString('base64'));
 }
 function request(body, ip = '192.0.2.1') {
@@ -22,7 +22,7 @@ const okEmbedding = () => Response.json({ embedding: { values } });
 const okAnswer = () => Response.json({ candidates: [{ content: { parts: [{ text: 'Avinash owned the Voice AI platform.' }] } }] });
 
 test('chat returns only retrieved citations with the named case study first', async () => {
-  const { default: worker, dedupeSources } = await loadWorker();
+  const { default: worker } = await loadWorker();
   const matches = [
     { source: '#/contact', title: 'Contact' },
     { source: '#/', title: 'Overview' },
@@ -30,7 +30,7 @@ test('chat returns only retrieved citations with the named case study first', as
     { source: '#/work/chat360', title: 'Case study: Chat360' },
     { source: '#/work/chat360', title: 'Duplicate chunk' },
   ];
-  const citations = dedupeSources(matches, 'What did Avinash own at Chat360?');
+  const citations = sourcesOf(matches, 'What did Avinash own at Chat360?');
   assert.equal(citations[0].route, '#/work/chat360');
   assert.equal(new Set(citations.map(s => s.route)).size, citations.length);
   assert(citations.every(s => matches.some(m => m.source === s.route)));

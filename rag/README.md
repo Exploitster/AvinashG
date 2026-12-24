@@ -115,16 +115,11 @@ ships when you say so.
 
 ## Wiring the site to the deployed Worker
 
-`design/avinash-console.html` holds the endpoint in one constant:
+`design/core/assistant.mjs` holds the Worker's address, and nothing else in
+the site knows it. Put the deployed `https://avinashg-rag.<subdomain>.workers.dev`
+address there, then rebuild with `node scripts/build-site.mjs`.
 
-```js
-var RAG_ENDPOINT = "";
-```
-
-Paste the deployed `https://avinashg-rag.<subdomain>.workers.dev/api/chat` URL
-there, then rebuild with `node scripts/build-site.mjs`.
-
-For testing before that constant is set, any page load accepts
+For testing before that address is set, any page load accepts
 `?api=<worker url>` and remembers it for the tab — so a freshly deployed
 Worker can be exercised against the real site without a rebuild.
 

@@ -1,0 +1,11 @@
+/* ---------- touch and pointer feedback ----------
+   A press is answered within a tenth of a second; on a mouse, cards catch a
+   soft light where the pointer is (the "spotlight card" pattern). */
+.hero-act:active, .btn-ghost:active, .reach:active, .flip-cta:active, .flip-open:active, .ask-send:active, .jr-skip:active { transform: scale(.97); }
+.hero-act, .btn-ghost, .flip-cta, .flip-open, .ask-send, .jr-skip { transition-property: transform, background-color, border-color, color, filter; transition-duration: .14s; transition-timing-function: cubic-bezier(.23, 1, .32, 1); }
+@media (hover: hover) and (pointer: fine) {
+  .rcard.flip .flip-face, .bento-cell, .door, .live-card, .contact-cell, .xp-row, .cap, .jr-end li {
+    background-image: radial-gradient(280px circle at var(--mx, -999px) var(--my, -999px), rgba(var(--signal-rgb), .12), transparent 70%);
+  }
+}
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

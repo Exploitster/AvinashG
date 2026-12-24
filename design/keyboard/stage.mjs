@@ -1,0 +1,276 @@
+import { el, reduceMotion } from "../core/dom.mjs";
+import { canWebGL } from "../core/webgl.mjs";
+import { isLight, onTheme } from "../core/theme.mjs";
+import { PROFILE } from "../content/profile.mjs";
+import { EXPERIMENTS } from "../content/lab.mjs";
+import { storyOpen } from "../features/story-player.mjs";
+import { ICONS, KEYS, ORDER, keyById, keyName, roleInfo } from "./keys.mjs";
+import { cardHtml } from "./cards.mjs";
+import { createJourney } from "./journey.mjs";
+
+/* The stage: the keyboard fixed behind every page, and the camera over it.
+   The page opens on a desk; the first scroll zooms down to a top view of the
+   board, and every later one glides to the next key, in ORDER. It keeps the
+   scene, the scroll, the card and the progress line in step, whoever moves
+   them: the wheel, a finger, a key button with the focus, the 3D scene's own
+   hover and clicks, or the visitor's keyboard (input.mjs).
+
+   Two ways to draw it: the 3D scene (scenes/kb-scene.mjs), fetched after the
+   first paint, or the flat keyboard of buttons, for reduced motion, no WebGL
+   or a lost context. Everything here works on both. */
+var journey = createJourney(ORDER.length);
+var scene = null, glide = null, startGlide = null, flat = false, party = false;
+var at = -1;              // the checkpoint the scroll is on, an index into ORDER
+var hovered = null, held = null, heldAt = 0, letGo = 0;
+var opened = null;        // the last key pressed: a closed page lands back on it
+var unit = { w: 0, h: 0 };
+
+export function atHome() { return (window.location.hash || "#/") === "#/"; }
+export function openedWith() { return opened; }
+
+/* ---------- the runway the page scrolls over ---------- */
+function layRunway() {
+  var run = el("kbRunway");
+  if (!run) return;
+  if (flat) { run.style.height = ""; run.innerHTML = ""; return; }
+  unit.w = window.innerWidth; unit.h = window.innerHeight;
+  journey.setHeight(unit.h);
+  var ys = [];
+  for (var s = 0; s <= journey.last; s++) ys.push(journey.stopY(s));
+  // CSS snaps to these while there is no Lenis to do it
+  run.innerHTML = ys.map(function (y) { return '<i class="kbh-stop" style="top:' + y + 'px"></i>'; }).join("");
+  run.style.height = (ys[journey.last] + unit.h) + "px";
+  if (glide) glide.stops(ys);
+}
+function follow() {
+  if (!atHome() || flat) return;
+  // scrolling on lets the path lead again, whichever key held the camera
+  if (held && Math.abs(window.scrollY - heldAt) > unit.h * 0.4) hold(null);
+  var path = journey.pathAt(window.scrollY);
+  if (scene) scene.setPath(path);
+  el("kbCue").classList.toggle("off", path > 0.15);
+  arrive(journey.keyAt(window.scrollY));
+}
+function smoothOn() {
+  if (glide || flat || !scene) return;
+  glide = startGlide(function (kind, value) {
+    if (!atHome()) return;
+    var dir = 0;
+    if (kind === "wheel") dir = journey.wheel(value, Date.now());
+    else if (kind === "down") journey.touchStart(value);
+    else dir = journey.touchEnd(value);
+    if (dir) step(dir);
+  });
+}
+function smoothOff() {
+  if (glide) glide.stop();
+  glide = null;
+}
+function glideTo(y) {
+  if (glide) glide.to(y);
+  else window.scrollTo({ top: y, behavior: reduceMotion ? "auto" : "smooth" });
+}
+/* there at once */
+export function jumpTo(y) {
+  if (glide) glide.jump(y);
+  else window.scrollTo({ top: y, behavior: "instant" });
+}
+/* one key on, or back */
+export function step(dir) { glideTo(journey.stopY(journey.step(dir, window.scrollY, Date.now()))); }
+/* straight to a stop: 0 the desk, 1 the whole board, "last" the end */
+export function goTo(stop) {
+  journey.leave();
+  glideTo(flat ? 0 : journey.stopY(stop === "last" ? journey.last : stop));
+}
+/* do the paging keys step along the board? Only where it glides */
+export function gliding() { return !!glide; }
+
+/* ---------- what is on show: the card, the monitor, the progress line ---------- */
+/* the monitor's first screen is the normal version's hero, in its words, cut
+   to what reads on a monitor across the desk: no buttons, no paragraph */
+var HERO = { home: true, headline: "I take AI products from zero to one.", name: "Avinash Garudapalli", role: "AI Product Manager", tag: "Metacognist & Philomath" };
+function screenAt(i) {
+  if (i < 0) return HERO;
+  var k = keyById(ORDER[i]);
+  return { cmd: "open " + k.id, title: keyName(k), of: ORDER.length, at: i,
+    sub: k.kind === "role" ? roleInfo(k).role : k.kind === "project" ? EXPERIMENTS[k.project].status : k.sub || "" };
+}
+function showCard(id) {
+  var card = el("kbCard");
+  if (!id || flat || !atHome()) { card.classList.remove("on"); card.removeAttribute("data-id"); return; }
+  if (card.getAttribute("data-id") !== id) {
+    card.innerHTML = cardHtml(id); card.setAttribute("data-id", id);
+    card.classList.remove("more-open", "swap"); void card.offsetWidth; card.classList.add("swap");
+  }
+  card.classList.add("on");
+}
+/* a key under the pointer or with the focus goes before the checkpoint */
+function refreshCard() { showCard(hovered || held || (at >= 0 ? ORDER[at] : null)); }
+function arrive(i) {
+  if (i === at) return;
+  var dir = i < at ? -1 : 1;
+  at = i;
+  if (scene) { scene.setActive(i >= 0 ? ORDER[i] : null, dir); scene.setScreen(screenAt(i)); }
+  refreshCard();
+  el("kbProgress").classList.toggle("on", i >= 0);
+  if (i < 0) return;
+  el("kbProgressN").textContent = (i + 1) + " / " + ORDER.length + " · " + keyName(keyById(ORDER[i]));
+  el("kbProgressBar").style.transform = "scaleX(" + ((i + 1) / ORDER.length) + ")";
+}
+/* the camera stays on a key that is not a checkpoint, until it is let go or
+   the visitor scrolls on */
+export function hold(id) {
+  clearTimeout(letGo);
+  held = id;
+  heldAt = window.scrollY;
+  if (scene) scene.focus(id);
+  refreshCard();
+}
+function letGoIn(ms) {
+  clearTimeout(letGo);
+  letGo = setTimeout(function () { hold(null); }, ms);
+}
+
+/* ---------- pressing a key ---------- */
+function act(k) {
+  if (/^#/.test(k.act)) { location.hash = k.act; return; }
+  if (k.act === "film") storyOpen();
+  else if (k.act === "ask") el("askInput").focus();
+  else if (k.act === "top") goTo(0);
+  else if (k.act === "linkedin") window.open(PROFILE.linkedin, "_blank", "noopener");
+  letGoIn(1200);
+}
+/* what a click, a tap, a button or the visitor's own key does: the hand
+   presses the key, and its action runs as the key goes down. direct: this
+   is the click itself, so a new tab may open, and must open now */
+export function press(id, direct) {
+  var k = keyById(id);
+  opened = id;
+  var tab = direct && k.act === "linkedin";
+  if (tab) act(k);
+  if (!atHome() || !scene) { if (!tab) act(k); return; }
+  // the scroll moves to the key first, so closing a page lands back on it
+  var i = ORDER.indexOf(id);
+  if (i >= 0) { hold(null); jumpTo(journey.stopY(i + 2)); follow(); }
+  else { hold(id); letGoIn(8000); }
+  showCard(id);
+  scene.press(id, function () { if (tab) letGoIn(1200); else act(k); });
+}
+/* a key released on its own cannot open a tab, so this shows the link */
+export function offer(id) {
+  opened = id;
+  if (scene) { hold(id); scene.press(id); letGoIn(6000); showCard(id); }
+  else focusButton(id);
+}
+function focusButton(id) {
+  var b = document.querySelector('#kbDom [data-kb="' + id + '"]');
+  if (b) b.focus({ preventScroll: !flat });
+}
+/* after a page closes, the key it came from has the focus again */
+export function refocus() { if (opened) focusButton(opened); }
+export function forget() { opened = null; }
+
+/* ---------- a page opened over the board, or closed ---------- */
+export function show() {
+  var home = atHome();
+  document.body.classList.toggle("kb-panel", !home);
+  document.body.classList.toggle("kb-at-home", home);
+  if (scene) scene.freeze(!home);
+  if (!home) { smoothOff(); document.documentElement.classList.remove("kb-snap"); hovered = null; showCard(null); return; }
+  hold(null);
+  smoothOn();
+  document.documentElement.classList.toggle("kb-snap", !flat && !glide);
+  layRunway();
+  at = -2;
+  follow();
+}
+
+export function setParty(on) {
+  party = on;
+  document.body.classList.toggle("kb-party", on);
+  if (scene) scene.party(on);
+}
+
+/* ---------- the two drawings ---------- */
+function goFlat() {
+  flat = true;
+  smoothOff();
+  document.body.classList.add("kb-flat");
+  document.documentElement.classList.remove("kb-snap");
+  if (scene) { var gone = scene; scene = null; try { gone.destroy(); } catch (e) { /* the context is already gone */ } }
+  showCard(null);
+  layRunway();
+}
+function mount3d() {
+  Promise.all([import("../scenes/kb-scene.mjs"), import("./glide.mjs")]).then(function (loaded) {
+    startGlide = loaded[1].startGlide;
+    return loaded[0].mount({
+      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: screenAt(-1), light: isLight(), party: party,
+      maxDpr: window.innerWidth <= 760 ? 1.5 : 1.75,
+      keys: KEYS.map(function (k) {
+        return { id: k.id, code: k.code, kind: k.kind, logo: k.logo ? k.logo.replace(/^images\//, "") : null, tile: k.tile, mark: k.mark,
+          icon: k.icon ? ICONS[k.icon] : null, label: k.kind === "nav" || k.kind === "action" ? k.label : null };
+      }),
+      onHover: function (id) { hovered = id; refreshCard(); },
+      // touch has no hover: a tap shows the card and opens the key together
+      onPick: function (id) { hovered = null; press(id, true); },
+      onLost: goFlat
+    });
+  }).then(function (api) {
+    if (flat) { api.destroy(); return; }
+    scene = api;
+    window.__kb = api; // for the QA scripts
+    document.body.classList.add("kb-ready");
+    show();
+  }).catch(function (err) {
+    if (window.console) console.warn("3D keyboard unavailable, showing the flat one", err);
+    goFlat();
+  });
+}
+var resizing = 0;
+function resize() {
+  if (resizing) return;
+  resizing = requestAnimationFrame(function () {
+    resizing = 0;
+    if (!scene) return;
+    scene.resize();
+    // a phone's URL bar showing or hiding changes the height a little: the stops stay put
+    if (window.innerWidth === unit.w && Math.abs(window.innerHeight - unit.h) < 120) return;
+    if (atHome()) { layRunway(); follow(); }
+  });
+}
+
+/* once, at start: the stage outlives every page */
+export function startStage() {
+  document.addEventListener("click", function (e) {
+    var hit = function (sel) { return e.target.closest(sel); }, node;
+    if ((node = hit("[data-kb-go]"))) {
+      var id = node.getAttribute("data-kb-go");
+      if (keyById(id).act === "linkedin") return; // a real link, to a new tab
+      e.preventDefault();
+      press(id);
+    } else if ((node = hit(".kb-card-more-btn"))) {
+      var open = el("kbCard").classList.toggle("more-open");
+      node.setAttribute("aria-expanded", open ? "true" : "false");
+      node.textContent = open ? "See less" : "See more";
+    } else if ((node = hit("[data-kb-step], #kbCue"))) {
+      step(+(node.getAttribute("data-kb-step") || 1));
+      if (e.detail) node.blur(); // a pointer press leaves the arrow keys with the board
+    } else if ((node = hit("#kbDom [data-kb]"))) press(node.getAttribute("data-kb"), true);
+  });
+  // a key button with the focus: the camera goes to that key, and its card shows
+  document.addEventListener("focusin", function (e) {
+    var b = e.target.closest("#kbDom [data-kb]");
+    if (b && !flat && atHome()) hold(b.getAttribute("data-kb"));
+  });
+  document.addEventListener("focusout", function (e) {
+    if (held && e.target.closest("#kbDom [data-kb]") && held === e.target.getAttribute("data-kb")) hold(null);
+  });
+  window.addEventListener("scroll", follow, { passive: true });
+  window.addEventListener("resize", resize);
+  onTheme(function (light) { if (scene) scene.theme(light); });
+  // for the QA scripts: the key map as data, the same in 3D and flat
+  window.__kbMap = { order: ORDER.slice(), keys: KEYS.map(function (k) { return { id: k.id, code: k.code, kind: k.kind, act: k.act }; }) };
+  if (reduceMotion || !canWebGL()) goFlat();
+  else mount3d();
+}
