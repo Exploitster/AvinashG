@@ -7,7 +7,7 @@ presses play. The build publishes the film, poster and captions to `docs/images/
 ## Narration
 
 The files `<chapter id>-<line number>.mp3` are the narration, one per line of
-`STORY` in `design/avinash-console.html`. They are not played on the site:
+`STORY` in `design/content/story.mjs`. They are not played on the site:
 they are mixed into the film.
 
 - **How they're made:** recorded locally with Chatterbox, Resemble AI's free open-source neural voice under the MIT licence, using `scripts/render-story-voice.py`, which also documents the setup.

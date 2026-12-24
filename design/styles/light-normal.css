@@ -1,0 +1,5 @@
+html[data-theme="light"] .cta-top, html[data-theme="light"] .ms-seg.is-on { color: #fff; }
+html[data-theme="light"] .mode-switch { background: rgba(241, 238, 232, .7); }
+html[data-theme="light"] .drawer-scrim { background: rgba(23, 32, 27, .32); }
+html[data-theme="light"] .topbar { background: rgba(230, 227, 220, .86); border-bottom-color: var(--rule); }
+@media (pointer: coarse) { html[data-theme="light"] .topbar { background: rgba(230, 227, 220, .97); } }

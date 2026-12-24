@@ -10,23 +10,21 @@ Live at **https://expoitster.github.io/AvinashG/**
 
 ## How it is built
 
-One authored file, no framework and no bundler:
+Plain JavaScript modules, CSS and HTML templates in `design/`, no framework.
+One script bundles them into static pages:
 
-- **`design/avinash-console.html`** — the site. Markup, CSS, data, views and
-  the scroll-motion engine, in a single file of plain JavaScript.
-- **`docs/index.html`** — generated output, served by GitHub Pages. Never edit
-  it directly.
+- **`/`** — the start page: the whole site on one 3D keyboard.
+- **`/normal.html`** — the normal version, as pages.
 
-The source is authored as a fragment because the Claude Artifact host supplies
-the surrounding document; GitHub Pages does not. The build step adds that
-shell — the viewport meta especially, without which phones render the page at
-a 980px fallback width:
+Both draw the same sections from the same content, so a change is made once.
+What only one of them has is in `design/keyboard/` or `design/normal/`.
+[`AGENTS.md`](AGENTS.md) says where everything is.
 
 ```bash
-node scripts/build-site.mjs      # design/avinash-console.html -> docs/index.html
+node scripts/build-site.mjs      # design/ -> docs/
 ```
 
-Commit the regenerated `docs/index.html` alongside any source change.
+Commit the regenerated `docs/` alongside any source change.
 `.github/workflows/deploy-pages.yml` publishes `docs/` on every push to
 `main`, and `docs/.nojekyll` keeps Pages from running it through Jekyll.
 
@@ -45,10 +43,11 @@ dashboard) and the index pipeline are documented in
 ## Checking a change
 
 ```bash
-node scripts/build-site.mjs && node scripts/qa-responsive.cjs
+npm test && npm run build && npm run qa
 ```
 
-The audit drives 13 viewports across 15 routes and fails on horizontal
+The tests cover the pure modules in under a second. The audit drives 13
+viewports across every route of both versions and fails on horizontal
 overflow, tap targets under 40px, type under 11.5px, content stuck
 mid-transition, rendered `undefined`, and leaked CSS escape sequences —
 the class of defect that survives a careful reading of the diff.
@@ -57,9 +56,10 @@ the class of defect that survives a careful reading of the diff.
 
 | Path | What it is |
 | --- | --- |
-| `design/avinash-console.html` | the site — edit this |
+| `design/` | the site — edit this |
+| `tests/` | fast tests of the pure modules |
 | `docs/` | generated output, served by Pages |
-| `scripts/build-site.mjs` | wraps the fragment into a standalone page |
+| `scripts/build-site.mjs` | bundles `design/` into `docs/` |
 | `scripts/qa-responsive.cjs` | device-matrix audit |
 | `scripts/qa-*.cjs`, `scripts/lib/` | journey, motion and performance checks, and their shared helpers |
 | `rag/` | the assistant's Worker, index builder and docs |
@@ -68,5 +68,4 @@ the class of defect that survives a careful reading of the diff.
 | `planning/` | plans and reports behind each round of changes, including the content-gaps report |
 | `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
-Requires Node and `npm install` (Playwright only, for the audit and the
-index builder).
+Requires Node 22 and `npm install`.

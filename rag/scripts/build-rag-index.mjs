@@ -4,7 +4,7 @@
  * (plus anything dropped in rag/sources/*.txt — extracted PDF text) with a
  * Gemini embedding attached to each chunk.
  *
- * Site text is captured by actually rendering docs/index.html with
+ * Site text is captured by actually rendering the normal version (docs/normal.html) with
  * Playwright and reading #view per route, so the index can never drift from
  * what a visitor actually sees (no re-implementing the SPA's templates).
  *
@@ -26,7 +26,7 @@ const OUT = resolve(root, "rag/worker/src/index-data.json");
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const EMBED_MODEL = "gemini-embedding-001";
-const EMBED_DIM = 768; // Matryoshka truncation: keeps index small; must match worker.js's request
+const EMBED_DIM = 768; // Matryoshka truncation: keeps index small; must match EMBED_DIM in ../worker/src/passages.mjs
 const API_KEY = process.env.GEMINI_API_KEY;
 
 if (!DRY_RUN && !API_KEY) {
@@ -62,7 +62,7 @@ async function renderRoutes() {
   const pages = [];
 
   for (const r of ROUTES) {
-    await page.goto(`${base}#${r.path}`, { waitUntil: "load" });
+    await page.goto(`${base}normal.html#${r.path}`, { waitUntil: "load" });
     await page.waitForFunction(
       () => (document.getElementById("view")?.innerText || "").trim().length > 40,
       null, { timeout: 5000 }

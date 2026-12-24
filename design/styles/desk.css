@@ -1,0 +1,246 @@
+/* ---------- opening scene: the desk ---------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse 90% 70% at 50% 44%, #000000 0%, #0C0D0B 55%, #000000 100%);
+  pointer-events: none;
+  overflow: hidden;
+}
+.stage.live { display: flex; }
+.stage-inner {
+  width: min(1180px, 96vw);
+  transform-origin: 50% 40%;
+  will-change: transform, opacity;
+}
+/* Portrait screens. At 96vw the desk was 296px of an 851px phone - a third
+   of the screen, floating in black.
+
+   It cannot simply cover: the scene is 1180x926, a landscape composition,
+   and filling a 393x851 phone by height needs 1140px of width, which crops
+   375px off each side and eats the monitor's own text. Tested at 134vh and
+   170vw, both cut "Avinash" to "vinash".
+
+   118vw is the most that can be given without cutting into the screen
+   content - it lifts the desk to about 43% of the height and crops only the
+   scene's own margins. Genuinely filling a portrait phone would mean
+   framing the monitor alone rather than the whole desk, which is a
+   different composition, not a size.
+
+   flex: none is required, not decorative: .stage is a flex container and an
+   item shrinks to fit by default, so a wider width is computed and then
+   immediately shrunk back to the viewport. */
+@media (max-aspect-ratio: 9 / 13) {
+  .stage-inner { width: calc(100vw - 48px); flex: none; }
+  /* The scene ends at the listener's headphones, a hard horizontal edge.
+     Centred on a tall screen that edge sat mid-phone with black underneath,
+     so the desk looked sliced off - reported as "cut from below".
+
+     Two alternatives were tried and rejected. Growing the scene past 118vw
+     crops "Avinash" off the monitor, which already spans the full width at
+     this size. Seating the scene on the bottom edge removed the slice but
+     emptied the top half of the screen, which is the "not full screen"
+     complaint from before. The edge itself was the problem, so the bottom
+     of the scene now fades into the ground: it reads as a vignette, and the
+     monitor stays centred with the space balanced above and below. */
+  .stage-inner {
+    -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+  }
+}
+.scene { display: block; width: 100%; height: auto; }
+
+/* A single Material-style chip: label and icon on one line, the icon in its
+   own tinted disc. The old version stacked a wide-tracked uppercase label
+   over a chevron faked from two rotated borders - which rendered lopsided
+   and left the mark floating in dead space below the text. */
+.scroll-cue {
+  /* sits above the monitor, where the eye already is, rather than at the
+     bottom edge where it reads as unrelated page furniture */
+  position: absolute;
+  left: 50%;
+  top: clamp(14px, 7vh, 62px);
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 7px 7px 20px;
+  cursor: pointer;
+  font-family: var(--f-body);
+  font-size: .95rem;
+  font-weight: 500;
+  letter-spacing: .005em;
+  color: var(--paper);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: 999px;
+  box-shadow: var(--md-e2);
+  transition: box-shadow var(--md-short) var(--md-ease),
+              border-color var(--md-short) var(--md-ease),
+              transform var(--md-short) var(--md-ease);
+}
+.cue-label { white-space: nowrap; }
+.cue-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--signal);
+  color: var(--ground);
+}
+.cue-icon svg { width: 17px; height: 17px; display: block; animation: nudge 2s var(--md-ease) infinite; }
+
+.scroll-cue:hover { border-color: var(--signal-deep); box-shadow: var(--md-e3); transform: translate3d(-50%, -1px, 0); }
+.scroll-cue:active { box-shadow: var(--md-e1); transform: translate3d(-50%, 1px, 0); }
+
+/* only the arrow moves, and only on the compositor */
+@keyframes nudge {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  50% { transform: translate3d(0, 3px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cue-icon svg { animation: none; }
+}
+
+/* screen glow pulse */
+.scr-glow { animation: glow 5.5s ease-in-out infinite; transform-origin: center; }
+@keyframes glow { 0%, 100% { opacity: .5 } 50% { opacity: .82 } }
+
+.rgb-strip { animation: rgbshift 9s linear infinite; }
+@keyframes rgbshift { 0% { opacity: .5 } 50% { opacity: .85 } 100% { opacity: .5 } }
+
+#spacer { height: 0; }
+#spacer.on { height: 118vh; }
+
+/* reduced-motion / no-JS variant: scene sits in normal flow */
+body.static-intro .stage.live {
+  position: relative;
+  display: flex;
+  min-height: 92vh;
+  z-index: 1;
+}
+body.static-intro #spacer.on { height: 0; }
+
+/* A short voice-wave introduction on each full page load; always skippable. */
+.vload { display: none; }
+.vload.on {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 26px;
+  padding: 0 16px;
+  background: #000;
+  transition: opacity .42s var(--md-ease);
+  will-change:opacity;
+}
+.vload.out { opacity: 0; pointer-events: none; }
+.vload-fact { margin: 0; max-width: 40ch; min-height: 3.2em; text-align: center; text-wrap: balance; font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.6; color: var(--paper); }
+.vload-wave { display: flex; align-items: center; gap: 6px; height: 56px; }
+.vload-wave i {
+  display: block;
+  width: 5px;
+  height: 56px;
+  border-radius: 3px;
+  background: var(--signal);
+  transform: scaleY(.06);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.vload.waving .vload-wave i { animation: vwave 1s ease-in-out infinite alternate; }
+@keyframes vwave {
+  0% { transform: scaleY(.08); }
+  100% { transform: scaleY(var(--peak, .8)); }
+}
+.vload-fact { transition: opacity .3s var(--md-ease); }
+.vload-name {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--paper);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .45s var(--md-ease), transform .45s var(--md-ease);
+}
+.vload-name span { display: block; margin-top: 4px; font-weight: 400; color: var(--dim); }
+.vload.named .vload-name { opacity: 1; transform: none; }
+
+/* the desk's parts of rules shared with the other pages */
+.prev-frame { border-radius: var(--md-r-s); }
+.scroll-cue { min-height: var(--md-target); }
+.prev-frame {
+  width: 504px;
+  height: 264px;
+  overflow: hidden;
+  background: var(--ground);
+  pointer-events: none;
+}
+.prev-scale {
+  width: 1080px;
+  /* 504 / 1080 - the real column, shrunk to fit the screen exactly */
+  transform: scale(.4667);
+  transform-origin: 0 0;
+  padding: 0 20px;
+}
+@media (max-width: 620px) {
+  #spacer.on { height: 108svh; }
+}
+@media (max-width: 620px) {
+  .scroll-cue { top: calc(10px + env(safe-area-inset-top, 0px)); }
+}
+@media print {
+  .stage, #spacer, .vload { display: none !important; }
+}
+.vload-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.vload-actions button, .vload-actions a { padding: 12px 18px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 999px; font: inherit; color: var(--signal); background: var(--panel); cursor: pointer; }
+.intro-actions { position: absolute; top: clamp(14px, 7vh, 62px); left: 50%; transform: translateX(-50%); display: flex; flex-wrap: nowrap; align-items: center; gap: 12px; max-width: calc(100% - 40px); width: max-content; z-index: 8; pointer-events: auto; }
+.intro-actions .scroll-cue { position: static; left: auto; top: auto; transform: none; }
+.intro-actions .scroll-cue:hover { transform: translateY(-1px); }
+.intro-actions .scroll-cue:active { transform: translateY(1px); }
+.intro-resume { pointer-events: auto; display: inline-flex; align-items: center; justify-content: center; padding: 10px 18px; color: var(--signal); background: var(--ground-2); border: 1px solid var(--rule-2); border-radius: 999px; min-height: 48px; white-space: nowrap; }
+@media (max-width: 600px) {
+  .intro-actions { top: calc(10px + env(safe-area-inset-top, 0px)); gap: 8px; }
+}
+@media (max-width: 600px) {
+  .intro-actions .scroll-cue { gap: 8px; padding: 8px 10px; font-size: .86rem; }
+}
+@media (max-width: 600px) {
+  .intro-actions .cue-icon { width: 28px; height: 28px; }
+}
+@media (max-width: 600px) {
+  .intro-resume { padding: 10px 12px; font-size: .86rem; }
+}
+@media print {
+  .intro-resume { display: none !important; }
+}
+@media (max-width: 480px) { .intro-actions { max-width: calc(100% - 32px); } }
+@media(max-width:600px) {
+  .intro-actions .scroll-cue { font-size:.78rem; padding:8px; }
+}
+@media(max-width:600px) {
+  .intro-resume { font-size:.78rem; padding:8px; }
+}
+@media(max-width:600px) {
+  .intro-actions .cue-icon { width:24px; height:24px; }
+}
+@media(max-width:360px) { .intro-actions .scroll-cue,.intro-actions .intro-resume { font-size:.72rem; padding:8px 6px; } }
+@media(max-width:360px) { .intro-actions { gap:6px; } }
+.vload.on { transition: clip-path .5s cubic-bezier(.77, 0, .175, 1), opacity .5s ease-in; clip-path: inset(0 0 0 0); }
+.vload.on.out { opacity: .4; clip-path: inset(0 0 100% 0); }
+.vload-progress { width: 160px; height: 2px; border-radius: 2px; background: rgba(121, 179, 151, .22); overflow: hidden; }
+.vload-progress i { display: block; width: 100%; height: 100%; background: var(--signal); transform-origin: left; animation: vfill 1.7s cubic-bezier(.3, .6, .4, 1) both; }
+.vload.out .vload-progress i { animation: none; transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .vload.on { transition: opacity .2s; } }
+@media (prefers-reduced-motion: reduce) { .vload.on.out { clip-path: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .vload-progress i { animation: none; transform: scaleX(.86); } }

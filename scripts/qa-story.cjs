@@ -10,13 +10,10 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
-const { SOURCE, storyFilm } = require("./lib/site.cjs");
+const { PAGES, STORY_FILM: FILM } = require("./lib/site.cjs");
 
 const WIDTHS = [320, 390, 768, 1024, 1041, 1280, 1440, 1920];
 const root = path.resolve(__dirname, "..");
-const SRC = fs.readFileSync(SOURCE, "utf8");
-const STORY = eval(SRC.match(/var STORY = (\[[\s\S]*?\n\s*\]);/)[1]);
-const FILM = storyFilm(SRC);
 const MEDIA = /\/images\/story\/|\.mp3$|\.vtt$/;
 
 function readVtt(text) {
@@ -44,6 +41,7 @@ const playing = page => page.waitForFunction(() => {
 }, null, { timeout: 15000 });
 
 (async () => {
+  const { STORY } = await import("../design/content/story.mjs");
   // the files themselves
   const story = path.join(root, "assets/images/story");
   const mb = fs.statSync(path.join(story, "film.mp4")).size / 1048576;
@@ -60,9 +58,24 @@ const playing = page => page.waitForFunction(() => {
   FILM.ch.forEach((t, i) => { if (i) assert.ok(t > FILM.ch[i - 1], "chapter starts ascend"); });
   console.log(`PASS film files: ${mb.toFixed(1)} MB, ${cues.length} captions in the script's words, ${FILM.ch.length} chapters`);
 
-  const { server, base } = await serveDocs();
+  const { server, base: site } = await serveDocs();
+  const base = site + PAGES.DESK; // its header has the launcher; the normal version keeps it in the menu
   const browser = await launchBrowser();
   try {
+    // the normal version, as visitors get it: the story opens from the menu
+    for (const width of [390, 1440]) {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      await page.goto(site + PAGES.NORMAL + "#/");
+      assert.equal(await page.locator("#storyLaunch").isVisible(), false);
+      await page.locator("#navToggle").click();
+      await page.locator("#drawerStory").click();
+      await page.locator("#storyScrim").waitFor({ state: "visible" });
+      await page.locator("#svBig").click();
+      await playing(page);
+      await page.close();
+    }
+    console.log("PASS the normal version opens and plays the story from its menu, on a phone and a desktop");
+
     for (const width of WIDTHS) {
       const page = await browser.newPage({ viewport: { width, height: width < 700 ? 780 : 900 } });
       const errors = [], fetched = [];

@@ -65,9 +65,15 @@ The film uses only what the site already says. In a few places it shows a screen
 
 If you send new numbers, logos or photos, the matching chapter can use them too. That means re-rendering the film (about 10 minutes), which I can do once the material is in.
 
+## 8. Sharper logos for the keyboard version
+
+On `/v2.html` each logo is printed on a key, and the camera zooms in close. Most keys now use vector logos (SVG), so they stay sharp. AIESEC, Yapita Health and Cordelia Cruises use the official files from each company's website. Chat360's mark was redrawn and Masters' Union's and Nosh House's were traced from their published images. If you have the official vector files for Chat360, Nosh House or Masters' Union, send them and they will replace the redrawn ones. Tragenie and BlankStore are still small images (128 px); a vector file or a PNG at least 512 px across would sharpen them.
+
+Events Fusion and College Fest have no logo at all today: their keys show the letters "EF" and "FEST". If either has a real logo, send it.
+
 ## Nothing needed
 
-These are complete: the résumé link, the portrait, the logos for Chat360, Cordelia, Nosh House, Yapita, AIESEC, Masters' Union, Tragenie and BlankStore, the narration, the film and its captions.
+These are complete: the résumé link, the portrait, the logos for the main site (Chat360, Cordelia, Nosh House, Yapita, AIESEC, Masters' Union, Tragenie and BlankStore), the narration, the film and its captions.
 
 ## How to send it
 

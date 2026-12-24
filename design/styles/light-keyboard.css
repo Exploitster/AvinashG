@@ -1,0 +1,23 @@
+html[data-theme="light"] .kb-card-go, html[data-theme="light"] .kbt-seg.is-on { color: #fff; }
+/* the stage and its glass */
+html[data-theme="light"] .kbs { background: #c4c7c2; }
+html[data-theme="light"] .kb-card, html[data-theme="light"] .kbs-progress, html[data-theme="light"] .kbs-cue, html[data-theme="light"] .kbs-wait, html[data-theme="light"] .dock-btn,
+html[data-theme="light"] .kbs-dock .ask-field, html[data-theme="light"] .kbt-mode, html[data-theme="light"] .kbt-btn {
+  background: rgba(241, 238, 232, .94); border-color: rgba(var(--signal-rgb), .38); }
+html[data-theme="light"] .kbt-party .kbt-track { background: rgba(16, 24, 20, .16); box-shadow: inset 0 0 0 1px rgba(16, 24, 20, .12); }
+html[data-theme="light"] .kbt-party .kbt-thumb { background: var(--panel); }
+html[data-theme="light"] .kbt-party[aria-checked="true"] .kbt-ico { color: #b35f00; }
+html[data-theme="light"] .kb-card { box-shadow: 0 18px 50px rgba(16, 24, 20, .16), 0 0 0 1px rgba(255, 255, 255, .35) inset; }
+html[data-theme="light"] .kb-card-hook { color: #1d3a2c; }
+html[data-theme="light"] .kb-card-more > ul { color: #2b3631; }
+html[data-theme="light"] .kb-card-peek li { color: #33403a; border-color: rgba(16, 24, 20, .16); }
+html[data-theme="light"] .kbs-progress i { background: rgba(16, 24, 20, .12); }
+html[data-theme="light"] kbd.kb-kbd { border-color: rgba(16, 24, 20, .22); }
+html[data-theme="light"] .kbs-veil { background: rgba(214, 210, 202, .62); }
+html[data-theme="light"] body.kb-panel #view, html[data-theme="light"] body.kb-panel .site-footer { background: var(--panel); box-shadow: 0 30px 80px rgba(16, 24, 20, .18); }
+html[data-theme="light"] .sheet-bar { background: rgba(241, 238, 232, .97); box-shadow: 0 1px 0 rgba(16, 24, 20, .04), 0 12px 24px -12px rgba(16, 24, 20, .2); }
+html[data-theme="light"] .sheet-x { background: var(--panel); }
+html[data-theme="light"] .kbs-dock-fade { background: linear-gradient(to top, #e6e3dc 0, #e6e3dc 58%, rgba(230, 227, 220, .8) 76%, transparent); }
+html[data-theme="light"] .kbd-key { background: linear-gradient(var(--panel), var(--panel-2)); }
+html[data-theme="light"] .kb-logo:not(:has(img)) { background: var(--panel); }
+html[data-theme="light"] .kbh-intro, html[data-theme="light"] .kbh-intro h1 { color: var(--paper); }

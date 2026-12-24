@@ -48,17 +48,13 @@ Chat360?") can be asked instead of hunted for.
 
 ## Capabilities and Constraints
 
-- One authored HTML file (`design/avinash-console.html`) containing markup,
-  styles, data, views, and the motion engine; built to `docs/index.html` for
-  GitHub Pages. No framework, no bundler, no build step for the site's own JS.
-- Third-party motion libraries (GSAP with ScrollTrigger, SplitText and
-  ScrambleText) load as plain script tags. The source references them by
-  pinned CDN URL, because it is also previewed as a fragment in a host with no
-  build step; the build copies the installed files to `docs/vendor/` and
-  repoints the tags, so the deployed site never depends on a third party and
-  the audit — which loads the built page over `file://` with no network — gets
-  real libraries rather than a silently failed fetch. The build fails if a CDN
-  URL survives.
+- Plain JavaScript modules, CSS and HTML templates in `design/`, bundled into
+  static pages in `docs/`. No framework. The start page is the keyboard and
+  the normal version is one click away; both draw the same content.
+- Third-party libraries (GSAP with ScrollTrigger, three.js, Lenis, confetti,
+  rough-notation) are bundled or copied from the installed packages, so the
+  deployed site never depends on a third party. The heavy ones are fetched
+  only where they are used.
 - A retrieval assistant backed by a Cloudflare Worker and Gemini. It answers
   only from indexed site content and says so plainly when a question falls
   outside it. A per-IP throttle sits in front of the model call.
@@ -96,7 +92,7 @@ Chat360?") can be asked instead of hunted for.
   original dark console. The light palette was not abandoned because it failed
   — it was replaced because the owner chose a reference direction and asked for
   it. Anyone reading this later should know the light theme is recoverable from
-  history (`scripts/relight.mjs` maps one way, `scripts/redark.mjs` the other)
+  history (`scripts/relight.mjs` mapped one way, `scripts/redark.mjs` the other)
   rather than assume it was a mistake.
 - Apple's design language for clarity: the system font stack (San Francisco on
   Apple devices, the platform UI face elsewhere, no web font to fetch), large

@@ -1,0 +1,71 @@
+/* ---------- footer ride ---------- */
+.ride { max-width: 1080px; margin: 0 auto; padding: 46px 20px 10px; }
+.ride-head h2 { margin: 0; font-family: var(--f-display); font-size: clamp(1.5rem, 3vw, 2rem); }
+.ride-steps { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.ride-steps li { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--dim); font-size: .92rem; line-height: 1.45; }
+.ride-steps b { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(var(--signal-rgb), .14); color: var(--signal); font-family: var(--f-mono); font-size: .85rem; }
+.ride-steps strong { color: var(--paper); font-weight: 600; }
+.ride-steps li.hot { border-color: rgba(224, 86, 75, .45); }
+.ride-steps li.hot b { background: rgba(224, 86, 75, .16); color: #ff8a7a; }
+@media (max-width: 720px) { .ride-steps { grid-template-columns: 1fr; } }
+.ride-stage { position: relative; margin-top: 16px; height: clamp(300px, 44vw, 460px); border-radius: 20px; overflow: hidden; border: 1px solid var(--rule-2); background: #07080a; box-shadow: 0 20px 40px -18px rgba(0,0,0,.8); touch-action: none; user-select: none; -webkit-user-select: none; }
+.ride-world, .ride-cockpit, .ride-bike { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ride-world { transition: opacity .2s linear; }
+.ride-bike { opacity: 0; pointer-events: none; }
+.ride-cockpit { pointer-events: none; }
+.ride-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .6s; pointer-events: none; }
+.ride-stage.is-3d .ride-canvas { opacity: 1; }
+.ride-stage.is-3d .ride-world, .ride-stage.is-3d .ride-cockpit, .ride-stage.is-3d .ride-bike { visibility: hidden; }
+/* while the 3D ride loads, the valley's photograph and a quiet note stand
+   in, never the drawn bike (it would flash up, then swap) */
+.ride-stage.is-loading .ride-world, .ride-stage.is-loading .ride-cockpit, .ride-stage.is-loading .ride-bike { visibility: hidden; }
+.ride-stage.is-loading { background: #0b0d10 url("images/places/himalaya-trek-640.webp") center 30% / cover no-repeat; }
+.ride-stage.is-loading::after { content: "Starting the engine\2026"; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); padding: 10px 18px; border-radius: 999px; background: rgba(7, 8, 10, .72); border: 1px solid rgba(255, 255, 255, .16); color: #f3f5f6; font: 600 .95rem var(--f-mono, monospace); letter-spacing: .02em; }
+.rc-seg { fill: #1c2226; stroke: #2c353b; stroke-width: 1.5; transition: fill .12s; }
+.rc-seg.on { fill: #79B397; }
+.rc-seg.red.on { fill: #ff4d3d; }
+.rc-tick { fill: #8c979e; font: 600 11px var(--f-mono); text-anchor: middle; }
+.rc-cap { fill: #6f7a81; font: 600 10px var(--f-mono); letter-spacing: .08em; }
+.rc-big { fill: #f3f6f2; font: 700 44px var(--f-display); text-anchor: middle; }
+.rc-word { fill: #79B397; font: 700 12px var(--f-mono); text-anchor: end; letter-spacing: .06em; }
+.rc-gear { fill: #f2a33a; font: 700 26px var(--f-mono); }
+.rc-glow { opacity: 0; transition: opacity .15s; }
+.revving .rc-glow { opacity: 1; }
+.rb-num { fill: #f4efe6; font: 800 34px var(--f-display); font-style: italic; }
+.ride-gauge { position: absolute; left: 16px; top: 14px; display: grid; gap: 1px; padding: 8px 14px; border-radius: 14px; background: rgba(5,7,9,.62); border: 1px solid var(--rule-2); backdrop-filter: blur(6px); color: var(--paper); font-weight: 600; }
+.ride-gauge-k { font-family: var(--f-mono); font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--dim-2); font-weight: 500; }
+.ride-throttle { position: absolute; right: 14px; bottom: 14px; z-index: 3; min-height: 56px; padding: 12px 20px; display: inline-flex; align-items: center; gap: 10px; border-radius: 999px; border: 1px solid var(--signal); background: rgba(10,12,11,.86); color: var(--signal); font: inherit; font-weight: 700; cursor: pointer; touch-action: none; box-shadow: 0 0 0 0 rgba(var(--signal-rgb), .5); animation: rideBeckon 2.2s ease-out infinite; transition: background-color .15s, color .15s, transform .15s; }
+.ride-throttle.on { background: var(--signal); color: var(--ground); transform: scale(.97); animation: none; }
+.ride-stage.used .ride-throttle { animation: none; }
+@keyframes rideBeckon { 0% { box-shadow: 0 0 0 0 rgba(var(--signal-rgb), .55); } 70%, 100% { box-shadow: 0 0 0 16px rgba(var(--signal-rgb), 0); } }
+.ride-grip { width: 22px; height: 12px; border-radius: 6px; background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px); opacity: .8; }
+.ride-hint { position: absolute; right: 22px; bottom: 82px; z-index: 3; padding: 6px 12px; border-radius: 10px; background: var(--signal); color: var(--ground); font-weight: 700; font-size: .85rem; pointer-events: none; animation: rideBob 1.6s ease-in-out infinite; transition: opacity .3s; }
+.ride-hint::after { content: ""; position: absolute; right: 26px; bottom: -6px; border: 6px solid transparent; border-bottom: 0; border-top-color: var(--signal); }
+@keyframes rideBob { 50% { transform: translateY(-5px); } }
+.ride-stage.used .ride-hint { opacity: 0; }
+.ride-stage.locked .ride-throttle { opacity: .5; pointer-events: none; animation: none; }
+.ride-stage.wheelie .ride-throttle, .ride-stage.wheelie .ride-gauge, .ride-stage.wheelie .ride-hint { opacity: 0; transition: opacity .4s; }
+.ride-thanks { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; text-align: center; gap: 6px; background: radial-gradient(60% 60% at 50% 50%, rgba(5,7,9,.2), rgba(5,7,9,.75)); animation: rideIn .7s var(--md-ease) both; }
+.ride-thanks b { font-family: var(--f-display); font-size: clamp(2rem, 6vw, 3.4rem); color: var(--signal); }
+.ride-thanks span { color: var(--paper); }
+@keyframes rideIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.ride-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; font-size: .88rem; color: var(--dim-2); }
+.ride-pick { min-width: 44px; min-height: 44px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; cursor: pointer; }
+.ride-pick:hover { border-color: var(--signal); }
+.ride-form { margin-top: 18px; display: grid; gap: 10px; max-width: 620px; }
+.ride-result { margin: 0; font-weight: 600; color: var(--signal); }
+.ride-form label { font-size: .92rem; }
+.ride-form label span { color: var(--dim-2); }
+.ride-form textarea, .ride-form input[type=text] { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; font-size: 1rem; }
+.ride-pitch { display: grid; gap: 10px; padding: 14px; border-radius: 14px; border: 1px solid rgba(var(--signal-rgb), .35); background: rgba(var(--signal-rgb), .06); }
+.ride-check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+.ride-check input { width: 20px; height: 20px; margin-top: 2px; accent-color: var(--signal); }
+.ride-actions { display: flex; gap: 10px; flex-wrap: wrap; }
+.ride-status { margin: 0; font-size: .9rem; color: var(--dim); }
+@media (max-width: 560px) { .ride-throttle { right: 10px; bottom: 10px; } .ride-gauge { left: 10px; top: 10px; } .ride-hint { right: 18px; bottom: 78px; } }
+@media (prefers-reduced-motion: reduce) { .ride-throttle, .ride-hint { animation: none; } }
+/* the ride's overlays sit on its dark scene in either theme, so they keep light text */
+html[data-theme="light"] .ride-gauge, html[data-theme="light"] .ride-thanks span { color: #eef2ef; }
+html[data-theme="light"] .ride-throttle:not(.on) { color: #8fd8b2; border-color: #8fd8b2; }
+html[data-theme="light"] .ride-gauge-k { color: #b9c4be; }
+html[data-theme="light"] .ride-gauge { border-color: rgba(238,242,239,.28); }

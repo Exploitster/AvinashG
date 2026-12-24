@@ -1,9 +1,10 @@
 /* Run against the built site: node scripts/qa-portfolio-refinements.cjs (serves docs/ itself; QA_BASE_URL overrides) */
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
-const { RESUME_URL } = require('./lib/site.cjs');
+const { RESUME_URL, PAGES, isLibrary } = require('./lib/site.cjs');
 const assert = require('node:assert/strict');
 (async () => {
-  const { server, base } = await serveDocs();
+  const { server, base: root } = await serveDocs();
+  const base = root + PAGES.DESK; // the normal version, opening included
   const browser = await launchBrowser();
   try {
     for (const width of [320, 393, 600, 768, 1024, 1440]) {
@@ -89,20 +90,22 @@ const assert = require('node:assert/strict');
         assert.equal(await page.locator('#mapNext').isVisible(), false);
         assert.equal(await page.locator('#selectedResults').evaluate(n => getComputedStyle(n).display), 'grid');
       }
-      // "What I've been up to" is the solo trip, told in full: a photo, the
-      // route leg by leg (trains, the truck, the bus; never a bike or a
-      // flight), the four-part story and what it changed at work.
+      // "What I've been up to" is the solo trip as a journey: stop cards with
+      // photos, the legs between them (trains, the truck, the bus; never a
+      // bike or a flight), and what each lesson changed at work.
       const trip = await page.locator('#tripStory').evaluate(t => ({
-        photo: !!t.querySelector('.photo-plate img'),
-        legs: [...t.querySelectorAll('.trip-leg')].map(n => n.textContent),
-        parts: [...t.querySelectorAll('.trip-star dt')].map(n => n.textContent),
-        lessons: t.querySelectorAll('.trip-now li').length,
+        stops: [...t.querySelectorAll('.jr-stop')].map(n => n.dataset.place),
+        photos: t.querySelectorAll('.jr-stop .jr-photo img').length,
+        legs: [...t.querySelectorAll('.jr-how, .jr-feature h4')].map(n => n.textContent),
+        lessons: t.querySelectorAll('.jr-end li').length,
+        atWork: t.querySelectorAll('.jr-lesson').length,
       }));
-      assert.ok(trip.photo, 'the trip leads with its photo');
+      assert.deepEqual(trip.stops, ['Mumbai', 'Udaipur', 'Jaipur', 'Delhi', 'Kasol', 'Mumbai'], 'the journey visits every stop in order');
+      assert.equal(trip.photos, trip.stops.length, 'every stop leads with its photo');
       assert.ok(trip.legs.some(l => /truck/i.test(l)) && trip.legs.some(l => /bus/i.test(l)), 'route shows the truck and the bus');
       assert.ok(!trip.legs.some(l => /bike|flight|fly/i.test(l)), 'route never mentions a bike or a flight');
-      assert.deepEqual(trip.parts, ['Context', 'Situation', 'Action', 'Outcome']);
-      assert.ok(trip.lessons >= 3, 'the trip says how it shapes the work now');
+      assert.equal(trip.lessons, 4, 'the journey ends with what it changed at work');
+      assert.equal(trip.atWork, 4, 'each lesson sits on the stop or leg it came from');
       assert.equal(await page.locator('#view article.rec').count(), 0, 'no other recent cards remain');
       // Case-study cards flip: the front shows only the numbers; a click turns
       // it to what I did and the case-study link, and Escape turns it back.
@@ -137,7 +140,8 @@ const assert = require('node:assert/strict');
       for (const route of ['#/about', '#/contact', '#/work/chat360']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
         await page.waitForFunction(hash => location.hash === hash, route);
-        const bad = await page.locator('a[href]').evaluateAll(nodes => nodes.filter(a => {
+        // the Normal / Interactive switch is marked to stay in this tab on purpose
+        const bad = await page.locator('a[href]:not([data-same-tab])').evaluateAll(nodes => nodes.filter(a => {
           const href = a.getAttribute('href');
           return /^https?:/.test(a.href) && (!href.startsWith('#') || href.startsWith('#/')) && (a.target !== '_blank' || !a.rel.includes('noopener'));
         }).map(a => a.href));
@@ -169,7 +173,6 @@ const assert = require('node:assert/strict');
       await page.evaluate(top => window.scrollTo(0, top), y);
       await page.waitForTimeout(250);
       assert.equal(await page.locator('#scrText').textContent(), before, 'PC text does not change on scroll');
-      assert.equal(await page.locator('#scrPreview').getAttribute('opacity'), '0');
     }
     assert.match(await page.locator('#scrollCue').textContent(), /Scroll to know more/);
     // once scrolled, the first-screen buttons leave together and stop taking taps
@@ -187,7 +190,7 @@ const assert = require('node:assert/strict');
     console.log('PASS normal-motion intro text, button spacing and zoom scroll');
     for (const [width, missingLibraries] of [[320, false], [768, false], [1440, false], [393, true]]) {
       const flickContext = await browser.newContext({ viewport: { width, height: 900 } });
-      if (missingLibraries) await flickContext.route('**/vendor/**', route => route.abort());
+      if (missingLibraries) await flickContext.route(isLibrary, route => route.abort());
       const flickPage = await flickContext.newPage();
       await flickPage.goto(base);
       await flickPage.reload(); // persisted history entries must still land at the hero

@@ -1,0 +1,59 @@
+/* ---------- footer ---------- */
+.site-footer {
+  position: relative;
+  z-index: 1;
+  border-top: 1px solid var(--rule);
+  background: var(--ground-2);
+  margin-top: 40px;
+}
+.foot-wrap { max-width: 1080px; margin: 0 auto; padding: 46px 20px 34px; }
+.foot-top { display: grid; grid-template-columns: 1fr 1.45fr; gap: 34px; align-items: start; }
+.foot-name { font-family: var(--f-display); font-weight: 700; font-size: 1.28rem; letter-spacing: -.01em; }
+.foot-role { color: var(--dim); font-size: .93rem; margin-top: 7px; max-width: 40ch; }
+
+.foot-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 22px; }
+.foot-fact dt { font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); letter-spacing: .04em; }
+.foot-fact dd { margin: 7px 0 0; font-size: .9rem; line-height: 1.45; }
+
+.foot-reach { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 34px; }
+.reach {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  text-decoration: none;
+  color: var(--paper);
+  border: 1px solid var(--rule);
+  background: var(--panel);
+  padding: 11px 15px;
+  font-size: .9rem;
+  transition: border-color .16s, color .16s, background-color .16s;
+}
+.reach:hover { border-color: var(--signal-deep); color: var(--signal); background: rgba(var(--signal-rgb), .07); }
+.reach { min-width: 0; max-width: 100%; }
+.reach > span { min-width: 0; overflow-wrap: anywhere; }
+.reach svg { width: 16px; height: 16px; flex: none; }
+.reach .rlabel { font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
+.reach:hover .rlabel { color: var(--signal); }
+button.reach { font: inherit; font-size: .9rem; line-height: inherit; text-align: left; cursor: pointer; }
+
+.foot-bottom {
+  display: flex;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: 38px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule);
+  font-family: var(--f-mono);
+  font-size: .78rem;
+  color: var(--dim-2);
+}
+.foot-nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.foot-nav a { display: inline-flex; align-items: center; min-height: 44px; min-width: 40px; color: var(--dim); text-decoration: none; }
+.foot-nav a:hover { color: var(--signal); }
+.foot-credit { margin: 14px 0 0; font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
+
+@media (max-width: 780px) {
+  .foot-top { grid-template-columns: 1fr; gap: 26px; }
+}

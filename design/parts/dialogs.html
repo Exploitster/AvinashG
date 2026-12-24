@@ -1,0 +1,83 @@
+<div class="chat-scrim" id="chatScrim" hidden>
+  <div class="chat" role="dialog" aria-modal="true" aria-labelledby="chatTitle">
+    <div class="chat-top">
+      <div>
+        <div class="chat-title" id="chatTitle">Ask about my work</div>
+        <div class="chat-sub">Answers come from this site. Nothing invented.</div>
+      </div>
+      <div class="chat-tools">
+        <button class="chat-btn" id="chatClear" type="button">Clear</button>
+        <button class="chat-btn chat-close" id="chatClose" type="button" aria-label="Close chat">✕</button>
+      </div>
+    </div>
+    <div class="chat-log" id="chatLog" role="log" aria-live="polite" aria-label="Conversation"></div>
+    <div class="chat-foot">
+      <form class="chat-form" id="chatForm">
+        <input class="chat-input" id="chatInput" type="text" autocomplete="off" maxlength="600"
+               placeholder="Ask a follow-up…" aria-label="Your question">
+        <button class="chat-send" id="chatSend" type="submit">Send</button>
+      </form>
+      <p class="chat-note">Kept in this tab only, and cleared when you close it.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Story mode: a narrated walk through the career. Opened from the header. -->
+<div class="story-scrim" id="storyScrim" hidden>
+  <div class="story" role="dialog" aria-modal="true" aria-labelledby="storyTitle" aria-describedby="storyNote">
+    <div class="story-top">
+      <div>
+        <div class="story-title" id="storyTitle">My story, narrated</div>
+        <div class="story-note" id="storyNote"><span id="storyMinutes">A few minutes</span> · Space to play, J and L to skip 10 seconds</div>
+      </div>
+      <button class="story-close" id="storyClose" type="button" aria-label="Close the story">✕</button>
+    </div>
+    <div class="sv" id="sv">
+      <div class="sv-pic">
+        <video class="sv-video" id="svVideo" preload="none" playsinline aria-label="My story, narrated">
+          <track id="svTrack" kind="captions" srclang="en" label="English">
+        </video>
+        <div class="sv-hit" id="svHit" aria-hidden="true"></div>
+        <div class="sv-flash" id="svFlash" aria-hidden="true"></div>
+        <div class="sv-mid">
+          <button class="sv-big sv-start" id="svBig" type="button" data-act="play" aria-label="Play the story"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.5l12 7.5-12 7.5z"/></svg></button>
+          <button class="sv-big sv-again" type="button" data-act="replay" aria-label="Watch again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+          <span class="sv-spin" aria-hidden="true"></span>
+          <div class="sv-err"><p>The video didn't load.</p><button class="sv-pill" type="button" data-act="retry">Retry</button></div>
+        </div>
+      </div>
+      <p class="sv-cap" id="svCap" aria-hidden="true"></p>
+      <div class="sv-bar">
+        <div class="sv-seek" id="svSeek" role="slider" tabindex="0" aria-label="Seek" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0" aria-valuetext="0:00">
+          <div class="sv-rail" id="svRail"><i class="sv-buf" id="svBuf"></i><i class="sv-fill" id="svFill"></i><span class="sv-ticks" id="svTicks"></span><b class="sv-knob" id="svKnob"></b></div>
+          <span class="sv-tip" id="svTip" aria-hidden="true"></span>
+        </div>
+        <span class="sv-time"><span id="svCur">0:00</span> / <span id="svDur">0:00</span></span>
+        <span class="sv-br" aria-hidden="true"></span>
+        <button class="sv-btn sv-playbtn" id="svPlay" type="button" data-act="play" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-play" d="M7 4l13 8-13 8z"/><path class="i-pause" d="M7 4h3.5v16H7zM13.5 4H17v16h-3.5z"/></svg></button>
+        <button class="sv-btn sv-back" type="button" data-act="back" aria-label="Back 10 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5L4 12l7 7M20 5l-7 7 7 7" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>10</b></button>
+        <button class="sv-btn sv-fwd" type="button" data-act="fwd" aria-label="Forward 10 seconds"><b>10</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5l7 7-7 7M4 5l7 7-7 7" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <span class="sv-gap"></span>
+        <button class="sv-btn sv-cc" id="svCc" type="button" data-act="cc" aria-pressed="true" aria-label="Captions on">CC</button>
+        <div class="sv-pop">
+          <button class="sv-btn sv-rate" id="svRateBtn" type="button" data-act="speed" aria-haspopup="true" aria-expanded="false" aria-controls="svRates" aria-label="Playback speed, 1×">1×</button>
+          <div class="sv-menu" id="svRates" role="menu" aria-label="Playback speed" hidden></div>
+        </div>
+        <button class="sv-btn sv-wide sv-mute" type="button" data-act="mute" aria-pressed="false" aria-label="Mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="i-waves" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke-width="1.8" stroke-linecap="round"/><path class="i-x" d="M16 9l5 6M21 9l-5 6" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+        <button class="sv-btn sv-wide sv-chap" type="button" data-act="chapters" aria-expanded="false" aria-controls="storyScript">Chapters</button>
+        <button class="sv-btn sv-wide sv-full" type="button" data-act="full" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="sv-pop sv-narrow">
+          <button class="sv-btn" type="button" data-act="more" aria-haspopup="true" aria-expanded="false" aria-controls="svMoreMenu" aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+          <div class="sv-menu" id="svMoreMenu" role="menu" aria-label="More options" hidden>
+            <button type="button" role="menuitemcheckbox" aria-checked="false" data-act="mute">Mute</button>
+            <button type="button" role="menuitem" data-act="chapters">Chapters</button>
+            <button type="button" role="menuitem" data-act="full">Full screen</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ol class="story-script" id="storyScript" hidden></ol>
+  </div>
+</div>
+
+<footer class="site-footer" id="siteFooter"></footer>
