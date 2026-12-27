@@ -14,7 +14,7 @@
 
 /* ---------- the first screen ---------- */
 .open-cta { position: absolute; z-index: 3; left: clamp(20px, 4vw, 64px); top: 50%; transform: translateY(-50%); width: min(300px, calc(50vw - 36vh - clamp(20px, 4vw, 64px) - 16px)); display: grid; gap: 12px; opacity: 0; visibility: hidden; transition: opacity 220ms var(--md-ease), visibility 0s 220ms; }
-body.kb-at-home:not(.kb-panel):not(.kb-flat) .open-cta:not(:has(.kbs-cue.off)) { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
+body:not(.kb-panel):not(.kb-flat) .open-cta:not(:has(.kbs-cue.off)) { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
 .open-line { font-size: 1.2rem; line-height: 1.4; font-weight: 500; color: var(--paper); }
 .open-role { margin-bottom: 12px; font-size: 1rem; line-height: 1.45; color: var(--dim); }
 .new .kbs-cue, body.new.kb-ready.kb-at-home:not(.kb-flat):not(.kb-panel) .kbs-cue { position: static; transform: none; display: inline-flex; min-height: 48px; padding: 0 20px; border: 1px solid var(--rule-2); background: var(--panel); font: 500 1rem/1 var(--f-body); letter-spacing: 0; text-transform: none; }
