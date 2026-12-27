@@ -56,7 +56,7 @@ function measure() {
     p.h = r.height;
   });
 
-  M.scenes = Array.prototype.map.call(document.querySelectorAll("[data-scene]"), function (el) {
+  M.scenes = calm() ? [] : Array.prototype.map.call(document.querySelectorAll("[data-scene]"), function (el) {
     var r = el.getBoundingClientRect();
     // Cache the moving parts once per measure, with the rate each moves at.
     // Querying these per frame would put a selector match back in the hot
@@ -94,9 +94,12 @@ function measure() {
   });
 }
 
+/* a page that keeps its layout still while it scrolls */
+function calm() { return document.body.hasAttribute("data-calm"); }
+
 function collectLayers() {
   M.layers = [];
-  if (reduceMotion) return;
+  if (reduceMotion || calm()) return;
   Array.prototype.forEach.call(document.querySelectorAll("[data-par]"), function (node) {
     node.classList.add("par");
     M.layers.push({ el: node, speed: parseFloat(node.getAttribute("data-par")) || 0.08 });

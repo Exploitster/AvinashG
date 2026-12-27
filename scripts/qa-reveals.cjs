@@ -36,10 +36,10 @@ async function unsettled(page, route) {
   const { server, base } = await serveDocs();
   const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
   const failures = [];
-  await Promise.all([[PAGES.NORMAL, 390, 844], [PAGES.NORMAL, 1280, 800], [PAGES.KEYBOARD, 1280, 800]].map(async ([file, width, height]) => {
+  await Promise.all([[PAGES.NORMAL, 390, 844], [PAGES.NORMAL, 1280, 800], [PAGES.KEYBOARD, 1280, 800], [PAGES.NEW_READ, 390, 844], [PAGES.NEW_READ, 1280, 800], [PAGES.NEW, 1280, 800]].map(async ([file, width, height]) => {
     const page = await browser.newPage({ viewport: { width, height } });
     // the keyboard is opened on a page, so its 3D board stays asleep
-    const routes = file === PAGES.KEYBOARD ? ROUTES.slice(1) : ROUTES;
+    const routes = file === PAGES.KEYBOARD || file === PAGES.NEW ? ROUTES.slice(1) : ROUTES;
     await page.goto(base + file + routes[0]);
     await page.waitForSelector('body.gsap', { state: 'attached' });
     let count = 0;

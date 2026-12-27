@@ -346,10 +346,13 @@ function askRotate() {
   askRotator = setTimeout(step, 1400);
 }
 
-export function askBind() {
+/* hint: one still line in the field, for a page that does not want the
+   suggestions typed into it */
+export function askBind(hint) {
   var form = el("askForm");
   if (!form) return;
-  askRotate();
+  if (hint) el("askInput").setAttribute("placeholder", hint);
+  else askRotate();
 
   form.addEventListener("submit", function (e) {
     e.preventDefault();

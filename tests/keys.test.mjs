@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { KEYS, ORDER, ICONS, JOB_IDS, keyById, keyByCode, keyName, keyOfPage, roleInfo } from "../design/keyboard/keys.mjs";
 import { isPage } from "../design/content/sections.mjs";
 import { EXPERIMENTS } from "../design/content/lab.mjs";
+import { NEW_ORDER } from "../design/new/order.mjs";
 
 const OWN = ["#/trip", "#/youtube", "#/rate"];   // pages only the keyboard has
 const DOES = ["film", "ask", "top", "linkedin"];
@@ -26,6 +27,10 @@ test("every key opens a page that exists, or does one of the four things", () =>
 test("the scroll stops only at keys that exist, once each", () => {
   assert.equal(new Set(ORDER).size, ORDER.length);
   ORDER.forEach((id) => assert.ok(keyById(id), id));
+});
+
+test("the redesign stops at the same keys, in its own order", () => {
+  assert.deepEqual([...NEW_ORDER].sort(), [...ORDER].sort());
 });
 
 test("every key's picture exists", () => {

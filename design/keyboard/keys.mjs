@@ -73,6 +73,9 @@ export var KEYS = [
    résumé is not on the keyboard: it has its own button beside the Ask bar */
 export var ORDER = ["about", "story", "fest", "aiesec", "yapita", "cordelia", "chat360", "nosh", "ef", "mu",
   "p1", "p2", "p3", "p4", "lab", "beyond", "trip", "thinking", "connect"];
+/* a page may read the board in another order: before the stage starts, and
+   with the same keys, so every one is still a stop */
+export function setOrder(ids) { ORDER = ids; }
 
 var byId = {}, byCode = {};
 export function keyById(id) { return byId[id] || null; }

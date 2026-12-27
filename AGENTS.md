@@ -18,6 +18,8 @@ node scripts/build-site.mjs
 | `/`, the start page for everyone: the keyboard | `design/pages/keyboard.html` | `design/keyboard/main.mjs` | `docs/index.html` |
 | `/normal.html`, the normal version, behind the "Normal" switch | `design/pages/normal.html` | `design/normal/main.mjs` | `docs/normal.html` |
 | `/desk.html`, the normal version with its older opening; nothing links to it | `design/pages/desk.html` | `design/desk/main.mjs` | `docs/desk.html` |
+| `/new.html`, the redesign's keyboard, being compared with the current one (`noindex`) | `design/pages/new.html` | `design/new/main.mjs` | `docs/new.html` |
+| `/new-read.html`, the redesign's quick read | `design/pages/new-read.html` | `design/new/read.mjs` | `docs/new-read.html` |
 
 Old addresses still work: `/v2.html` opens the start page, `/?view=normal` the
 normal version, and `/normal.html?view=desk` the older opening, on the same
@@ -219,6 +221,26 @@ ring round the rider. While the 3D ride loads, the stage shows that photo
 and "Starting the engine…", never the drawn bike. The bike is a generic
 390-class adventure bike: no maker's name, logo or livery, and no images from
 a maker's website.
+
+## The redesign (`/new.html`, `/new-read.html`)
+
+A second look for the same site, made with the unslop skill and kept beside
+the current pages until the owner picks one. It adds nothing to the current
+pages: it has its own templates and entry modules in `design/new/`, and lays
+`design/styles/new.css` (both), `new-read.css` and `new-keyboard.css` over the
+shared styles. Content, sections and features are the shared ones.
+
+- **Its world is the desk:** warm neutrals, the green as the only accent,
+  Instrument Sans (bundled, OFL), sentence case, no glows or shadows. The
+  signature is the keycap: each main case study stands beside its own lit key,
+  photographed from the 3D scene by `scripts/render-keycaps.cjs`. Run that
+  again after changing a key, its logo or the lights.
+- **The strongest work comes first:** `design/new/order.mjs` is the board's
+  order there. The trip is one card on the quick read, with its own page.
+- **`data-calm`** on the body keeps headings whole and layers still while
+  scrolling. **`data-one-tab`** keeps the site's own links in the same tab.
+- `scripts/qa-new.cjs` checks what only it does; `QA_PAGE=new.html` and
+  `QA_PAGE=new-read.html` run the audit on it, and `qa-reveals` covers it.
 
 ## Finding your way (normal view)
 

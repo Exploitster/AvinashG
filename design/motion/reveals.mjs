@@ -52,6 +52,7 @@ export function setupReveals() {
 var typedHeadings = {};
 function typeHeadingIn(node, delay) {
   if (!hasGsap() || reduceMotion || node.getAttribute('data-typed') === 'true') return null;
+  if (document.body.hasAttribute('data-calm')) return null; // a page that wants its headings whole
   var text = (node.textContent || '').trim();
   if (!text || text.length > 90) return null;
   node.setAttribute('data-typed', 'true');

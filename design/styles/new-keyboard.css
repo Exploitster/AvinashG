@@ -1,0 +1,63 @@
+/* The redesign's keyboard: the same scene, with the first screen saying what
+   matters and the glass over it turned into plain warm surfaces. */
+.kbs, .kbs-poster { background-color: #000; }
+.new .kb-card, .new .kbs-progress, .new .dock-btn, .new .kbs-dock .ask-field, .new .kbt-mode, .new .kbt-btn, .new .kbs-wait {
+  background: var(--panel); border-color: var(--rule-2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.new .kbt-mode { border-radius: 12px; }
+.new .kbt-seg { border-radius: 9px; font-weight: 500; font-size: .9rem; }
+.new .kbt-seg.is-on { background: var(--panel-2); color: var(--paper); }
+.new .kbt-btn { border-radius: 12px; font-weight: 500; font-size: .9rem; }
+.new .dock-btn { font-weight: 500; font-size: .95rem; }
+.new .kbs-progress { border-radius: 12px; font-size: .88rem; }
+.new .kbp-step { border-radius: 9px; }
+.new.kb-party .kbs-dock .ask-field { border-color: transparent; }
+
+/* ---------- the first screen ---------- */
+.open-cta { position: absolute; z-index: 3; left: clamp(20px, 4vw, 64px); top: 50%; transform: translateY(-50%); width: min(300px, calc(50vw - 36vh - clamp(20px, 4vw, 64px) - 16px)); display: grid; gap: 12px; opacity: 0; visibility: hidden; transition: opacity 220ms var(--md-ease), visibility 0s 220ms; }
+body.kb-at-home:not(.kb-panel):not(.kb-flat) .open-cta:not(:has(.kbs-cue.off)) { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
+.open-line { font-size: 1.2rem; line-height: 1.4; font-weight: 500; color: var(--paper); }
+.open-role { margin-bottom: 12px; font-size: 1rem; line-height: 1.45; color: var(--dim); }
+.new .kbs-cue, body.new.kb-ready.kb-at-home:not(.kb-flat):not(.kb-panel) .kbs-cue { position: static; transform: none; display: inline-flex; min-height: 48px; padding: 0 20px; border: 1px solid var(--rule-2); background: var(--panel); font: 500 1rem/1 var(--f-body); letter-spacing: 0; text-transform: none; }
+.board-hint { position: absolute; z-index: 3; left: 50%; top: clamp(84px, 13vh, 120px); transform: translateX(-50%); width: max-content; max-width: min(34rem, calc(100vw - 32px)); padding: 12px 18px; border-radius: 12px; background: var(--panel); border: 1px solid var(--rule-2); color: var(--paper); font-size: 1rem; line-height: 1.45; text-align: center; opacity: 0; visibility: hidden; transition: opacity 220ms var(--md-ease), visibility 0s 220ms; }
+body.kb-ready.kb-at-home:not(.kb-panel) .kbs:has(.kbs-cue.off):has(.kbs-progress:not(.on)):not(:has(.kb-card.on)) .board-hint { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
+@media (hover: none), (max-width: 760px) { .new .sheet-x .kb-kbd { display: none; } }
+
+/* where the monitor leaves no room beside it, the words go under the desk */
+@media (max-aspect-ratio: 8/5), (max-width: 1099px) {
+  .open-cta { left: 16px; right: 16px; top: auto; bottom: calc(80px + max(12px, env(safe-area-inset-bottom))); transform: none; width: auto; max-width: 520px; margin: 0 auto; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; padding: 16px; border-radius: 14px; background: var(--panel); border: 1px solid var(--rule-2); }
+  .open-line, .open-role { grid-column: 1 / -1; }
+  .open-line { font-size: 1.05rem; }
+  .open-role { margin: -4px 0 4px; font-size: .95rem; }
+  .new .kbs-cue, body.new.kb-ready.kb-at-home:not(.kb-flat):not(.kb-panel) .kbs-cue, .open-cta .btn { padding: 0 8px; }
+}
+@media (max-width: 760px) { .board-hint { top: 76px; font-size: .95rem; } }
+@media (max-height: 560px) { .open-line, .open-role { display: none; } }
+
+/* ---------- a key's card ---------- */
+.new .kb-card { border-radius: 16px; padding: 20px; }
+.new .kb-card-k { font-size: .9rem; color: var(--dim); }
+.new .kb-card h3 { font-size: 1.25rem; font-weight: 500; }
+.new .kb-card-sub { font-size: .92rem; }
+.new .kb-card-hook { font-weight: 500; color: var(--paper); }
+.new .kb-card-stats { gap: 16px; }
+.new .kb-card-stats div { padding: 0; border: 0; background: none; }
+.new .kb-card-stats dt { font-size: 1.5rem; font-weight: 500; letter-spacing: -.01em; }
+.new .kb-card-stats dd { font-size: .82rem; }
+.new .kb-card-more > ul { color: var(--dim); font-size: .94rem; }
+.new .kb-card-peek p { font-size: .86rem; color: var(--dim-2); }
+.new .kb-card-peek li { border-radius: 6px; border-color: var(--rule); background: var(--panel-2); color: var(--paper); font-size: .84rem; }
+.new .kb-card-go, .new .kb-card-more-btn { font-weight: 500; font-size: .98rem; }
+.new .kb-card-key { font-size: .88rem; color: var(--dim); }
+.new .kbd-key { background: var(--panel); border-color: var(--rule-2); }
+.new .kbd-key:hover, .new .kbd-key:focus-visible { box-shadow: none; }
+
+/* ---------- a page over the board ---------- */
+.new .kbs-veil { background: rgba(12, 11, 10, .72); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.new.kb-panel #view, body.new.kb-panel .site-footer { background: var(--ground); border-color: var(--rule-2); box-shadow: none; }
+.new .sheet-bar { background: var(--ground); border-color: var(--rule-2); border-bottom-color: var(--rule); border-radius: 16px 16px 0 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.new .sheet-x { background: var(--panel-2); border-color: var(--rule); font-weight: 500; }
+.new .sheet-crumb-t > span { font-size: .84rem; color: var(--dim); }
+.new .kbs-dock-fade { background: linear-gradient(to top, var(--ground-2) 0, var(--ground-2) 58%, transparent); }
+html[data-theme="light"] .new .kbs-dock-fade { background: linear-gradient(to top, #ece7de 0, #ece7de 58%, transparent); }
+html[data-theme="light"] .new .kbs-veil { background: rgba(31, 27, 22, .45); }
+html[data-theme="light"] .new .kbt-seg.is-on { color: var(--paper); }

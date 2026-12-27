@@ -822,6 +822,13 @@ export async function mount(opts) {
       c.project(camera);
       return { x: (c.x + 1) / 2 * width, y: (1 - c.y) / 2 * height, w: Math.hypot((b.x - a.x) / 2 * width, (b.y - a.y) / 2 * height) };
     },
+    /* a long lens on one key, for scripts/render-keycaps.cjs: the same view, magnified around it */
+    closeUp(id, times) {
+      camera.clearViewOffset();
+      const at = this.screenOf(id);
+      camera.setViewOffset(width * times, height * times, at.x * times - width / 2, at.y * times - height / 2, width, height);
+      wake();
+    },
     resize() { resize(); wake(); },
     destroy() {
       disposed = true; clearTimeout(idleTimer);

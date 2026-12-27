@@ -5,6 +5,8 @@
  *   design/pages/keyboard.html -> docs/index.html   the keyboard, the start page
  *   design/pages/normal.html   -> docs/normal.html  the normal version
  *   design/pages/desk.html     -> docs/desk.html    its older opening
+ *   design/pages/new.html      -> docs/new.html       the redesign: the keyboard
+ *   design/pages/new-read.html -> docs/new-read.html  the redesign: the quick read
  *
  * A page lists what it is made of: parts to include, stylesheets, one module.
  * The styles are minified and inlined, so the first paint waits for nothing.
@@ -24,7 +26,7 @@ import { PROFILE } from "../design/content/profile.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...parts) => resolve(root, ...parts);
-const PAGES = { "keyboard.html": "index.html", "normal.html": "normal.html", "desk.html": "desk.html" };
+const PAGES = { "keyboard.html": "index.html", "normal.html": "normal.html", "desk.html": "desk.html", "new.html": "new.html", "new-read.html": "new-read.html" };
 
 // All deployments name the preferred public domain; SITE_URL can override it.
 const SITE_URL = new URL(process.env.SITE_URL || "https://avinashg.tech/").href;
@@ -43,7 +45,7 @@ const FACTS = {
    on in docs/. */
 function publishMedia() {
   rmSync(at("docs/images"), { recursive: true, force: true });
-  for (const dir of ["", "logos", "places", "story", "desk"]) {
+  for (const dir of ["", "logos", "places", "story", "desk", "keys"]) {
     const from = at("assets/images", dir), to = at("docs/images", dir);
     mkdirSync(to, { recursive: true });
     for (const name of readdirSync(from)) {
@@ -135,6 +137,7 @@ async function buildPage(name, bundled) {
   html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, path) => `<script>${source(path)}</script>`);
   html = html.replace(/\{\{(\w+)\}\}/g, (_, fact) => {
     if (fact === "sceneChunks") return JSON.stringify(bundled.files(at("design/scenes/kb-scene.mjs")).filter((f) => !files.includes(f)));
+    if (fact === "fontUrl") return vendored(at("node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2"));
     if (!(fact in FACTS)) throw new Error(`${name}: no fact called ${fact}`);
     return FACTS[fact];
   });
@@ -150,6 +153,8 @@ async function buildPage(name, bundled) {
 publishMedia();
 rmSync(vendorDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });
+// the redesign's typeface, under the SIL Open Font License, which travels with it
+copyFileSync(at("node_modules/@fontsource-variable/instrument-sans/LICENSE"), resolve(vendorDir, "instrument-sans-LICENSE.txt"));
 const bundled = await bundle(Object.keys(PAGES).map((name) => resolve(pagesDir, moduleOf(source(name)))));
 for (const name of Object.keys(PAGES)) await buildPage(name, bundled);
 

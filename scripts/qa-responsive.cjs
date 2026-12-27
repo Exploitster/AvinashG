@@ -9,6 +9,7 @@
  *
  * Usage: node scripts/qa-responsive.cjs
  *        QA_PAGE=normal.html node scripts/qa-responsive.cjs   (the normal version)
+ *        QA_PAGE=new.html or new-read.html                (the redesign)
  *        QA_THEME=light node scripts/qa-responsive.cjs    (either page, in light mode)
  */
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
@@ -26,8 +27,11 @@ const ROUTES = [
 ];
 // the keyboard puts the whole site on one keyboard, so it
 // also has a page for each part the homepage carried
-const V2 = !/^normal\.html/.test(process.env.QA_PAGE || "");
+const V2 = !/^(normal|new-read)\.html/.test(process.env.QA_PAGE || "");
 if (V2) ROUTES.push("#/trip", "#/youtube", "#/rate", "#/lab/0");
+// the redesign keeps the capability map and the trip on pages of their own in both versions
+const OWN_PAGES = V2 || /^new-read/.test(process.env.QA_PAGE || "");
+if (OWN_PAGES && !V2) ROUTES.push("#/trip", "#/lab/0");
 // light or dark, seeded into the stored choice both pages read before first
 // paint, so every check below (contrast above all) runs in that theme
 const THEME = process.env.QA_THEME === "light" ? "light" : "dark";
@@ -308,7 +312,7 @@ function audit(isTouch) {
 
     // capability map selects by tap, and wires only on wide screens
     // (v2 keeps the map on its Work page)
-    await page.evaluate((v2) => { location.hash = v2 ? "#/work" : "#/"; }, V2);
+    await page.evaluate((v2) => { location.hash = v2 ? "#/work" : "#/"; }, OWN_PAGES);
     await page.waitForTimeout(800);
     await page.locator('.sysnode[data-p="chat360"]').scrollIntoViewIfNeeded();
     const map = await page.evaluate(async () => {
@@ -403,7 +407,7 @@ function audit(isTouch) {
         others: document.querySelectorAll('#view article.rec').length,
         launchers: document.querySelectorAll('#view [data-gal]').length,
       };
-    }, V2);
+    }, OWN_PAGES);
     if (!trip.present) fail(d.name, "trip", "solo-trip story missing from the homepage");
     if (trip.stops !== 6) fail(d.name, "trip", `expected 6 stops on the journey, got ${trip.stops}`);
     if (!trip.lessons) fail(d.name, "trip", "no 'how it shapes my work' lessons");
@@ -445,7 +449,7 @@ function audit(isTouch) {
     const tiles = [...document.querySelectorAll("#kbDom .kbd-key")];
     const title = document.getElementById("kbTitle");
     return {
-      hidden, hero: [...document.querySelectorAll("#view .hero h1")].some((h) => h.offsetHeight && h.textContent.trim()),
+      hidden, hero: [...document.querySelectorAll("#view .hero h1, #view .hero-new h1")].some((h) => h.offsetHeight && h.textContent.trim()),
       flat: document.body.classList.contains("kb-flat"),
       tiles: tiles.length, shown: tiles.filter((t) => t.offsetHeight >= 44 && parseFloat(getComputedStyle(t).opacity) > 0.5).length,
       title: title && title.offsetHeight ? title.textContent : "",
