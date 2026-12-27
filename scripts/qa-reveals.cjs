@@ -36,7 +36,12 @@ async function unsettled(page, route) {
   const { server, base } = await serveDocs();
   const browser = await launchBrowser({ args: ['--enable-unsafe-swiftshader'] });
   const failures = [];
-  await Promise.all([[PAGES.NORMAL, 390, 844], [PAGES.NORMAL, 1280, 800], [PAGES.KEYBOARD, 1280, 800], [PAGES.NEW_READ, 390, 844], [PAGES.NEW_READ, 1280, 800], [PAGES.NEW, 1280, 800]].map(async ([file, width, height]) => {
+  // the current site, then the redesign: more pages at once would starve each other
+  const sets = [
+    [[PAGES.NORMAL, 390, 844], [PAGES.NORMAL, 1280, 800], [PAGES.KEYBOARD, 1280, 800]],
+    [[PAGES.NEW_READ, 390, 844], [PAGES.NEW_READ, 1280, 800], [PAGES.NEW, 1280, 800]]
+  ].filter((_, i) => !process.env.QA_SET || +process.env.QA_SET === i + 1);
+  try { for (const set of sets) await Promise.all(set.map(async ([file, width, height]) => {
     const page = await browser.newPage({ viewport: { width, height } });
     // the keyboard is opened on a page, so its 3D board stays asleep
     const routes = file === PAGES.KEYBOARD || file === PAGES.NEW ? ROUTES.slice(1) : ROUTES;
@@ -50,9 +55,11 @@ async function unsettled(page, route) {
     }
     if (!count) failures.push(`${file || 'start page'} ${width}px: no reveals were found`);
     console.log(`checked ${count} reveals on ${file || 'the start page'} at ${width}px`);
-  }));
-  await browser.close();
-  if (server) server.close();
+    await page.close();
+  })); } finally {
+    await browser.close();
+    if (server) server.close();
+  }
   failures.forEach(line => console.log('FAIL ' + line));
   if (failures.length) process.exitCode = 1;
   else console.log('PASS every reveal settles in place, fully visible');
