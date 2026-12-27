@@ -87,7 +87,7 @@ a.ms-seg:hover { color: var(--paper) !important; }
   .new-read .topbar { padding: 0 20px; gap: 8px; }
   .new-read .ms-seg { padding: 0 10px; font-size: .84rem; }
   .new-read .nav-toggle-label { display: none; }
-  .new-read .nav-toggle { width: 44px; justify-content: center; padding: 0; }
+  .new-read .nav-toggle { flex: none; width: 44px; justify-content: center; padding: 0; }
   .new-read #view > .hero-new { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding: 0 20px; }
   .hero-text { padding: 28px 0 0; }
   .hero-sub { margin-top: 14px; font-size: 1.08rem; }
@@ -101,3 +101,5 @@ a.ms-seg:hover { color: var(--paper) !important; }
   .outside, .talk { grid-template-columns: minmax(0, 1fr); }
   .tale img { height: 210px; }
 }
+/* the smallest phones: the switch gives up its padding before the menu button does */
+@media (max-width: 360px) { .new-read .topbar { padding: 0 14px; gap: 6px; } .new-read .ms-seg { padding: 0 8px; font-size: .8rem; } .new-read .mark { margin-right: auto; font-size: .98rem; } }

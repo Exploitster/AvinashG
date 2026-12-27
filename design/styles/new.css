@@ -205,3 +205,4 @@ html[data-theme="light"] .new .band .hero-act.primary { color: #fff; }
 @media (prefers-reduced-motion: reduce) { .work-key img { transition: none; } .work-link:hover img { transform: none; } }
 .new .hero-acts + [data-par] { margin-top: 28px; }
 @media (min-width: 900px) { .new .contact-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); } }
+.new .route-plate { color: #1f1b16; } /* the plate is white in both themes */

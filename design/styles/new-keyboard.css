@@ -61,3 +61,7 @@ body.new.kb-panel #view, body.new.kb-panel .site-footer { background: var(--grou
 html[data-theme="light"] .new .kbs-dock-fade { background: linear-gradient(to top, #ece7de 0, #ece7de 58%, transparent); }
 html[data-theme="light"] .new .kbs-veil { background: rgba(31, 27, 22, .45); }
 html[data-theme="light"] .new .kbt-seg.is-on { color: var(--paper); }
+/* by day: solid surfaces, and full-strength words over the pale wall */
+html[data-theme="light"] .new .kb-card, html[data-theme="light"] .new .kbs-progress, html[data-theme="light"] .new .dock-btn, html[data-theme="light"] .new .kbs-dock .ask-field,
+html[data-theme="light"] .new .kbt-mode, html[data-theme="light"] .new .kbt-btn, html[data-theme="light"] .new .sheet-bar { background: var(--panel); border-color: var(--rule-2); }
+html[data-theme="light"] .new .open-role { color: var(--paper); }
