@@ -36,7 +36,6 @@
 .d-months { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
 .d-months li { display: grid; place-items: center; aspect-ratio: 1; max-height: 72px; width: 100%; border-radius: 10px; background: var(--ground); border: 1px solid var(--rule-2); color: var(--dim); font-variant-numeric: tabular-nums; }
 .d-months li.on { background: var(--signal); border-color: var(--signal); color: var(--on-signal); font-weight: 500; }
-.d-photo { display: block; width: 100%; height: 100%; min-height: 200px; object-fit: cover; }
 
 /* on a phone, the steps run down the page beside their names */
 @media (max-width: 760px) {
@@ -57,7 +56,6 @@
 .mu-list { display: grid; gap: 20px; }
 .mu-project { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; border-radius: 16px; border: 1px solid var(--rule); background: var(--panel); }
 .mu-project .drawing { align-content: center; padding: 32px 20px; background: var(--ground-2); }
-.mu-project .drawing:has(.d-photo) { padding: 0; align-content: stretch; }
 .mu-project .d-art { background: var(--panel); }
 .mu-text { padding: 28px; }
 .mu-text h3 { margin: 4px 0 10px; }

@@ -143,9 +143,11 @@ html[data-theme="light"] .new .band .hero-act.primary { color: #fff; }
 .work-item { display: flex; flex-direction: column; min-width: 0; overflow: hidden; border-radius: 16px; background: var(--panel); border: 1px solid var(--rule); }
 .work-link { display: block; overflow: hidden; }
 .work-link:focus-visible { outline-offset: -4px; }
-.work-key { aspect-ratio: 16 / 9; background: #0c0b0a; }
-.work-key img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform 400ms var(--md-ease); }
-.work-link:hover img { transform: scale(1.02); }
+/* the logo on a plate of its own: most of these marks are drawn for a light page */
+.work-logo { display: grid; place-items: center; aspect-ratio: 16 / 7; padding: 24px; box-sizing: border-box; background: #fff; }
+.work-logo[hidden] { display: none; }
+.work-logo img { display: block; width: min(62%, 320px); height: auto; max-height: 100%; object-fit: contain; }
+.work-logo.is-mark img { width: auto; height: min(100%, 132px); }
 .work-text { display: flex; flex-direction: column; flex: 1; padding: 24px; }
 .work-meta { font-weight: 500; color: var(--paper); }
 .work-meta span { display: block; font-weight: 400; font-size: .92rem; color: var(--dim); }
@@ -161,9 +163,9 @@ html[data-theme="light"] .new .band .hero-act.primary { color: #fff; }
 .work-press { display: inline-flex; align-items: center; gap: 8px; font-size: .92rem; color: var(--dim); }
 .work-lead { grid-column: 1 / -1; }
 @media (min-width: 900px) {
-  .work-lead { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); }
+  .work-lead { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
   .work-lead .work-link { order: 2; }
-  .work-lead .work-key { height: 100%; aspect-ratio: auto; }
+  .work-lead .work-logo { height: 100%; aspect-ratio: auto; }
   .work-lead .work-text { padding: 40px; }
   .work-lead .work-text h3 { font-size: 2rem; }
 }
@@ -202,7 +204,6 @@ html[data-theme="light"] .new .band .hero-act.primary { color: #fff; }
 .new .foot-credit { opacity: 1; }
 .new .kb-logo { border-color: var(--rule-2); }
 .new .kb-logo svg { stroke-width: 1.5; }
-@media (prefers-reduced-motion: reduce) { .work-key img { transition: none; } .work-link:hover img { transform: none; } }
 .new .hero-acts + [data-par] { margin-top: 28px; }
 @media (min-width: 900px) { .new .contact-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); } }
 .new .route-plate { color: #1f1b16; } /* the plate is white in both themes */

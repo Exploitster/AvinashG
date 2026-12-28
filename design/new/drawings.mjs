@@ -100,7 +100,7 @@ var PROJECTS = {
   "Courier AI": function () { return flow([["photo", "One photo"], ["size", "Size"], ["weight", "Weight"], ["truck", "Which shipping"]]); },
   "Workforce intelligence (HR Workflow)": function () { return fan([["check", "ClickUp"], ["web", "Google Sheets"]], [["shelf", "Who can cover what"]]); },
   "Market research agent": function () { return flow([["question", "A market question"], ["model", "The agent"], ["report", "Findings"]]); },
-  "This portfolio": function () { return '<img class="d-photo" src="images/keys/chat360.webp" alt="Lit keys on this site’s 3D keyboard" width="1200" height="900" loading="lazy" decoding="async">'; }
+  "This portfolio": function () { return fan([["report", "My work"]], [["web", "Quick read"], ["shelf", "Keyboard"], ["chat", "Assistant"]]); }
 };
 function figure(body, name, note) { return '<figure class="drawing" aria-label="' + esc(name) + ', as a drawing">' + body + (note ? '<figcaption>' + esc(note) + '</figcaption>' : '') + '</figure>'; }
 export function caseDrawing(slug) { return CASES[slug] ? '<section class="draw-sec">' + figure(CASES[slug](), "The work", "Drawn from this case study. These are diagrams, not screenshots.") + '</section>' : ""; }

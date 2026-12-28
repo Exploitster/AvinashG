@@ -2,12 +2,12 @@ import { JOURNEY, roleSlug } from "../content/career.mjs";
 import { RESULT_CARDS, byWork } from "../content/work.mjs";
 import { SITES } from "../content/products.mjs";
 import { esc } from "../core/dom.mjs";
-import { brandMark } from "../views/products.mjs";
+import { brandMark, orgLogo } from "../views/products.mjs";
 import { KEYS, keyCap, keyById } from "../keyboard/keys.mjs";
 
-/* The redesign's way of showing the work, shared by its two pages: a case
-   study stands beside its own key on the keyboard, photographed lit
-   (scripts/render-keycaps.cjs). Pressing that key opens it. */
+/* The redesign's way of showing the work, shared by its two pages: each case
+   study under its company's own logo. Pictures of the keyboard belong to the
+   keyboard alone. */
 var FEATURED = [
   { key: "chat360", slug: "chat360" },
   { key: "nosh", slug: "nosh-house" },
@@ -20,9 +20,6 @@ function cardOf(slug) {
   for (var i = 0; i < RESULT_CARDS.length; i++) if (RESULT_CARDS[i].slug === slug) return RESULT_CARDS[i];
   return null;
 }
-function photo(id) {
-  return '<div class="work-key" aria-hidden="true"><img src="images/keys/' + id + '.webp" alt="" width="1200" height="900" decoding="async" loading="lazy"></div>';
-}
 export function featuredWork() {
   return '<div class="work-list">' + FEATURED.map(function (f, i) {
     var w = byWork(f.slug), card = cardOf(f.slug), letter = keyCap(keyById(f.key));
@@ -30,7 +27,7 @@ export function featuredWork() {
       return '<div><dt>' + esc(m.k) + '</dt><dd>' + esc(m.v) + '</dd></div>';
     }).join("");
     return '<article class="work-item rv' + (i ? '' : ' work-lead') + '">' +
-      '<a class="work-link" href="#/work/' + w.slug + '" aria-label="' + esc(w.org) + ' case study">' + photo(f.key) + '</a>' +
+      '<a class="work-link" href="#/work/' + w.slug + '" aria-label="' + esc(w.org) + ' case study">' + orgLogo(w.org, "work-logo") + '</a>' +
       '<div class="work-text">' +
         '<p class="work-meta">' + esc(w.org) + '<span>' + esc(w.role) + ', ' + esc(w.when) + '</span></p>' +
         '<h3>' + esc(card.head) + '</h3>' +

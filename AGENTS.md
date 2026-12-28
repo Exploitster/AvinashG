@@ -231,10 +231,9 @@ pages: it has its own templates and entry modules in `design/new/`, and lays
 shared styles. Content, sections and features are the shared ones.
 
 - **Its world is the desk:** warm neutrals, the green as the only accent,
-  Instrument Sans (bundled, OFL), sentence case, no glows or shadows. The
-  signature is the keycap: each main case study stands beside its own lit key,
-  photographed from the 3D scene by `scripts/render-keycaps.cjs`. Run that
-  again after changing a key, its logo or the lights.
+  Instrument Sans (bundled, OFL), sentence case, no glows or shadows. A
+  company is shown by its own logo; pictures of the keyboard belong to the
+  keyboard alone (the owner's rule), so never use one to stand for a job.
 - **The strongest work comes first:** `design/new/order.mjs` is the board's
   order there. The trip is one card on the quick read, with its own page.
 - **The loader** is the voice wave with a line from the owner's work

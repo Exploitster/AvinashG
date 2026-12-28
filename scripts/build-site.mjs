@@ -45,7 +45,7 @@ const FACTS = {
    on in docs/. */
 function publishMedia() {
   rmSync(at("docs/images"), { recursive: true, force: true });
-  for (const dir of ["", "logos", "places", "story", "desk", "keys"]) {
+  for (const dir of ["", "logos", "places", "story", "desk"]) {
     const from = at("assets/images", dir), to = at("docs/images", dir);
     mkdirSync(to, { recursive: true });
     for (const name of readdirSync(from)) {
