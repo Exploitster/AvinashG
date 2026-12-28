@@ -1,6 +1,17 @@
 /* The redesign's keyboard: the same scene, with the first screen saying what
    matters and the glass over it turned into plain warm surfaces. */
 .kbs, .kbs-poster { background-color: #000; }
+/* its own opening pictures: this board is laid out differently (scripts/render-kb-poster.cjs) */
+.new .kbs-poster { background-image: url("images/desk/new-wide-dark.webp"); }
+html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/new-wide-light.webp"); }
+@media (max-aspect-ratio: 7/5) {
+  .new .kbs-poster { background-image: url("images/desk/new-mid-dark.webp"); }
+  html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/new-mid-light.webp"); }
+}
+@media (max-aspect-ratio: 19/20) {
+  .new .kbs-poster { background-image: url("images/desk/new-tall-dark.webp"); }
+  html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/new-tall-light.webp"); }
+}
 .new .kb-card, .new .kbs-progress, .new .dock-btn, .new .kbs-dock .ask-field, .new .kbt-mode, .new .kbt-btn, .new .kbs-wait {
   background: var(--panel); border-color: var(--rule-2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .new .kbt-mode { border-radius: 12px; }
@@ -14,7 +25,7 @@
 
 /* ---------- the first screen: plain words on the scene, no boxes ---------- */
 .open-cta { position: absolute; z-index: 3; left: clamp(20px, 4vw, 64px); top: 50%; transform: translateY(-50%); width: min(300px, calc(50vw - 36vh - clamp(20px, 4vw, 64px) - 16px)); display: grid; gap: 12px; justify-items: start; opacity: 0; visibility: hidden; transition: opacity 220ms var(--md-ease), visibility 0s 220ms; }
-body:not(.kb-panel):not(.kb-flat) .kbs:not(:has(.kbs-cue.off)) .open-cta { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
+body:not(.kb-panel):not(.kb-flat) .kbs:not(:has(.kbs-cue.off)):not(:has(.kb-card.on)) .open-cta { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
 .open-line { font-size: 1.2rem; line-height: 1.4; font-weight: 500; color: var(--paper); }
 .open-role { margin-bottom: 12px; font-size: 1rem; line-height: 1.45; color: var(--dim); }
 
@@ -23,6 +34,7 @@ body:not(.kb-panel):not(.kb-flat) .kbs:not(:has(.kbs-cue.off)) .open-cta { opaci
   display: inline-flex; flex-direction: column; align-items: center; gap: 6px; bottom: calc(74px + max(12px, env(safe-area-inset-bottom))); min-height: 44px; padding: 4px 16px; border: 0; border-radius: 10px; background: none;
   font: 500 1.2rem/1.3 var(--f-body); letter-spacing: 0; text-transform: none; color: #f1ebe1; }
 .new .kbs-cue span { color: #f1ebe1; background: linear-gradient(100deg, rgba(241, 235, 225, .58) 40%, #fff 50%, rgba(241, 235, 225, .58) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: cueLight 3s linear infinite; }
+body.new .kbs:has(.kb-card.on) .kbs-cue { opacity: 0; visibility: hidden; }
 @keyframes cueLight { from { background-position: 100% 0; } to { background-position: 0 0; } }
 .new .kbs-cue i { width: 10px; height: 10px; margin: 0; border: solid rgba(241, 235, 225, .8); border-width: 2px 0 0 2px; transform: rotate(45deg); animation: cueRise 3s var(--md-ease) infinite; }
 @keyframes cueRise { 0%, 60%, 100% { translate: 0 3px; opacity: .5; } 30% { translate: 0 -2px; opacity: 1; } }
@@ -49,7 +61,7 @@ body.kb-ready.kb-at-home:not(.kb-panel) .kbs:has(.kbs-cue.off):has(.kbs-progress
 .new .vload.on { background: #0b0a09; gap: 24px; --paper: #f1ebe1; --dim: #b7afa3; --signal: #8ccbac; --panel: #1e1b18; --rule-2: rgba(239, 233, 222, .2); }
 .new .vload-fact { font-size: clamp(1.2rem, 2.4vw, 1.6rem); line-height: 1.4; max-width: 30ch; min-height: 4.2em; font-weight: 500; }
 .new .vload-name { order: -1; font-weight: 500; }
-.new .vload-actions button, .new .vload-actions a { display: inline-flex; align-items: center; border-radius: 10px; font-weight: 500; text-decoration: none; color: var(--paper); border-color: var(--rule-2); }
+.new .vload-actions a { display: inline-flex; align-items: center; border-radius: 10px; font-weight: 500; text-decoration: none; color: var(--paper); border-color: var(--rule-2); }
 
 /* ---------- a key's card ---------- */
 .new .kb-card { border-radius: 16px; padding: 20px; }

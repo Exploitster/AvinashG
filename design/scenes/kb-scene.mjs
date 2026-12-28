@@ -55,6 +55,8 @@ const FACE_GLOW = 0.3;
    threshold (linear ~0.5 against 0.93): a white mark reads as white, not as
    a light. A logo on a light tile sits a step lower, as the tile is all white */
 const LOGO_LEVEL = 0xbdbdbd, TILE_LEVEL = 0xa9a9a9;
+/* a coloured icon has next to no white in it, so it can shine brighter */
+const PIC_LEVEL = 0xececec;
 
 /* ---------- keyboard layout ---------- */
 /* main block, row by row: [code, legend, width]; a null code is a gap */
@@ -90,17 +92,18 @@ const SIDE = [
   ["Numpad0", "0", 18.5, 5, 2, 1], ["NumpadDecimal", ".", 20.5, 5]
 ];
 const BOARD_U = 22.5;
-/* the story's LED screen, top right, where a media display would be */
-const ROLLER = { code: "VolumeRoller", x: 21.5, row: 0 };
+/* the story's LED screen, top right, where a media display would be: its
+   right edge, and its row. It covers the keys under it */
+const ROLLER = { code: "VolumeRoller", right: 22.5, row: 0 };
 
 function rowZ(row) { return (row + (row >= 0.5 ? ROW_GAP_FN : 0) - 2.9) * U; }
-function layout() {
+function layout(ledWidth) {
   const keys = [];
   MAIN.forEach((row, r) => {
     let x = 0;
     row.forEach(([code, legend, w]) => { if (code) keys.push({ code, legend, x: x + w / 2, row: r, w, h: 1 }); x += w; });
   });
-  SIDE.forEach(([code, legend, x, r, w = 1, h = 1]) => keys.push({ code, legend, x: x + w / 2, row: r + (h - 1) / 2, w, h }));
+  SIDE.filter(([, , x, r]) => r !== ROLLER.row || x < ROLLER.right - ledWidth).forEach(([code, legend, x, r, w = 1, h = 1]) => keys.push({ code, legend, x: x + w / 2, row: r + (h - 1) / 2, w, h }));
   for (const k of keys) { k.px = (k.x - BOARD_U / 2) * U; k.pz = rowZ(k.row); }
   return keys;
 }
@@ -114,8 +117,8 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 /* a key's face: black, a hint of the dish, and a faint green edge */
-function drawFace(ctx, x, y, w, h, edge) {
-  ctx.fillStyle = "#060707"; ctx.fillRect(x, y, w, h);
+function drawFace(ctx, x, y, w, h, edge, face = "#060707") {
+  ctx.fillStyle = face; ctx.fillRect(x, y, w, h);
   const g = ctx.createRadialGradient(x + w / 2, y + h * 0.45, 0, x + w / 2, y + h / 2, Math.max(w, h) * 0.75);
   g.addColorStop(0, "rgba(255,255,255,0.035)"); g.addColorStop(1, "rgba(0,0,0,0.25)");
   ctx.fillStyle = g; ctx.fillRect(x, y, w, h);
@@ -126,6 +129,8 @@ function drawFace(ctx, x, y, w, h, edge) {
 
 /* ---------- the module ---------- */
 export async function mount(opts) {
+  // look: storyWidth, the story screen's width in keys; cap and face, the plain keys' colours; content, the other keys' faces
+  const look = Object.assign({ storyWidth: 2, cap: 0x070808, face: "#060707", content: "#060707" }, opts.look);
   const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {} } = opts;
   const renderer = new WebGLRenderer({ canvas: el, antialias: true, alpha: false, powerPreference: "high-performance" });
   // the pixel ratio steps down on a machine that cannot keep up (see the frame loop)
@@ -226,7 +231,7 @@ export async function mount(opts) {
     new MeshPhysicalMaterial({ color: 0x0a0b0b, metalness: 0.6, roughness: 0.42, clearcoat: 0.25, clearcoatRoughness: 0.4 }));
   deck.position.set(0, BODY_Y / 2, deckZ); deck.castShadow = true; deck.receiveShadow = true; board.add(deck);
 
-  const keys = layout();
+  const keys = layout(look.storyWidth);
   const specialByCode = {};
   special.forEach((s) => { specialByCode[s.code] = s; });
 
@@ -253,10 +258,10 @@ export async function mount(opts) {
   const glowTex = glowTexture();
   const plainGlows = [];
   const grain = grainTexture(maxAniso);
-  const capMat = new MeshPhysicalMaterial({ color: 0x070808, roughness: 0.95, roughnessMap: grain, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6 });
+  const capMat = new MeshPhysicalMaterial({ color: look.cap, roughness: 0.95, roughnessMap: grain, metalness: 0, clearcoat: 0.08, clearcoatRoughness: 0.6 });
   const ATLAS = 4096, CELL = 168;
   const atlas = canvas(ATLAS, ATLAS / 2); const actx = atlas.getContext("2d");
-  actx.fillStyle = "#060707"; actx.fillRect(0, 0, ATLAS, ATLAS / 2);
+  actx.fillStyle = look.face; actx.fillRect(0, 0, ATLAS, ATLAS / 2);
   let ax = 0, ay = 0;
   const capGeoms = [], topGeoms = [];
   const pickables = [];
@@ -276,7 +281,7 @@ export async function mount(opts) {
       // legend cell in the shared atlas
       const cw = Math.round(CELL * (w - 0.004) / (CAP - 0.004)), ch = Math.round(CELL * (d - 0.004) / (CAP - 0.004));
       if (ax + cw > ATLAS) { ax = 0; ay += CELL * 2 + 8; }
-      drawFace(actx, ax, ay, cw, ch, 0.16);
+      drawFace(actx, ax, ay, cw, ch, 0.16, look.face);
       if (k.legend) {
         actx.fillStyle = "rgba(214,232,223,0.88)";
         const single = k.legend.length <= 2;
@@ -294,22 +299,23 @@ export async function mount(opts) {
     } else {
       // a key that holds part of the site gets its own mesh and face, and moves
       const g = new Group(); g.position.set(k.px, BODY_Y, k.pz);
+      const light = new Color(spec.glow || GREEN);
       const cm = new MeshPhysicalMaterial({ color: 0x070808, roughness: 0.92, roughnessMap: grain, clearcoat: 0.1, clearcoatRoughness: 0.55,
-        emissive: new Color(GREEN), emissiveIntensity: 0 });
+        emissive: light, emissiveIntensity: 0 });
       const cap = new Mesh(capGeo, cm); cap.position.y = CAP_H / 2; cap.castShadow = true; cap.receiveShadow = true;
       g.add(cap);
       const tc = canvas(Math.round(PX_PER_U * (w - 0.004) / (CAP - 0.004)), Math.round(PX_PER_U * (d - 0.004) / (CAP - 0.004)));
       const tex = new CanvasTexture(tc); tex.colorSpace = SRGBColorSpace; tex.anisotropy = maxAniso; tex.minFilter = LinearMipmapLinearFilter;
-      const top = new Mesh(new PlaneGeometry((w - 0.004) * TOP_TAPER, (d - 0.004) * TOP_TAPER), new MeshBasicMaterial({ map: tex, color: spec.tile ? TILE_LEVEL : LOGO_LEVEL }));
+      const top = new Mesh(new PlaneGeometry((w - 0.004) * TOP_TAPER, (d - 0.004) * TOP_TAPER), new MeshBasicMaterial({ map: tex, color: spec.pic ? PIC_LEVEL : spec.tile ? TILE_LEVEL : LOGO_LEVEL }));
       top.rotation.x = -Math.PI / 2; top.position.y = CAP_H + 0.00006; top.receiveShadow = true; g.add(top);
-      const ring = new Mesh(glow, new MeshBasicMaterial({ map: glowTex, color: GREEN, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
+      const ring = new Mesh(glow, new MeshBasicMaterial({ map: glowTex, color: light, transparent: true, opacity: 0.3, blending: AdditiveBlending, depthWrite: false }));
       ring.position.y = 0.0004; g.add(ring);
       board.add(g);
-      const entry = { key: k, spec, group: g, cap, top, ring, tc, tex, press: 0, lit: 0 };
+      const entry = { key: k, spec, group: g, cap, top, ring, tc, tex, light, press: 0, lit: 0 };
       specialMeshes[spec.id] = entry;
       cap.userData.id = spec.id; top.userData.id = spec.id;
       pickables.push(cap, top);
-      loads.push(paintSpecial(entry, base));
+      loads.push(paintSpecial(entry, base, look.content));
     }
   }
   const atlasTex = new CanvasTexture(atlas); atlasTex.colorSpace = SRGBColorSpace; atlasTex.anisotropy = maxAniso;
@@ -336,12 +342,12 @@ export async function mount(opts) {
   const storySpec = specialByCode[ROLLER.code];
   let led = null;
   if (storySpec) {
-    const rx = (ROLLER.x - BOARD_U / 2) * U, rz = rowZ(ROLLER.row);
+    const rx = (ROLLER.right - look.storyWidth / 2 - BOARD_U / 2) * U, rz = rowZ(ROLLER.row);
     const g = new Group(); g.position.set(rx, BODY_Y, rz); board.add(g);
-    const LW = 0.04, LD = 0.017;
+    const LW = look.storyWidth * U + (look.storyWidth > 2 ? -0.0012 : 0.002), LD = 0.017;
     const bezel = new Mesh(new RoundedBoxGeometry(LW, 0.004, LD, 2, 0.0016), new MeshPhysicalMaterial({ color: 0x070808, metalness: 0.5, roughness: 0.35, clearcoat: 0.4 }));
     bezel.position.y = 0.002; bezel.castShadow = true; g.add(bezel);
-    const lc = canvas(640, 272); const lctx = lc.getContext("2d");
+    const lc = canvas(Math.round((LW - 0.003) / 0.037 * 640), 272); const lctx = lc.getContext("2d");
     const ltex = new CanvasTexture(lc); ltex.colorSpace = SRGBColorSpace; ltex.anisotropy = maxAniso;
     const lscreen = new Mesh(new PlaneGeometry(LW - 0.003, LD - 0.003), new MeshBasicMaterial({ map: ltex, toneMapped: false }));
     lscreen.rotation.x = -Math.PI / 2; lscreen.position.y = 0.0041; g.add(lscreen);
@@ -351,7 +357,7 @@ export async function mount(opts) {
     pickables.push(bezel, lscreen);
     drawLed(lctx, lc, 0, false); ltex.needsUpdate = true;
     led = { group: g, ctx: lctx, c: lc, tex: ltex, near: false, drawn: 0 };
-    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: 2, h: 1 }, spec: storySpec, group: g, cap: bezel, top: null, ring, press: 0, lit: 0 };
+    specialMeshes[storySpec.id] = { key: { px: rx, pz: rz, w: look.storyWidth, h: 1 }, spec: storySpec, group: g, cap: bezel, top: null, ring, light: new Color(GREEN), press: 0, lit: 0 };
   }
 
   /* ---------- monitor, mouse ---------- */
@@ -562,7 +568,7 @@ export async function mount(opts) {
   }
   function partyReset() {
     pgCol.array.fill(1); pgCol.needsUpdate = true;
-    for (const id in specialMeshes) { const e = specialMeshes[id]; e.ring.material.color.set(GREEN); if (e.top) e.cap.material.emissive.set(GREEN); }
+    for (const id in specialMeshes) { const e = specialMeshes[id]; e.ring.material.color.copy(e.light); if (e.top) e.cap.material.emissive.copy(e.light); }
     pool.material.color.set(GREEN); strip.material.color.set(0xa9dcc3); halo.material.color.set(GREEN); rim.color.set(GREEN); spot.color.set(GREEN);
     mouseParts.strip.material.color.set(MOUSE_STRIP);
   }
@@ -659,7 +665,7 @@ export async function mount(opts) {
       if (e.top) e.cap.material.emissiveIntensity = 0.05 * e.lit + 0.5 * e.up;
     }
     const ae = active && specialMeshes[active];
-    if (ae) { spot.position.set(ae.key.px, BODY_Y + 0.0015, ae.key.pz + 0.004); spot.intensity = 0.014 * ae.up; }
+    if (ae) { if (!party) spot.color.copy(ae.light); spot.position.set(ae.key.px, BODY_Y + 0.0015, ae.key.pz + 0.004); spot.intensity = 0.014 * ae.up; }
     else spot.intensity = 0;
     // the mouse wheel rolls one notch toward the next stop, as if the visitor's finger turned it
     if (wheelAt !== wheelTo) {
@@ -1011,24 +1017,27 @@ function knitTexture() {
    green on black like a dot-matrix display. t moves the wave; still, it rests
    in the shape of a spoken phrase */
 function drawLed(ctx, c, t, lively) {
-  const W = c.width, H = c.height;
+  const W = c.width, H = c.height, wide = W > H * 3;
   ctx.fillStyle = "#010302"; ctx.fillRect(0, 0, W, H);
   ctx.fillStyle = "rgba(121,179,151,0.07)";
   for (let y = 4; y < H; y += 8) for (let x = 4; x < W; x += 8) ctx.fillRect(x, y, 3, 3);
   ctx.textBaseline = "middle"; ctx.textAlign = "left";
   ctx.fillStyle = "#a9e0c4"; ctx.font = "700 44px " + FONT;
-  ctx.beginPath(); ctx.moveTo(34, 34); ctx.lineTo(34, 74); ctx.lineTo(66, 54); ctx.closePath(); ctx.fill();
-  ctx.fillText("HEAR MY STORY", 84, 56);
-  const n = 30, mid = H * 0.66, gap = (W - 60) / n;
+  const px = wide ? 60 : 34, py = wide ? H / 2 : 54, ps = wide ? 1.9 : 1;
+  ctx.beginPath(); ctx.moveTo(px, py - 20 * ps); ctx.lineTo(px, py + 20 * ps); ctx.lineTo(px + 32 * ps, py); ctx.closePath(); ctx.fill();
+  // a wide screen has room for the words beside the wave, a small one stacks them
+  if (wide) { ctx.font = "600 84px " + FONT; ctx.fillText("Hear my story", 150, H / 2 + 4); }
+  else ctx.fillText("HEAR MY STORY", 84, 56);
+  const from = wide ? W * 0.63 : 30, n = 30, mid = wide ? H / 2 : H * 0.66, gap = (W - from - (wide ? 60 : 30)) / n;
   ctx.shadowColor = "rgba(121,179,151,0.9)"; ctx.shadowBlur = lively ? 18 : 8;
   for (let i = 0; i < n; i++) {
     const env = Math.sin((i + 0.5) / n * Math.PI);
     const v = lively
       ? Math.abs(Math.sin(t / 170 + i * 0.9) * Math.sin(t / 430 + i * 0.37)) * 0.85 + 0.15
       : 0.25 + 0.55 * Math.abs(Math.sin(i * 1.31) * Math.sin(i * 0.47 + 1));
-    const h = Math.max(6, env * v * (H * 0.46));
+    const h = Math.max(6, env * v * (H * (wide ? 0.72 : 0.46)));
     ctx.fillStyle = lively ? "#9fe6c2" : "#5f9c80";
-    ctx.fillRect(30 + i * gap, mid - h / 2, gap * 0.56, h);
+    ctx.fillRect(from + i * gap, mid - h / 2, gap * 0.56, h);
   }
   ctx.shadowBlur = 0;
 }
@@ -1054,16 +1063,17 @@ function poolTexture() {
 function loadImage(src) {
   return new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
 }
-async function paintSpecial(e, base) {
+async function paintSpecial(e, base, face) {
   const { tc, spec } = e; const ctx = tc.getContext("2d");
   const W = tc.width, H = tc.height;
-  drawFace(ctx, 0, 0, W, H, spec.kind === "role" || spec.kind === "project" ? 0.55 : 0.4);
+  drawFace(ctx, 0, 0, W, H, spec.kind === "role" || spec.kind === "project" ? 0.55 : 0.4, face);
   const hasLabel = !!spec.label;
-  const midY = hasLabel ? H * 0.42 : H * 0.5;
+  if (hasLabel && W > H * 4 && spec.logo) return paintBar(e, await loadImage(base + spec.logo));
+  const midY = hasLabel ? H * (spec.pic ? 0.4 : 0.42) : H * (spec.corner ? 0.55 : 0.5);
   const img = spec.logo ? await loadImage(base + spec.logo) : null;
   if (img) {
     const crop = spec.crop || [0, 0, img.naturalWidth, img.naturalHeight];
-    const box = hasLabel ? 0.52 : 0.66;
+    const box = spec.pic ? (hasLabel ? 0.62 : 0.7) : hasLabel ? 0.52 : 0.66;
     if (spec.tile) {
       // a dark mark on a black key would vanish: it sits on a light tile
       const tw = W * 0.74, th = H * (hasLabel ? 0.56 : 0.7);
@@ -1083,14 +1093,29 @@ async function paintSpecial(e, base) {
     ctx.font = "800 " + Math.round(H * (spec.mark.length > 2 ? 0.24 : 0.34)) + "px " + FONT; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(spec.mark, W / 2, midY);
   }
+  if (spec.corner) {
+    ctx.fillStyle = "rgba(226,234,230,0.82)"; ctx.font = "600 " + Math.round(H * 0.15) + "px " + FONT;
+    ctx.textAlign = "left"; ctx.textBaseline = "top"; ctx.fillText(spec.corner, W * 0.085, H * 0.075);
+  }
   if (hasLabel) {
     ctx.fillStyle = "#c4f0da";
-    let size = Math.round(H * 0.15);
+    let size = Math.round(Math.min(W, H) * (spec.pic ? 0.18 : 0.15));
     ctx.font = "600 " + size + "px " + FONT;
     while (ctx.measureText(spec.label).width > W * 0.86 && size > 10) { size -= 2; ctx.font = "600 " + size + "px " + FONT; }
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic";
     ctx.fillText(spec.label, W / 2, H * 0.86);
   }
+  e.tex.needsUpdate = true;
+}
+
+/* a key as long as the space bar: its picture and its words side by side */
+function paintBar(e, img) {
+  const { tc, spec } = e, ctx = tc.getContext("2d"), W = tc.width, H = tc.height, size = H * 0.6;
+  ctx.font = "600 " + Math.round(H * 0.27) + "px " + FONT;
+  const left = (W - size - H * 0.2 - ctx.measureText(spec.label).width) / 2;
+  if (img) ctx.drawImage(img, left, (H - size) / 2, size, size);
+  ctx.fillStyle = "#e6f3ec"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+  ctx.fillText(spec.label, left + size + H * 0.2, H * 0.52);
   e.tex.needsUpdate = true;
 }
 

@@ -10,14 +10,18 @@ import { startStory } from "../features/story-player.mjs";
 import "../features/page-links.mjs";
 import "../features/copy-email.mjs";
 import { renderFooter } from "../views/footer.mjs";
-import { setOrder } from "../keyboard/keys.mjs";
+import { setBoard, setOrder } from "../keyboard/keys.mjs";
 import { atHome, startStage, setParty } from "../keyboard/stage.mjs";
 import { startInput } from "../keyboard/input.mjs";
 import { pages, closePage, topView } from "../keyboard/pages.mjs";
 import { viewNew } from "./pages.mjs";
+import { NEW_BOARD, NEW_LOOK } from "./board.mjs";
+import { useColourIcons } from "./icons.mjs";
 import { NEW_ORDER } from "./order.mjs";
 
+setBoard(NEW_BOARD);
 setOrder(NEW_ORDER);
+useColourIcons();
 
 startAsk();
 startStory();
@@ -34,8 +38,13 @@ el("kbParty").addEventListener("click", function () {
   setParty(on);
 });
 
+var BRANDS = { "#/work/cordelia-cruises": "cordelia", "#/work/chat360": "chat360" };
 var newPages = Object.assign({}, pages, {
-  view: function (route) { return viewNew(route) || pages.view(route); }
+  view: function (route) {
+    // the two main jobs open in their company's own colours (styles/brands.css)
+    document.body.setAttribute("data-brand", BRANDS[route] || "");
+    return viewNew(route) || pages.view(route);
+  }
 });
 startInput(closePage);
 /* the voice-wave loader (core/loader.js) stays until the board is up; the
@@ -45,7 +54,7 @@ var loader = window.__vload;
   if (/\bkb-(ready|flat|panel)\b/.test(document.body.className)) loader.ready = true;
   else setTimeout(wait, 100);
 })();
-startStage(loader.done ? null : function (lift) { loader.cbs.push(lift); });
+startStage(loader.done ? null : function (lift) { loader.cbs.push(lift); }, NEW_LOOK);
 // the board first, GSAP behind it; a visitor who lands on a page waits the moment it takes
 if (reduceMotion) startRouter(newPages);
 else if (atHome()) {

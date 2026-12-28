@@ -137,8 +137,8 @@ const PROGRAM = '**/vendor/desk-*.js';
     await siblingPage.goto(home);
     assert(!seenFacts.has(await siblingPage.locator('#vloadFact:not(:empty)').innerText()), 'new tabs share session fact history');
     await siblingPage.close();
-    await loaderPage.locator('#loaderSkip').click();
-    assert.equal(await loaderPage.locator('#vload').count(), 0, 'explicit skip bypasses the minimum timer');
+    assert.deepEqual(await loaderPage.locator('#vload').locator('a, button').allInnerTexts(), ['View résumé'], 'the loader offers the résumé and nothing else');
+    await loaderPage.locator('#vload').waitFor({ state: 'detached' });
     await loaderContext.close();
     const cookieBlocked = await browser.newContext({ reducedMotion: 'reduce' });
     await cookieBlocked.addInitScript(() => Object.defineProperty(document, 'cookie', { get: () => '', set: () => {}, configurable: true }));
@@ -205,19 +205,14 @@ const PROGRAM = '**/vendor/desk-*.js';
     await firstLoadPage.locator('.vload-actions a').waitFor({ state: 'visible' });
     await assertDriveClick(firstLoadPage, '.vload-actions a');
     await firstLoadResume.close();
-    for (const action of ['skip', 'resume']) {
+    {
       const slow = await browser.newContext({ viewport: { width: 393, height: 851 } });
       const slowPage = await slow.newPage();
       await slowPage.route(PROGRAM, route => setTimeout(() => route.continue().catch(() => {}), 2500));
       await slowPage.goto(home, { waitUntil: 'commit' });
-      await slowPage.locator('#loaderSkip').waitFor();
+      await slowPage.locator('.vload-actions a').waitFor();
       assert.equal(await slowPage.locator('#view h1').count(), 0, 'main script has not arrived yet');
-      if (action === 'skip') {
-        await slowPage.locator('#loaderSkip').click();
-        await slowPage.waitForFunction(() => document.querySelector('#view h1') && scrollY > 200 && getComputedStyle(document.getElementById('stage')).opacity === '0');
-      } else {
-        await assertDriveClick(slowPage, '.vload-actions a');
-      }
+      await assertDriveClick(slowPage, '.vload-actions a');
       await slow.close();
     }
     const experience = await browser.newContext({ viewport: { width: 1100, height: 700 } });
@@ -239,8 +234,8 @@ const PROGRAM = '**/vendor/desk-*.js';
     const bypass = await browser.newContext({ viewport: { width: 393, height: 851 } });
     const bypassPage = await bypass.newPage();
     await bypassPage.goto(home);
-    if (await bypassPage.locator('#loaderSkip').isVisible()) await bypassPage.locator('#loaderSkip').click();
-    else await bypassPage.locator('#scrollCue').click();
+    await bypassPage.locator('#vload').waitFor({ state: 'detached' });
+    await bypassPage.locator('#scrollCue').click();
     await bypassPage.waitForFunction(() => scrollY > 200 && getComputedStyle(document.getElementById('stage')).opacity === '0');
     await bypass.close();
     console.log('PASS normal-motion intro résumé link and immediate bypass');

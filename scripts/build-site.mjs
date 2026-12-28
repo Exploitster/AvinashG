@@ -45,13 +45,14 @@ const FACTS = {
    on in docs/. */
 function publishMedia() {
   rmSync(at("docs/images"), { recursive: true, force: true });
-  for (const dir of ["", "logos", "places", "story", "desk"]) {
+  for (const dir of ["", "logos", "places", "story", "desk", "icons"]) {
     const from = at("assets/images", dir), to = at("docs/images", dir);
     mkdirSync(to, { recursive: true });
     for (const name of readdirSync(from)) {
       if (/\.(webp|svg|png|jpe?g|mp4|webm|vtt)$/i.test(name) && name !== "film-captioned.mp4") copyFileSync(resolve(from, name), resolve(to, name));
     }
   }
+  copyFileSync(at("assets/images/icons/LICENSE.md"), at("docs/images/icons/LICENSE.md"));
   // the hands are the MIT-licensed WebXR generic hand (Amazon, 2019)
   const hands = at("node_modules/@webxr-input-profiles/assets/dist/profiles/generic-hand");
   mkdirSync(at("docs/images/hands"), { recursive: true });

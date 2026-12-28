@@ -3,7 +3,7 @@ import { RESULT_CARDS, byWork } from "../content/work.mjs";
 import { SITES } from "../content/products.mjs";
 import { esc } from "../core/dom.mjs";
 import { brandMark, orgLogo } from "../views/products.mjs";
-import { KEYS, keyCap, keyById } from "../keyboard/keys.mjs";
+import { keyByCode, keyCap, keyById } from "../keyboard/keys.mjs";
 
 /* The redesign's way of showing the work, shared by its two pages: each case
    study under its company's own logo. Pictures of the keyboard belong to the
@@ -22,7 +22,7 @@ function cardOf(slug) {
 }
 export function featuredWork() {
   return '<div class="work-list">' + FEATURED.map(function (f, i) {
-    var w = byWork(f.slug), card = cardOf(f.slug), letter = keyCap(keyById(f.key));
+    var w = byWork(f.slug), card = cardOf(f.slug), key = keyCap(keyById(f.key));
     var figures = w.metrics.slice(0, 3).map(function (m) {
       return '<div><dt>' + esc(m.k) + '</dt><dd>' + esc(m.v) + '</dd></div>';
     }).join("");
@@ -33,7 +33,7 @@ export function featuredWork() {
         '<h3>' + esc(card.head) + '</h3>' +
         '<dl class="work-figs">' + figures + '</dl>' +
         '<ul>' + card.snapshot.slice(0, i ? 2 : 3).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' +
-        '<p class="work-go"><a href="#/work/' + w.slug + '">Read the case study</a><span class="work-press">or press ' + cap(letter) + '</span></p>' +
+        '<p class="work-go"><a href="#/work/' + w.slug + '">Read the case study</a><span class="work-press">or press ' + cap(key) + '</span></p>' +
       '</div></article>';
   }).join("") + '</div>';
 }
@@ -64,8 +64,8 @@ export function pathRows() {
   }).join("") + '</ol>';
 }
 
-/* the letters that open a company, for the page's own key presses */
-export function pageOfLetter(letter) {
-  for (var i = 0; i < KEYS.length; i++) if (KEYS[i].code === "Key" + letter && KEYS[i].kind === "role") return KEYS[i].act;
-  return null;
+/* the page a company's key opens, for the page's own key presses */
+export function pageOfKey(code) {
+  var k = keyByCode(code);
+  return k && k.kind === "role" ? k.act : null;
 }

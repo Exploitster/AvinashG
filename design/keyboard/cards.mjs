@@ -8,12 +8,13 @@ import { STORY, STORY_FILM } from "../content/story.mjs";
 import { siteById } from "../content/products.mjs";
 import { esc } from "../core/dom.mjs";
 import { ASK_SUGGESTIONS } from "../features/ask.mjs";
-import { ICONS, KEYS, ORDER, JOB_IDS, keyById, keyName, keyCap, roleInfo } from "./keys.mjs";
+import { ICONS, KEYS, ORDER, JOB_IDS, keyById, keyName, keyCap, pressable, roleInfo } from "./keys.mjs";
 
 /* What each key looks like as HTML: its card over the board, its button on
    the flat keyboard, and the home page that holds them. Everything it says
    is the site's own content. */
 export function logoHtml(k, size) {
+  if (k.pic) return '<span class="kb-logo kb-pic"><img src="' + k.pic + '" alt="" width="' + size + '" height="' + size + '" decoding="async"></span>';
   if (k.logo) return '<span class="kb-logo' + (k.dark ? " kb-logo-dark" : "") + '"><img src="' + k.logo + '" alt="" width="' + size + '" height="' + size + '" decoding="async"></span>';
   if (k.icon) return '<span class="kb-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[k.icon] + '"/></svg></span>';
   return '<span class="kb-logo"><b>' + esc(k.mark || "") + '</b></span>';
@@ -114,8 +115,8 @@ export function cardHtml(id) {
   var more = (bd.pts.length ? '<ul>' + bd.pts.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul>' : "") +
     (bd.chips.length ? '<div class="kb-card-peek"><p>' + esc(bd.chipsH) + '</p><ul>' + bd.chips.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join("") + '</ul></div>' : "");
   var href = /^#/.test(k.act) ? k.act : k.act === "linkedin" ? PROFILE.linkedin : "#/";
-  return '<p class="kb-card-k">' + esc(kick) + (cp >= 0 ? '<span>' + (cp + 1) + ' / ' + ORDER.length + '</span>' : "") + '</p>' +
-    '<div class="kb-card-h">' + logoHtml(k, 40) + '<div><h3>' + esc(head) + '</h3><p class="kb-card-sub">' + esc(sub) + '</p></div></div>' +
+  return '<div class="kb-card-top"><p class="kb-card-k">' + esc(kick) + (cp >= 0 ? '<span>' + (cp + 1) + ' / ' + ORDER.length + '</span>' : "") + '</p>' +
+    '<div class="kb-card-h">' + logoHtml(k, 40) + '<div><h3>' + esc(head) + '</h3><p class="kb-card-sub">' + esc(sub) + '</p></div></div></div>' +
     (bd.hook ? '<p class="kb-card-hook">' + (bd.q ? "“" + esc(bd.hook) + "”" : esc(bd.hook)) + '</p>' : "") +
     (bd.stats.length ? '<dl class="kb-card-stats">' + bd.stats.map(function (x) { return '<div><dt>' + esc(x.v) + '</dt><dd>' + esc(x.k) + '</dd></div>'; }).join("") + '</dl>' : "") +
     // on phones the detail folds behind "See more", so the card leaves room to scroll
@@ -123,7 +124,7 @@ export function cardHtml(id) {
     '<div class="kb-card-foot"><a class="kb-card-go" href="' + esc(href) + '" data-kb-go="' + esc(id) + '"' +
       (k.act === "linkedin" ? ' target="_blank" rel="noreferrer"' : "") + '>' + esc(go) + ' <span aria-hidden="true">→</span></a>' +
     (more ? '<button class="kb-card-more-btn" type="button" aria-expanded="false" aria-controls="kbCardMore">See more</button>' : "") +
-    '<p class="kb-card-key">Key <kbd class="kb-kbd">' + esc(keyCap(k)) + '</kbd></p></div>';
+    (pressable(k) ? '<p class="kb-card-key">Key <kbd class="kb-kbd">' + esc(keyCap(k)) + '</kbd></p>' : "") + '</div>';
 }
 /* the keyboard as buttons: screen readers and keyboard users always have
    it, and it is what everyone sees without the 3D scene */

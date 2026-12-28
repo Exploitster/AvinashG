@@ -1,13 +1,10 @@
 /* The redesign's drawings of the work (new/drawings.mjs): small drawn objects,
-   joined by a line, in the page's own surfaces and its one accent. */
+   joined by a line, in the site's coloured icons. */
 .drawing { margin: 0; display: grid; gap: 20px; }
 .drawing figcaption { font-size: .9rem; color: var(--dim-2); }
 .d-part { padding: 28px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel); }
 .d-part h3 { margin: 0 0 24px; font-size: 1.15rem; font-weight: 500; }
-.d-art { display: block; width: 72px; height: 72px; padding: 10px; box-sizing: border-box; border-radius: 14px; background: var(--ground); border: 1px solid var(--rule-2); fill: none; stroke: var(--paper); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.d-art .f { fill: var(--panel-2); }
-.d-art .a { fill: var(--signal); stroke: var(--signal); }
-.d-art .s { stroke: var(--signal); }
+.d-art { display: grid; place-items: center; width: 72px; height: 72px; box-sizing: border-box; border-radius: 16px; background: var(--ground); border: 1px solid var(--rule-2); }
 .drawing ol, .drawing ul { list-style: none; margin: 0; padding: 0; }
 .drawing li b { font-weight: 500 !important; font-size: .98rem; line-height: 1.3; }
 

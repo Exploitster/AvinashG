@@ -4,7 +4,7 @@ import { isLight, onTheme } from "../core/theme.mjs";
 import { PROFILE } from "../content/profile.mjs";
 import { EXPERIMENTS } from "../content/lab.mjs";
 import { storyOpen } from "../features/story-player.mjs";
-import { ICONS, KEYS, ORDER, keyById, keyName, roleInfo } from "./keys.mjs";
+import { ICONS, KEYS, ORDER, keyById, keyCap, keyName, roleInfo } from "./keys.mjs";
 import { cardHtml } from "./cards.mjs";
 import { createJourney } from "./journey.mjs";
 
@@ -25,6 +25,7 @@ var hovered = null, held = null, heldAt = 0, letGo = 0;
 var opened = null;        // the last key pressed: a closed page lands back on it
 var unit = { w: 0, h: 0 };
 var dark = false;         // the monitor waits for a loader to lift
+var look = null;          // how the 3D board is made, where it is not the usual one
 
 export function atHome() { return (window.location.hash || "#/") === "#/"; }
 export function openedWith() { return opened; }
@@ -206,11 +207,12 @@ function mount3d() {
   Promise.all([import("../scenes/kb-scene.mjs"), import("./glide.mjs")]).then(function (loaded) {
     startGlide = loaded[1].startGlide;
     return loaded[0].mount({
-      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: dark ? { off: true } : screenAt(-1), light: isLight(), party: party,
+      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: dark ? { off: true } : screenAt(-1), light: isLight(), party: party, look: look,
       maxDpr: window.innerWidth <= 760 ? 1.5 : 1.75,
       keys: KEYS.map(function (k) {
-        return { id: k.id, code: k.code, kind: k.kind, logo: k.logo ? k.logo.replace(/^images\//, "") : null, tile: k.tile, mark: k.mark,
-          icon: k.icon ? ICONS[k.icon] : null, label: k.kind === "nav" || k.kind === "action" ? k.label : null };
+        return { id: k.id, code: k.code, kind: k.kind, logo: (k.pic || k.logo || "").replace(/^images\//, "") || null, tile: k.tile, mark: k.mark, glow: k.glow, pic: !!k.pic,
+          // on the number row and the arrows, what is printed stays in the corner
+          corner: /^(Digit|Arrow)/.test(k.code) ? keyCap(k) : null, icon: k.icon ? ICONS[k.icon] : null, label: k.kind === "nav" || k.kind === "action" ? k.label : null };
       }),
       onHover: function (id) { hovered = id; refreshCard(); },
       // touch has no hover: a tap shows the card and opens the key together
@@ -242,8 +244,10 @@ function resize() {
 }
 
 /* once, at start: the stage outlives every page. curtain, if there is one,
-   takes a function to call when it has lifted: the monitor lights up then */
-export function startStage(curtain) {
+   takes a function to call when it has lifted: the monitor lights up then.
+   made: how the 3D board is made (new/board.mjs), if not the usual way */
+export function startStage(curtain, made) {
+  look = made || null;
   if (curtain) {
     dark = true;
     curtain(function () { dark = false; if (scene && at < 0) scene.setScreen(screenAt(-1)); });

@@ -15,6 +15,7 @@ async function open(browser, url, options) {
     new MutationObserver(() => {
       const node = document.getElementById("vload"), line = node && document.getElementById("vloadFact");
       if (!node) return;
+      notes.controls = [...node.querySelectorAll("a, button")].map(n => n.textContent);
       notes.bars = document.querySelectorAll("#vloadWave i").length;
       notes.ready = document.body.classList.contains("kb-ready");
       if (line && line.textContent && !notes.lines.includes(line.textContent)) notes.lines.push(line.textContent);
@@ -41,7 +42,7 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         await page.click("[data-to=work]");
         await page.waitForFunction(() => Math.abs(document.getElementById("work").getBoundingClientRect().top) < 140);
         assert.equal(await page.evaluate(() => document.querySelector(".work-item .work-meta").firstChild.textContent), "Chat360");
-        for (const [key, page_] of [["v", "#/work/chat360"], ["n", "#/work/nosh-house"], ["c", "#/work/cordelia-cruises"]]) {
+        for (const [key, page_] of [["5", "#/work/chat360"], ["6", "#/work/nosh-house"], ["4", "#/work/cordelia-cruises"]]) {
           await page.evaluate(() => { location.hash = "#/"; });
           await page.waitForSelector(".hero-new");
           await page.keyboard.press(key);
@@ -50,12 +51,14 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         await page.evaluate(() => { location.hash = "#/"; });
         await page.waitForSelector("#askInput");
         await page.fill("#askInput", "");
-        await page.type("#askInput", "vnc");
+        await page.type("#askInput", "564");
         assert.equal(await hash(page), "#/", "typing a question opens nothing");
         assert.equal(await page.evaluate(() => [...document.querySelectorAll('#view a[href^="#/"]')].filter(a => a.target === "_blank").length), 0, "the site's own pages stay in this tab");
         await page.keyboard.press("Escape");
         await page.evaluate(() => document.activeElement.blur());
-        await page.keyboard.press("m");
+        await page.keyboard.press("v");
+        assert.equal(await hash(page), "#/", "a letter is only a letter");
+        await page.keyboard.press("8");
         await page.waitForSelector(".mu-project");
         assert.equal(await hash(page), "#/masters-union");
         assert.equal(await page.locator(".mu-project .drawing").count(), 6, "every project has a drawing");
@@ -69,7 +72,7 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         await page.click('.tale[href="#/trip"]');
         await page.waitForSelector("#tripStory");
         assert.deepEqual(errors, []);
-        console.log("PASS the quick read: See my work, the V, N and C keys, typing in Ask, and the trip on its own page");
+        console.log("PASS the quick read: See my work, the 5, 6 and 4 keys, typing in Ask, and the trip on its own page");
         await context.close();
       })(),
       (async () => {
@@ -79,6 +82,7 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         assert.ok(loader.lines.length && loader.lines.every(l => l.length > 30), "the loader has lines to read: " + JSON.stringify(loader));
         assert.equal(loader.bars, 25);
         assert.ok(loader.ready, "the loader stays until the board is up");
+        assert.deepEqual(loader.controls, ["View résumé"], "the résumé is all the loader offers");
         console.log("PASS the voice-wave loader shows a line until the keyboard is up");
         await seen(page, ".open-cta");
         const boxes = await page.evaluate(() => { const r = document.querySelector(".open-cta").getBoundingClientRect(); return { left: r.left, right: r.right, vw: innerWidth }; });
@@ -103,7 +107,23 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         assert.equal(await page.locator(".work-item").count(), 3);
         await page.click("#panelClose");
         await page.waitForFunction(() => document.body.classList.contains("kb-at-home"));
+        // the visitor's own keys do what is printed on the board
+        const back = async () => { await page.click("#panelClose"); await page.waitForFunction(() => document.body.classList.contains("kb-at-home") && !__kb.handVisible()); await page.evaluate(() => document.activeElement.blur()); };
+        await page.waitForTimeout(400);
+        await page.evaluate(() => document.activeElement.blur());
+        for (const [key, brand, route] of [["Digit5", "chat360", "#/work/chat360"], ["Digit4", "cordelia", "#/work/cordelia-cruises"], ["Digit1", "", "#/role/college-fest"], ["Enter", "", "#/contact"]]) {
+          await page.keyboard.press(key);
+          await page.waitForFunction(r => location.hash === r, route, { timeout: 20000 });
+          const now = await page.evaluate(() => ({ brand: document.body.getAttribute("data-brand"), signal: getComputedStyle(document.getElementById("view")).getPropertyValue("--signal").trim(), site: getComputedStyle(document.documentElement).getPropertyValue("--signal").trim() }));
+          assert.equal(now.brand, brand, key);
+          assert.equal(now.signal !== now.site, !!brand, "only the two main jobs wear their company's colours: " + key);
+          await back();
+        }
+        for (const key of ["KeyV", "F1", "Tab"]) assert.ok(!(await page.evaluate(code => __kbMap.keys.some(k => k.code === code), key)), key + " is a plain key");
+        await page.keyboard.press("Space");
+        await page.waitForFunction(() => document.activeElement.id === "askInput", null, { timeout: 20000 });
         assert.deepEqual(errors, []);
+        console.log("PASS the number row, Enter and the space bar; Chat360 and Cordelia in their own colours");
         console.log("PASS the keyboard: proof on the first screen, a hint on the second, Chat360 on the third; party mode; See my work and back");
         await context.close();
       })(),
@@ -124,6 +144,8 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         const { context, page, errors } = await open(browser, board, { reducedMotion: "reduce" });
         await page.waitForSelector("body.kb-flat");
         assert.equal(await page.locator("#kbDom .kbd-key:visible").count(), 29);
+        assert.equal(await page.locator("#kbDom .kbd-key svg").count(), 0, "every key has a filled picture, a logo or a name");
+        assert.ok(await page.evaluate(() => Promise.all([...document.querySelectorAll("#kbDom img, .kbs-dock img, .kbs-tools img")].map(i => i.decode())).then(() => true)), "every picture loads");
         const start = await page.evaluate(() => fetch(document.querySelector('link[rel=preload][as=font]').href).then(r => r.ok));
         assert.ok(start, "the typeface is there");
         assert.deepEqual(errors, []);

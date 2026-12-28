@@ -6,15 +6,14 @@
    and holds the monitor's typing until the loader has cleared. */
 (function () {
   var node = document.getElementById("vload");
-  var gate = window.__vload = { done: false, cbs: [], skipRequested: false };
+  var gate = window.__vload = { done: false, cbs: [] };
 
   function finish() {
     if (gate.done) return;
     gate.done = true;
     if (node && node.parentNode) node.parentNode.removeChild(node);
-    // the visitor starts at the top of the monitor intro, unless they
-    // asked to skip it
-    if (!gate.skipRequested && /^#?\/?$/.test(location.hash)) window.scrollTo(0, 0);
+    // the visitor starts at the top of the monitor intro
+    if (/^#?\/?$/.test(location.hash)) window.scrollTo(0, 0);
     release();
     var cbs = gate.cbs;
     gate.cbs = [];
@@ -23,25 +22,15 @@
     }
   }
 
-  // These controls must work even while the rest of the HTML is arriving.
-  function requestSkip(event) {
-    event.preventDefault();
-    gate.skipRequested = true;
-    finish();
-    if (gate.skipToContent) gate.skipToContent();
-  }
+  // The résumé must open even while the rest of the HTML is arriving.
   function openResume(event) {
     event.preventDefault();
     window.open(resume.href, "_blank", "noopener,noreferrer");
     finish();
   }
   if (node) {
-    var skip = node.querySelector("#loaderSkip");
     var resume = node.querySelector(".vload-actions a");
-    ["pointerdown", "click"].forEach(function (eventName) {
-      if (skip) skip.addEventListener(eventName, requestSkip);
-      if (resume && eventName === "click") resume.addEventListener(eventName, openResume);
-    });
+    if (resume) resume.addEventListener("click", openResume);
   }
 
   /* The page must not move behind the loader. Scrolling there used to run

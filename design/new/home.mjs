@@ -4,6 +4,7 @@ import { STORY_FILM } from "../content/story.mjs";
 import { esc } from "../core/dom.mjs";
 import { askBar } from "../features/ask.mjs";
 import { emailHtml } from "../views/parts.mjs";
+import { keyById, keyCap } from "../keyboard/keys.mjs";
 import { cap, featuredWork, liveRows, pathRows } from "./work.mjs";
 
 /* The redesigned quick read. In the order a hiring manager asks: who is
@@ -21,7 +22,7 @@ function hero() {
         '<a class="btn" href="' + esc(PROFILE.resume) + '" target="_blank" rel="noreferrer">View résumé</a></div>' +
       '<p class="hero-open">Open to AI product roles, abroad and in India</p>' +
       '<p class="hero-where">Based in Gurugram. My programme at Masters’ Union ends in September 2027.</p>' +
-      '<p class="hero-keys">Or press ' + cap("V") + ' Chat360 ' + cap("N") + ' Nosh House ' + cap("C") + ' Cordelia</p>' +
+      '<p class="hero-keys">Or press ' + cap(keyCap(keyById("chat360"))) + ' Chat360 ' + cap(keyCap(keyById("nosh"))) + ' Nosh House ' + cap(keyCap(keyById("cordelia"))) + ' Cordelia</p>' +
     '</div>' +
     '<div class="hero-face"><img src="images/avinash-portrait-768.webp" srcset="images/avinash-portrait-480.webp 480w, images/avinash-portrait-768.webp 768w, images/avinash-portrait.webp 1087w" ' +
       'sizes="(max-width: 780px) 60vw, 560px" width="1087" height="1447" alt="Avinash Garudapalli, smiling, in a dark suit" fetchpriority="high"></div>' +

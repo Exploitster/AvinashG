@@ -22,7 +22,11 @@ export function secHead(idx, title, desc) {
 /* The bento field. Figures come from IMPACT, tool marks from SKILLS_TECH -
    both existing data. Empty cells are deliberate: the reference leaves gaps
    in the grid so the field reads as a composition rather than a table. */
+/* a page may bring icons of its own: draw(kind) gives the HTML for one */
+var drawIcon = null;
+export function drawIconsWith(draw) { drawIcon = draw; }
 export function depictionIcon(kind) {
+  if (drawIcon) return drawIcon(kind);
   var paths = {
     mountain: '<path d="M2 21L9 5l4 8 3-6 6 14zM6 12l3 2 3-2"/>',
     award: '<circle cx="12" cy="8" r="6"/><path d="M8 13l-2 9 6-3 6 3-2-9"/>',

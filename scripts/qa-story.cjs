@@ -29,7 +29,7 @@ function readVtt(text) {
 async function openStory(page, base, hash) {
   await page.goto(base + (hash || "#/experience"));
   await page.waitForTimeout(600);
-  await page.getByText("Skip intro").click().catch(() => {});
+  await page.locator("#vload").waitFor({ state: "detached" });
   await page.waitForTimeout(900);
   await page.locator("#storyLaunch").click();
   await page.locator("#storyScrim").waitFor({ state: "visible" });
@@ -83,7 +83,7 @@ const playing = page => page.waitForFunction(() => {
       page.on("request", r => { if (MEDIA.test(r.url())) fetched.push(r.url().split("?")[0].split("/").pop()); });
       await page.goto(base + "#/experience");
       await page.waitForTimeout(600);
-      await page.getByText("Skip intro").click().catch(() => {});
+      await page.locator("#vload").waitFor({ state: "detached" });
       await page.waitForTimeout(1200);
       assert.deepEqual(fetched, [], `the page downloads no story media before the story opens at ${width}px`);
 

@@ -207,3 +207,17 @@ html[data-theme="light"] .new .band .hero-act.primary { color: #fff; }
 .new .hero-acts + [data-par] { margin-top: 28px; }
 @media (min-width: 900px) { .new .contact-grid { grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr) minmax(0, 1fr); } }
 .new .route-plate { color: #1f1b16; } /* the plate is white in both themes */
+
+/* ---------- icons: one filled, coloured family (new/icons.mjs) ---------- */
+.ico { display: block; flex: none; object-fit: contain; }
+.new .kb-logo.kb-pic { background: var(--panel-2); border-color: var(--rule); }
+.new .kb-logo.kb-pic img { width: 64%; height: 64%; }
+.new .jr-icon .ico { width: 58%; height: 58%; }
+.new .jr-facts .ico { width: 20px; height: 20px; }
+.new .recent-depiction .ico { width: 72px; height: 72px; }
+/* the contact links are shared HTML with drawn icons: these stand in for them */
+.new .reach svg { display: none; }
+.new .reach::after { content: ""; order: -1; flex: none; width: 24px; height: 24px; background: url(images/icons/copy.svg) center / contain no-repeat; }
+.new .reach[href^="mailto:"]::after { background-image: url(images/icons/mail.svg); }
+.new .reach[href^="tel:"]::after { background-image: url(images/icons/call.svg); }
+.new .reach[href*="linkedin.com"]::after { background-image: url(images/icons/linkedin.svg); }

@@ -1,4 +1,5 @@
-/* A short voice-wave introduction on each full page load; always skippable. */
+/* A short voice-wave introduction on each full page load. It leaves by itself
+   once the page is ready, so it offers the résumé and no way to skip. */
 .vload { display: none; }
 .vload.on {
   position: fixed;
@@ -47,7 +48,7 @@
 .vload.named .vload-name { opacity: 1; transform: none; }
 
 .vload-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
-.vload-actions button, .vload-actions a { padding: 12px 18px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 999px; font: inherit; color: var(--signal); background: var(--panel); cursor: pointer; }
+.vload-actions a { padding: 12px 18px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 999px; font: inherit; color: var(--signal); background: var(--panel); cursor: pointer; }
 .vload.on { transition: clip-path .5s cubic-bezier(.77, 0, .175, 1), opacity .5s ease-in; clip-path: inset(0 0 0 0); }
 .vload.on.out { opacity: .4; clip-path: inset(0 0 100% 0); }
 .vload-progress { width: 160px; height: 2px; border-radius: 2px; background: rgba(121, 179, 151, .22); overflow: hidden; }

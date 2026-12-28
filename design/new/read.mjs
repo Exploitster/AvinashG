@@ -13,16 +13,22 @@ import { renderFooter } from "../views/footer.mjs";
 import { markMenu } from "../normal/menu.mjs";
 import { viewHome } from "./home.mjs";
 import { viewNew } from "./pages.mjs";
-import { pageOfLetter } from "./work.mjs";
+import { setBoard } from "../keyboard/keys.mjs";
+import { NEW_BOARD } from "./board.mjs";
+import { useColourIcons } from "./icons.mjs";
+import { pageOfKey } from "./work.mjs";
+
+setBoard(NEW_BOARD);
+useColourIcons();
 
 function showRide() { rideShow((window.location.hash || "#/") === "#/"); }
 
-/* the letters on the keycaps really work, here as on the keyboard */
+/* the keys the page names really work, here as on the keyboard */
 document.addEventListener("keydown", function (e) {
   if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.repeat || dialogOpen()) return;
   if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
   if ((window.location.hash || "#/") !== "#/") return;
-  var page = /^[a-z]$/i.test(e.key) && pageOfLetter(e.key.toUpperCase());
+  var page = pageOfKey(e.code);
   if (page) window.location.hash = page;
 });
 // a jump within the page: its address belongs to the router

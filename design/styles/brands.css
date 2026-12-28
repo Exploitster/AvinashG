@@ -1,0 +1,86 @@
+/* The two main jobs in their company's own colours, on the keyboard version
+   alone: the card over the key, and the page it opens. The colours are read
+   from each company's site and logo (cordeliacruises.com: a gradient from
+   #92278f through #d1527d to #ea725b, rounded buttons; chat360.io: #2473ce
+   with #dcebff, #f2f7ff and navy #0b1b3f). Where white words sit on Cordelia's
+   gradient it stops at a deeper pink, and the coral stays in the corner, so
+   they keep their contrast. */
+
+/* ---------- the palettes ---------- */
+.kb-card[data-id="cordelia"], [data-brand="cordelia"] #view, [data-brand="cordelia"] #view .band, [data-brand="cordelia"] #panelBar, [data-brand="cordelia"] .site-footer, [data-brand="cordelia"] .kbs-dock, [data-brand="cordelia"] .kbs-dock-fade {
+  --ground: #1b0f1c; --ground-2: #160b17; --panel: #281629; --panel-2: #372039; --rule: rgba(255, 214, 232, .13); --rule-2: rgba(255, 214, 232, .26);
+  --paper: #fdf0f5; --dim: #d9bdd0; --dim-2: #bc9ab2; --signal: #ff9fae; --signal-deep: #d1527d; --data: #ffb5a3; --data-deep: #d1527d; --good: #ff9fae;
+  --signal-rgb: 255, 159, 174; --data-rgb: 255, 181, 163; --on-signal: #fff;
+  --brand: linear-gradient(99.72deg, #92278f, #bf4279); --brand-hover: linear-gradient(99.72deg, #7e1f7b, #aa3569); --brand-words: linear-gradient(99.72deg, #f49bd6, #ff9f8c);
+  --brand-hero: radial-gradient(90% 150% at 104% -20%, #ea725b 0, #d1527d 34%, rgba(209, 82, 125, 0) 62%), linear-gradient(99.72deg, #84207f, #b23a77); --brand-round: 999px;
+}
+.kb-card[data-id="chat360"], [data-brand="chat360"] #view, [data-brand="chat360"] #view .band, [data-brand="chat360"] #panelBar, [data-brand="chat360"] .site-footer, [data-brand="chat360"] .kbs-dock, [data-brand="chat360"] .kbs-dock-fade {
+  --ground: #0a1530; --ground-2: #081127; --panel: #10214a; --panel-2: #193163; --rule: rgba(205, 226, 255, .14); --rule-2: rgba(205, 226, 255, .28);
+  --paper: #f2f7ff; --dim: #b9cbe9; --dim-2: #95add4; --signal: #82baff; --signal-deep: #2473ce; --data: #a9d0ff; --data-deep: #2473ce; --good: #82baff;
+  --signal-rgb: 130, 186, 255; --data-rgb: 169, 208, 255; --on-signal: #fff;
+  --brand: linear-gradient(#2473ce, #2473ce); --brand-hover: linear-gradient(#1b5dab, #1b5dab); --brand-words: linear-gradient(100deg, #82baff, #a9d0ff);
+  --brand-hero: radial-gradient(80% 160% at 100% 0, #2f86f0 0, rgba(47, 134, 240, 0) 60%), linear-gradient(100deg, #0f3a78, #1f63b5); --brand-round: 12px;
+}
+html[data-theme="light"] .kb-card[data-id="cordelia"], html[data-theme="light"] [data-brand="cordelia"] #view, html[data-theme="light"] [data-brand="cordelia"] #view .band, html[data-theme="light"] [data-brand="cordelia"] #panelBar, html[data-theme="light"] [data-brand="cordelia"] .site-footer, html[data-theme="light"] [data-brand="cordelia"] .kbs-dock, html[data-theme="light"] [data-brand="cordelia"] .kbs-dock-fade {
+  --ground: #fff; --ground-2: #fdf3f8; --panel: #fdf6fa; --panel-2: #f8e6f0; --rule: rgba(146, 39, 143, .18); --rule-2: rgba(146, 39, 143, .34);
+  --paper: #2b1029; --dim: #5e4560; --dim-2: #735775; --signal: #92278f; --signal-deep: #92278f; --data: #a82f7d; --data-deep: #92278f; --good: #92278f;
+  --signal-rgb: 146, 39, 143; --data-rgb: 168, 47, 125; --brand-words: linear-gradient(99.72deg, #92278f, #c9467c);
+}
+html[data-theme="light"] .kb-card[data-id="chat360"], html[data-theme="light"] [data-brand="chat360"] #view, html[data-theme="light"] [data-brand="chat360"] #view .band, html[data-theme="light"] [data-brand="chat360"] #panelBar, html[data-theme="light"] [data-brand="chat360"] .site-footer, html[data-theme="light"] [data-brand="chat360"] .kbs-dock, html[data-theme="light"] [data-brand="chat360"] .kbs-dock-fade {
+  --ground: #fff; --ground-2: #f2f7ff; --panel: #f7faff; --panel-2: #dcebff; --rule: rgba(36, 115, 206, .2); --rule-2: rgba(36, 115, 206, .38);
+  --paper: #0b1b3f; --dim: #42526f; --dim-2: #566684; --signal: #1f66ba; --signal-deep: #1f66ba; --data: #1f66ba; --data-deep: #1f66ba; --good: #1f66ba;
+  --signal-rgb: 36, 115, 206; --data-rgb: 36, 115, 206; --brand-words: linear-gradient(100deg, #1b5dab, #2473ce);
+}
+
+/* ---------- the card over the key ---------- */
+.new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) { background: var(--ground); border-color: var(--rule-2); color: var(--paper); }
+.kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-top { margin: -20px -20px 16px; padding: 18px 20px; background: linear-gradient(99.72deg, #84207f, #c2467f); border-bottom: 3px solid #ea725b; border-radius: 15px 15px 0 0; }
+.kb-card[data-id="chat360"] .kb-card-top { background: linear-gradient(100deg, #0f3a78, #2473ce); border-color: #6fb0ff; }
+.new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) :is(.kb-card-k, .kb-card-k span, h3, .kb-card-sub) { color: #fff; }
+.kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-h { margin: 0; }
+html .new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-hook { color: var(--paper); }
+.kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-logo { background: #fff; border-color: transparent; }
+.new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-go { background: var(--brand); border-color: transparent; border-radius: var(--brand-round); color: #fff; }
+.new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-go:hover { background: var(--brand-hover); }
+.new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-more-btn { border-radius: var(--brand-round); }
+.kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-stats dt { width: max-content; max-width: 100%; background: var(--brand-words); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+@media (max-width: 760px) { .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-top { margin-bottom: 14px; padding: 14px 20px; } }
+
+/* ---------- the page ---------- */
+body.new:is([data-brand="cordelia"], [data-brand="chat360"]) #panelBar { background: var(--brand); border-color: transparent; }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) .sheet-crumb, .new:is([data-brand="cordelia"], [data-brand="chat360"]) .sheet-crumb-t > span { color: #fff; }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) .sheet-crumb .kb-logo { background: #fff; }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) .sheet-x { background: #fff; border-color: #fff; color: #2b1029; border-radius: var(--brand-round); }
+.new[data-brand="chat360"] .sheet-x { color: #0b1b3f; }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) .sheet-x .kb-kbd { color: inherit; background: rgba(0, 0, 0, .06); border-color: rgba(0, 0, 0, .22); }
+
+/* the top of the page: the company's gradient, its logo on white, and the facts on a white bar */
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head { position: relative; overflow: hidden; margin-top: 16px; padding: clamp(24px, 4vw, 48px); border: 0; border-radius: 20px; background: var(--brand-hero); }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head > * { position: relative; z-index: 1; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head :is(h1, .cs-org) { color: #fff; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-logo { background: #fff; border-color: transparent; border-radius: 14px; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head .spec { gap: 1px; overflow: hidden; border: 0; border-radius: 14px; background: #e7dbe6; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head .spec div { background: #fff; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head .spec dd { color: #2b1029; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .cs-head .spec dt { color: #735775; }
+[data-brand="chat360"] #view .cs-head .spec { background: #d3e2f7; }
+[data-brand="chat360"] #view .cs-head .spec dd { color: #0b1b3f; }
+[data-brand="chat360"] #view .cs-head .spec dt { color: #566684; }
+/* Cordelia: the sails of its mark; Chat360: its speech bubble */
+[data-brand="cordelia"] #view .cs-head::after { content: ""; position: absolute; right: -90px; top: -70px; width: 420px; height: 420px; border-radius: 50%; background: repeating-radial-gradient(circle at 78% 50%, transparent 0 21px, rgba(255, 255, 255, .13) 21px 24px); }
+[data-brand="chat360"] #view .cs-head::after { content: ""; position: absolute; right: -50px; top: -60px; width: 300px; height: 300px; border-radius: 50% 50% 50% 14%; border: 34px solid rgba(255, 255, 255, .09); box-sizing: border-box; }
+
+/* the bar at the bottom follows */
+html .new:is([data-brand="cordelia"], [data-brand="chat360"]) .kbs-dock-fade { background: linear-gradient(to top, var(--ground-2) 0, var(--ground-2) 58%, transparent); }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) .kbs-dock .ask-send { background: var(--brand); border-color: transparent; color: #fff; }
+
+/* controls and figures, the way each company draws them */
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) #view :is(.hero-act, .visit, .chip, .tag, .chain .link) { border-radius: var(--brand-round); }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) #view .hero-act.primary { background: var(--brand); border-color: transparent; color: #fff; }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) #view .hero-act.primary:hover { background: var(--brand-hover); }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) #view :is(.ro .v, .cd-fig .v) { width: max-content; max-width: 100%; background: var(--brand-words); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+:is([data-brand="cordelia"], [data-brand="chat360"]) #view .d-dots i.on, :is([data-brand="cordelia"], [data-brand="chat360"]) #view .d-bars i.on { background: var(--brand); border-color: transparent; }
+.new:is([data-brand="cordelia"], [data-brand="chat360"]) #view .sec-head .idx { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--panel-2); color: var(--signal); }
+.new[data-brand="chat360"] #view .d-part { border-radius: 20px 20px 20px 4px; }
+/* on a phone the words reach the right edge, so the coral keeps to its corner */
+@media (max-width: 760px) { [data-brand="cordelia"] #view .cs-head { background: radial-gradient(50% 17% at 104% -4%, #ea725b 0, #d1527d 45%, rgba(209, 82, 125, 0) 100%), linear-gradient(99.72deg, #84207f, #b23a77); } [data-brand="cordelia"] #view .cs-head::after { opacity: .5; } }

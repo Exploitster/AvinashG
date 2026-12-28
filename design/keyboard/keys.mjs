@@ -78,6 +78,13 @@ export var ORDER = ["about", "story", "fest", "aiesec", "yapita", "cordelia", "c
 export function setOrder(ids) { ORDER = ids; }
 
 var byId = {}, byCode = {};
+/* ... and put the keys in other places, or give them other pictures (pic, in
+   place of an icon): changes by key id, before anything is drawn */
+export function setBoard(changes) {
+  for (var id in changes) Object.assign(byId[id], changes[id]);
+  byCode = {};
+  KEYS.forEach(function (k) { byCode[k.code] = k; });
+}
 export function keyById(id) { return byId[id] || null; }
 export function keyByCode(code) { return byCode[code] || null; }
 
@@ -127,8 +134,11 @@ export function keyCap(k) {
   var c = k.code;
   if (/^Key/.test(c)) return c.slice(3);
   if (/^Numpad\d$/.test(c)) return c.slice(6);
-  return { VolumeRoller: "LED", NumpadDecimal: ".", NumpadEnter: "Enter", Escape: "Esc", Tab: "Tab", ShiftLeft: "Shift", ControlLeft: "Ctrl", AltLeft: "Alt" }[c] || c;
+  if (/^Digit/.test(c)) return c.slice(5);
+  return { VolumeRoller: "LED", ArrowUp: "▲", ArrowLeft: "◀", ArrowDown: "▼", ArrowRight: "▶", NumpadDecimal: ".", NumpadEnter: "Enter", Escape: "Esc", Tab: "Tab", ShiftLeft: "Shift", ControlLeft: "Ctrl", AltLeft: "Alt" }[c] || c;
 }
+/* does the visitor's own key open it? The arrow keys move along the board */
+export function pressable(k) { return !/^Arrow/.test(k.code); }
 /* a role as its key tells it, from the career page and the case study */
 export function roleInfo(k) {
   var j = journeyAt(k.org), w = workAt(k.org);

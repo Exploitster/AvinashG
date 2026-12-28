@@ -287,16 +287,18 @@ const assert = require('node:assert/strict');
       }
     }
     {
-      // keyboard: Tab to "Skip intro" and press Space or Enter
-      for (const key of ['Space', 'Enter']) {
-        const { ctx, p } = await loaderPage();
-        await p.locator('#loaderSkip').focus();
-        await p.keyboard.press(key);
-        await p.locator('#vload').waitFor({ state: 'detached' });
-        await p.waitForFunction(() => getComputedStyle(document.querySelector('#stage')).visibility === 'hidden');
-        assert(await p.locator('#view .hero h1').isVisible(), key + ' on Skip intro goes to the portfolio');
-        await ctx.close();
-      }
+      // keyboard: the résumé is the one thing on the loader, and Tab reaches it;
+      // the scroll cue then goes past the intro
+      const { ctx, p } = await loaderPage();
+      assert.equal(await p.locator('#vload button').count(), 0, 'the loader has no skip');
+      await p.keyboard.press('Tab');
+      assert(await p.evaluate(() => document.activeElement.matches('.vload-actions a')), 'Tab reaches the résumé on the loader');
+      await p.locator('#vload').waitFor({ state: 'detached' });
+      await p.locator('#scrollCue').click();
+      await p.waitForFunction(() => getComputedStyle(document.querySelector('#stage')).visibility === 'hidden');
+      assert(await p.locator('#view .hero h1').isVisible(), 'the scroll cue goes to the portfolio');
+      await ctx.close();
+    }
     }
     {
       // a deep link is not pinned to the top, and scrolls normally after the loader
@@ -386,7 +388,7 @@ const assert = require('node:assert/strict');
       page.on('pageerror', error => errors.push(error.message));
       await page.route('**/api/feedback', route => { sent.push(route.request().postData()); route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"ok":true}' }); });
       await page.goto(base);
-      await page.getByText('Skip intro').click().catch(() => {});
+      await page.locator('#vload').waitFor({ state: 'detached' });
       await page.locator('#rideStage').scrollIntoViewIfNeeded();
       assert.equal(await page.locator('#rideHow li').count(), 3, 'the ride explains itself in three steps');
       const t = await page.locator('#rideThrottle').boundingBox();

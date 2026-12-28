@@ -236,11 +236,25 @@ shared styles. Content, sections and features are the shared ones.
   keyboard alone (the owner's rule), so never use one to stand for a job.
 - **The strongest work comes first:** `design/new/order.mjs` is the board's
   order there. The trip is one card on the quick read, with its own page.
+- **The board** (`new/board.mjs`) moves the shared keys to where the owner drew
+  them: the career on keys 1 to 8, oldest first, the projects on the arrow keys
+  (which still step along the board when pressed), Ask on the space bar, Let's
+  connect on both Enters, the story's screen four keys wide, plain keys in
+  graphite. Letters are plain. The quick read takes the same numbers. After a
+  change to it, take its opening pictures again:
+  `QA_PAGE=new.html node scripts/render-kb-poster.cjs`.
+- **Icons are one filled, coloured family**, Microsoft's Fluent (MIT), in
+  `assets/images/icons/` (`LICENSE.md` there says which were painted to match).
+  Use them for every key, button and drawing (`new/icons.mjs`); never an
+  outlined icon, and never in place of a company's logo.
+- **Cordelia and Chat360 wear their company's colours** on the keyboard version
+  alone: the card, the page and the key's light (`styles/brands.css`,
+  `data-brand`). The quick read keeps the portfolio's own.
 - **The loader** is the voice wave with a line from the owner's work
   (`core/loader.js`, `styles/loader.css`), the one `desk.html` uses. On
   `new.html` it stays until the board is up (`data-min`, `data-max`), only
   over the front (`data-home`), and the monitor lights up as it lifts
-  (`startStage(curtain)`).
+  (`startStage(curtain)`). View résumé is all it offers: no Skip, on either page.
 - **The first screen has no boxes:** plain words, and "Swipe up to explore"
   with a light passing over it, like a phone's lock screen.
 - **The drawings** (`new/drawings.mjs`, `styles/new-drawings.css`) picture each
