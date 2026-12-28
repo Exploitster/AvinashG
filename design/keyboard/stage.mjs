@@ -24,6 +24,7 @@ var at = -1;              // the checkpoint the scroll is on, an index into ORDE
 var hovered = null, held = null, heldAt = 0, letGo = 0;
 var opened = null;        // the last key pressed: a closed page lands back on it
 var unit = { w: 0, h: 0 };
+var dark = false;         // the monitor waits for a loader to lift
 
 export function atHome() { return (window.location.hash || "#/") === "#/"; }
 export function openedWith() { return opened; }
@@ -110,7 +111,7 @@ function arrive(i) {
   if (i === at) return;
   var dir = i < at ? -1 : 1;
   at = i;
-  if (scene) { scene.setActive(i >= 0 ? ORDER[i] : null, dir); scene.setScreen(screenAt(i)); }
+  if (scene) { scene.setActive(i >= 0 ? ORDER[i] : null, dir); scene.setScreen(dark && i < 0 ? { off: true } : screenAt(i)); }
   refreshCard();
   el("kbProgress").classList.toggle("on", i >= 0);
   if (i < 0) return;
@@ -205,7 +206,7 @@ function mount3d() {
   Promise.all([import("../scenes/kb-scene.mjs"), import("./glide.mjs")]).then(function (loaded) {
     startGlide = loaded[1].startGlide;
     return loaded[0].mount({
-      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: screenAt(-1), light: isLight(), party: party,
+      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: dark ? { off: true } : screenAt(-1), light: isLight(), party: party,
       maxDpr: window.innerWidth <= 760 ? 1.5 : 1.75,
       keys: KEYS.map(function (k) {
         return { id: k.id, code: k.code, kind: k.kind, logo: k.logo ? k.logo.replace(/^images\//, "") : null, tile: k.tile, mark: k.mark,
@@ -240,8 +241,13 @@ function resize() {
   });
 }
 
-/* once, at start: the stage outlives every page */
-export function startStage() {
+/* once, at start: the stage outlives every page. curtain, if there is one,
+   takes a function to call when it has lifted: the monitor lights up then */
+export function startStage(curtain) {
+  if (curtain) {
+    dark = true;
+    curtain(function () { dark = false; if (scene && at < 0) scene.setScreen(screenAt(-1)); });
+  }
   document.addEventListener("click", function (e) {
     var hit = function (sel) { return e.target.closest(sel); }, node;
     if ((node = hit("[data-kb-go]"))) {

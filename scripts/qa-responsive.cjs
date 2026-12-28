@@ -24,6 +24,7 @@ const ROUTES = [
   "#/work/chat360", "#/work/cordelia-cruises", "#/work/nosh-house",
   "#/work/yapita-health", "#/work/events-fusion",
   "#/lab", "#/thinking", "#/about", "#/resume", "#/contact",
+  "#/masters-union", "#/role/college-fest",
 ];
 // the keyboard puts the whole site on one keyboard, so it
 // also has a page for each part the homepage carried
@@ -121,6 +122,20 @@ function audit(isTouch) {
     }
   });
 
+  // a grid drawn as cells on a coloured ground (1px gaps for its lines) shows
+  // that ground as an empty block wherever a row is not full
+  const blank = [];
+  document.querySelectorAll("#view *, .site-footer *").forEach((n) => {
+    const cs = getComputedStyle(n);
+    if (cs.display !== "grid" || cs.columnGap !== "1px" || parseFloat(cs.paddingLeft)) return;
+    if (/^(rgba\(0, 0, 0, 0\)|transparent)$/.test(cs.backgroundColor)) return;
+    const own = n.getBoundingClientRect();
+    if (!own.width || !own.height) return;
+    let covered = 0;
+    for (const c of n.children) { const r = c.getBoundingClientRect(); covered += r.width * r.height; }
+    if (covered < own.width * own.height * 0.95) blank.push(`${n.tagName.toLowerCase()}.${String(n.className).split(" ")[0]} ${Math.round(100 - covered / (own.width * own.height) * 100)}% empty`);
+  });
+
   const main = document.getElementById("view");
   const copy = main ? (main.innerText || "") : "";
   const holes = ["undefined", "null", "NaN", "[object Object]"]
@@ -176,6 +191,7 @@ function audit(isTouch) {
 
   return {
     holes,
+    blank: [...new Set(blank)].slice(0, 4),
     overflow,
     offenders: [...new Set(offenders)].slice(0, 4),
     small: [...new Set(small)].slice(0, 5),
@@ -217,6 +233,8 @@ function audit(isTouch) {
 
     await page.goto(FILE, { waitUntil: "load" });
     await page.waitForTimeout(2200);
+    // the redesign's loader lifts once the board is up
+    await page.waitForSelector("#vload", { state: "detached", timeout: 20000 });
 
     for (const route of ROUTES) {
       await page.evaluate((h) => { location.hash = h; }, route);
@@ -248,6 +266,7 @@ function audit(isTouch) {
       if (sideways) fail(d.name, route, "page can be scrolled horizontally");
       if (r.small.length) warn(d.name, route, `tap target <40px: ${r.small.join(", ")}`);
       if (r.tiny.length) fail(d.name, route, `text under 11.5px: ${r.tiny.join(", ")}`);
+      if (r.blank.length) fail(d.name, route, `empty cells in a grid: ${r.blank.join(", ")}`);
       if (r.stuck.length) fail(d.name, route, `content stuck hidden: ${r.stuck.join(", ")}`);
       if (r.holes && r.holes.length) fail(d.name, route, `rendered placeholder text: ${r.holes.join(", ")}`);
       if (r.textLen < 120) fail(d.name, route, `page nearly empty (${r.textLen} chars)`);

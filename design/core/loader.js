@@ -80,6 +80,8 @@
     window.addEventListener("keydown", hold, active);
   }
 
+  // data-home: only over the page's front, never over a page linked to
+  if (node && node.hasAttribute("data-home") && !/^#?\/?$/.test(location.hash)) { release(); finish(); return; }
   if (!node) { finish(); return; }
   var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   // Personal learning and principles already described in About, ten words each.
@@ -210,16 +212,19 @@
   if (!reduced) node.classList.add("waving");
   // Long enough to read one line; after that, leave the moment the page is
   // ready instead of waiting out another whole reading window.
-  var shownAt = Date.now();
+  // data-min and data-max set how long it stays, in milliseconds.
+  var shownAt = Date.now(), lines = 0;
+  var shortest = +node.getAttribute("data-min") || 1600, longest = +node.getAttribute("data-max") || 6500;
   function poll() {
     if (gate.done || leaving) return;
     var held = Date.now() - shownAt;
-    if (gate.ready && held >= 1600) { leave(); return; }
-    if (held >= 4200 && !node.getAttribute("data-second")) { node.setAttribute("data-second", "1"); showFact(); }
+    if (gate.ready && held >= shortest) { leave(); return; }
+    // a new line every few seconds, for as long as the wait lasts
+    if (held >= 4200 * (lines + 1)) { lines++; showFact(); }
     setTimeout(poll, 120);
   }
   setTimeout(poll, 400);
   // A broken or stalled page must never trap the visitor behind the loader.
-  setTimeout(leave, 6500);
-  setTimeout(finish, 7200);
+  setTimeout(leave, longest);
+  setTimeout(finish, longest + 700);
 })();

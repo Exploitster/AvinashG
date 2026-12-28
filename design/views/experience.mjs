@@ -88,8 +88,8 @@ export function viewExperience() {
       secHead("Now", "Current direction") +
       '<div class="story-block">' +
         '<div class="rv"><h3>A Post Graduate Program in technology and business management</h3>' +
-        '<p>Post Graduate Program in Technology and Business Management at Masters&rsquo; Union, Gurugram.</p>' +
-        '<a class="xp-link" href="#/lab">See what I am building on my own</a></div>' +
+        '<p>Post Graduate Program in Technology and Business Management at Masters&rsquo; Union, Gurugram, until September 2027.</p>' +
+        '<a class="xp-link" href="#/masters-union">See what I am building there</a></div>' +
         '<div class="recent-depiction logo-panel">' + orgLogo("Masters' Union", "hs-logo") + '</div>' +
       '</div>' +
     '</section>';

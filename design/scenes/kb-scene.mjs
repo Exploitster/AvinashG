@@ -431,7 +431,7 @@ export async function mount(opts) {
   let typing = null, typed = false, typedDraw = "", shown = {}, heroLayout = "desktop";
   function setScreen(s) {
     s = s || {}; shown = s;
-    const home = !s.title;
+    const home = !s.title && !s.off;
     if (home && !typed) { typed = true; typing = { s, t0: 0 }; drawScreen(scx, sc, s, { face, n: 0, faceA: 0, layout: heroLayout }); }
     else { typing = null; drawScreen(scx, sc, s, { face, layout: heroLayout }); }
     screenTex.needsUpdate = true; wake();

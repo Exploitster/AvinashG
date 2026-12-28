@@ -1,4 +1,4 @@
-import { JOURNEY } from "../content/career.mjs";
+import { JOURNEY, roleSlug } from "../content/career.mjs";
 import { WORK } from "../content/work.mjs";
 import { EXPERIMENTS } from "../content/lab.mjs";
 
@@ -97,8 +97,8 @@ KEYS.forEach(function (k) {
   // a key that opens the same page as another (Shift and Numpad Enter) takes its copy from it
   var src = k.like && byId[k.like];
   if (src) for (var f in src) if (!(f in k)) k[f] = src[f];
-  // roles open their case study when there is one, else the experience page
-  if (k.kind === "role") { var w = workAt(k.org); k.act = w ? "#/work/" + w.slug : "#/experience"; }
+  // roles open their case study when there is one, else a page of their own
+  if (k.kind === "role") { var w = workAt(k.org); k.act = w ? "#/work/" + w.slug : k.id === "mu" ? "#/masters-union" : "#/role/" + roleSlug(k.org); }
   if (k.kind === "project") k.act = "#/lab/" + k.project;
   byId[k.id] = k; byCode[k.code] = k;
 });
@@ -138,6 +138,6 @@ export function roleInfo(k) {
     when: meta[0], where: meta[1] || "",
     points: j ? j.points : (w ? [w.line] : []),
     work: w,
-    go: w ? "Open the case study" : "See every role"
+    go: w ? "Open the case study" : k.id === "mu" ? "See what I am building" : "Read about this role"
   };
 }

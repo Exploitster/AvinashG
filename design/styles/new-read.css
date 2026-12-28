@@ -47,6 +47,7 @@ a.ms-seg:hover { color: var(--paper) !important; }
 .hero-sub { margin-top: 20px; max-width: 34rem; font-size: 1.22rem; line-height: 1.5; color: var(--dim); }
 .hero-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
 .hero-open { margin-top: 24px; font-weight: 500; }
+.hero-where { margin-top: 4px; color: var(--dim); }
 .hero-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: .95rem; color: var(--dim); }
 .hero-keys .cap-key:not(:first-child) { margin-left: 8px; }
 .hero-face { align-self: end; overflow: hidden; height: min(calc(100vh - var(--topbar-h) - 24px), 720px); display: flex; justify-content: center; }

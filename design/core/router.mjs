@@ -22,6 +22,8 @@ import { viewBeyond } from "../views/beyond.mjs";
 import { viewExperience } from "../views/experience.mjs";
 import { viewResume } from "../views/resume.mjs";
 import { viewContact } from "../views/contact.mjs";
+import { viewMasters } from "../views/masters.mjs";
+import { viewRole } from "../views/role.mjs";
 import { viewMissing } from "../views/missing.mjs";
 
 /* The router: draws the section the address names (#/work, #/about ...) into
@@ -43,12 +45,13 @@ import { viewMissing } from "../views/missing.mjs";
 var SECTIONS = {
   "#/work": viewWork, "#/experience": viewExperience, "#/journey": viewExperience, "#/about": viewAbout,
   "#/story": viewStory, "#/beyond": viewBeyond, "#/lab": viewLab, "#/thinking": viewThinking,
-  "#/resume": viewResume, "#/contact": viewContact
+  "#/resume": viewResume, "#/contact": viewContact, "#/masters-union": function () { return viewMasters(); }
 };
 function sectionHtml(page, route) {
   var html = page.view(route);
   if (html != null) return html;
   if (SECTIONS[route]) return SECTIONS[route]();
+  if (route.indexOf("#/role/") === 0) return viewRole(route.slice(7));
   return route.indexOf("#/work/") === 0 ? viewCase(route.slice(7)) : viewMissing();
 }
 

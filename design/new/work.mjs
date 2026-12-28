@@ -1,4 +1,4 @@
-import { JOURNEY } from "../content/career.mjs";
+import { JOURNEY, roleSlug } from "../content/career.mjs";
 import { RESULT_CARDS, byWork } from "../content/work.mjs";
 import { SITES } from "../content/products.mjs";
 import { esc } from "../core/dom.mjs";
@@ -55,7 +55,7 @@ export function liveRows() {
 export function pathRows() {
   var rows = [];
   JOURNEY.forEach(function (stage) {
-    stage.entries.forEach(function (e) { rows.push({ e: e, link: stage.link }); });
+    stage.entries.forEach(function (e) { rows.push({ e: e, link: e.org === "Masters' Union" ? "#/masters-union" : stage.link || "#/role/" + roleSlug(e.org) }); });
   });
   // Events Fusion has a case study but no stage of its own on the career path
   var fusion = byWork("events-fusion");

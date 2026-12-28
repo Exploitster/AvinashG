@@ -95,6 +95,3 @@ body.has-map .edge-rail { display: none; }
 .find-list li[aria-selected="true"] { background: rgba(var(--signal-rgb), .16); }
 .find-none { margin: 0; padding: 18px 20px; color: var(--dim); }
 @media (max-width: 480px) { .find-list li { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding-block: 8px; } }
-
-/* ---------- loader: progress, then the curtain lifts ---------- */
-@keyframes vfill { from { transform: scaleX(0); } to { transform: scaleX(.86); } }

@@ -8,7 +8,8 @@ import { labMarkup } from "../features/latency-lab.mjs";
 import { caseSummary, caseDepth, CASE_SITE } from "../content/case-notes.mjs";
 import { viewMissing } from "./missing.mjs";
 
-export function viewCase(slug) {
+/* picture: draws the work under the head, on a page that has drawings */
+export function viewCase(slug, picture) {
   var w = byWork(slug);
   if (!w) return viewMissing();
   var liveSite = CASE_SITE[slug] ? siteById(CASE_SITE[slug]) : null;
@@ -62,7 +63,7 @@ export function viewCase(slug) {
         '<div><dt>location</dt><dd>' + esc(w.where) + '</dd></div>' +
         '<div><dt>team</dt><dd>' + esc(w.team) + '</dd></div>' +
       '</dl>' +
-    '</div>' +
+    '</div>' + (picture ? picture(slug) : '') +
     '<section class="case-overview" aria-label="Case study at a glance">' + caseSummary(w) + caseDepth(w) + '</section>' +
 
     '<section>' +

@@ -28,6 +28,20 @@ export var EXPERIMENTS = [
     problem: "Knowing what a team can actually cover against what the business needs is hard when employee data is spread across disconnected tools.",
     approach: "Built a capability matrix and intelligence log against business requirements, orchestrating ClickUp, Google Sheets, Gemini and Make.com to keep a live view of capability health.",
     parts: ["ClickUp", "Google Sheets", "Gemini", "Make.com", "Capability matrix"]
+  },
+  // the owner has named this one but not described it yet: the page says so
+  {
+    title: "Market research agent",
+    status: "agent",
+    approach: "An AI agent for market research. The full write-up is still to come.",
+    parts: []
+  },
+  {
+    title: "This portfolio",
+    status: "live",
+    problem: "Most portfolios say what a person did. This one is meant to show it, to someone with a minute to spare.",
+    approach: "My work on a 3D keyboard, a quick read beside it, and an assistant that answers only from what is published here.",
+    parts: ["3D keyboard", "Quick read", "Assistant with sources", "Animated film"]
   }
 ];
 

@@ -6,13 +6,21 @@
 .cs-head h1 { margin-top: 14px; max-width: 20ch; }
 .spec {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  /* the first three side by side and the longest one, last, across the whole
+     width: no cell is ever missing, so the ground never shows through */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 1px;
   background: var(--rule);
   border: 1px solid var(--rule);
   margin-top: 30px;
 }
 .spec div { background: var(--ground); padding: 14px 16px; }
+.spec div:nth-child(4) { grid-column: 1 / -1; }
+@media (max-width: 480px) {
+  .spec { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spec div:nth-child(2) { grid-column: 1 / -1; order: 1; }
+  .spec div:nth-child(4) { order: 2; }
+}
 .spec dt { font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }
 .spec dd { margin: 6px 0 0; font-size: .9rem; line-height: 1.45; }
 
@@ -106,7 +114,7 @@ details.init[open] .init-caret { transform: rotate(90deg); color: var(--signal);
 .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
 .chip { font-family: var(--f-mono); font-size: .78rem; color: var(--dim); border: 1px solid var(--rule); padding: 5px 9px; }
 
-.contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
+.contact-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; background: var(--rule); border: 1px solid var(--rule); }
 .contact-cell { background: var(--ground); padding: 24px 22px; text-decoration: none; color: inherit; display: block; transition: background-color .18s; }
 .contact-cell:hover { background: var(--panel); }
 .contact-cell .ck { font-family: var(--f-mono); font-size: .78rem; color: var(--dim-2); }

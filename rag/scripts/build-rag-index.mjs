@@ -49,7 +49,8 @@ const ROUTES = [
   { path: "/work/cordelia-cruises", title: "Case study: Cordelia Cruises" },
   { path: "/work/nosh-house", title: "Case study: Nosh House" },
   { path: "/work/yapita-health", title: "Case study: Yapita Health" },
-  { path: "/work/events-fusion", title: "Case study: Events Fusion" }
+  { path: "/work/events-fusion", title: "Case study: Events Fusion" },
+  { path: "/masters-union", title: "Masters' Union: programme and projects" }
 ];
 
 const CHUNK_SIZE = 1100;

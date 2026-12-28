@@ -283,8 +283,8 @@ const part = name => !only || only === name;
       const codes = map.keys.map(k => k.code);
       assert.equal(new Set(codes).size, codes.length, "each key has its own code");
       const literal = {
-        KeyF: "#/experience", KeyA: "#/experience", KeyY: "#/work/yapita-health", KeyC: "#/work/cordelia-cruises",
-        KeyN: "#/work/nosh-house", KeyE: "#/work/events-fusion", KeyM: "#/experience",
+        KeyF: "#/role/college-fest", KeyA: "#/role/aiesec", KeyY: "#/work/yapita-health", KeyC: "#/work/cordelia-cruises",
+        KeyN: "#/work/nosh-house", KeyE: "#/work/events-fusion", KeyM: "#/masters-union",
         Numpad1: "#/trip", Numpad2: "#/youtube", Numpad3: "#/story", Numpad4: "#/lab", Numpad5: "#/thinking",
         Numpad6: "#/beyond", Numpad8: "#/experience", NumpadDecimal: "#/contact", NumpadEnter: "#/contact",
         F2: "#/lab/1", F3: "#/lab/2", F4: "#/lab/3"

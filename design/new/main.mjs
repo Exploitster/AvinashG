@@ -38,7 +38,14 @@ var newPages = Object.assign({}, pages, {
   view: function (route) { return viewNew(route) || pages.view(route); }
 });
 startInput(closePage);
-startStage();
+/* the voice-wave loader (core/loader.js) stays until the board is up; the
+   monitor lights up as it lifts */
+var loader = window.__vload;
+(function wait() {
+  if (/\bkb-(ready|flat|panel)\b/.test(document.body.className)) loader.ready = true;
+  else setTimeout(wait, 100);
+})();
+startStage(loader.done ? null : function (lift) { loader.cbs.push(lift); });
 // the board first, GSAP behind it; a visitor who lands on a page waits the moment it takes
 if (reduceMotion) startRouter(newPages);
 else if (atHome()) {

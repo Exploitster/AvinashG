@@ -20,6 +20,7 @@ function hero() {
       '<div class="hero-go"><a class="btn btn-main" href="#work" data-to="work">See my work</a>' +
         '<a class="btn" href="' + esc(PROFILE.resume) + '" target="_blank" rel="noreferrer">View résumé</a></div>' +
       '<p class="hero-open">Open to AI product roles, abroad and in India</p>' +
+      '<p class="hero-where">Based in Gurugram. My programme at Masters’ Union ends in September 2027.</p>' +
       '<p class="hero-keys">Or press ' + cap("V") + ' Chat360 ' + cap("N") + ' Nosh House ' + cap("C") + ' Cordelia</p>' +
     '</div>' +
     '<div class="hero-face"><img src="images/avinash-portrait-768.webp" srcset="images/avinash-portrait-480.webp 480w, images/avinash-portrait-768.webp 768w, images/avinash-portrait.webp 1087w" ' +

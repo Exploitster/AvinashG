@@ -37,6 +37,7 @@ function cardBody(k) {
     if (ch) { b.hook = ch.title; b.q = true; }
     b.stats = w && w.metrics ? top3(w.metrics) : (ch && ch.stats ? top3(ch.stats) : []); // the case study's figures, from the résumé, first
     b.pts = info.points.slice(0, 3);
+    if (k.id === "mu") { b.chipsH = "Built here"; b.chips = EXPERIMENTS.map(function (x) { return x.title.split(" - ")[0]; }); }
     if (w && w.inits) { b.chipsH = "Inside the case study"; b.chips = w.inits.slice(0, 4).map(function (x) { return x.name; }); }
   } else if (k.kind === "project") {
     var p = EXPERIMENTS[k.project], site = p.site && siteById(p.site), live = site && site.url;

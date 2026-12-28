@@ -4,13 +4,14 @@ export var PROFILE = {
   name: "Avinashdev Ravikumar Garudapalli",
   email: "avinashdev.garudapalli2027@mastersunion.org",
   phone: "+91 7303486776",
+  base: "Gurugram, India",
   linkedin: "https://www.linkedin.com/in/avinashdevg/",
   resume: FACTS.resumeUrl,
   summary: "Product strategist with 2+ years building 0-to-1 AI products and enterprise digital transformations across travel, Voice AI SaaS and F&B. Led platform revamps that cut churn and grew revenue, launched an omnichannel Voice AI product from scratch, and founded a cafe that broke even within its first year."
 };
 
 export var EDUCATION = [
-  { t: "Masters' Union", s: "Post Graduate Program in Technology and Business Management · Core member, AI & Analytics Club", m: "2026 - present / Gurugram" },
+  { t: "Masters' Union", s: "Post Graduate Program in Technology and Business Management · Core member, AI & Analytics Club", m: "2026 - Sep 2027 / Gurugram" },
   { t: "MIT Art, Design and Technology University", s: "B.Tech, Computer Science", m: "2017 - 2022 / Pune" },
   { t: "Sri Chaitanya", s: "Telangana State Board · Class 12: 77.7% · Class 10: 70%", m: "2015 - 2017 / Hyderabad" }
 ];

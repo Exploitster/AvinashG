@@ -68,7 +68,7 @@ and `export` between them.
 | `scripts/build-site.mjs` | builds the pages |
 | `tests/` | fast tests of the pure modules; `npm test` runs them and the assistant's, in about a second |
 | `scripts/render-kb-poster.cjs` | takes the keyboard page's opening pictures (`assets/images/desk/`) |
-| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports; 19 routes on the keyboard, 15 on the normal version |
+| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports; 21 routes on the keyboard, 17 on the normal version |
 | `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
 | `scripts/qa-v2.cjs` | the keyboard's checkpoints, key map, hand, panels, ride and fallbacks, checked in a real browser |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
@@ -90,7 +90,7 @@ mid-transition, rendered `undefined`, and leaked CSS escape sequences.
 npm test && node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs
 ```
 
-Green means 13 devices x 19 routes (keyboard) and 13 x 15 (normal version)
+Green means 13 devices x 21 routes (keyboard) and 13 x 17 (normal version)
 with 0 failures and 0 warnings. Then the keyboard's own checks, and that everything which moves in on scroll
 comes to rest in place:
 
@@ -237,10 +237,32 @@ shared styles. Content, sections and features are the shared ones.
   again after changing a key, its logo or the lights.
 - **The strongest work comes first:** `design/new/order.mjs` is the board's
   order there. The trip is one card on the quick read, with its own page.
+- **The loader** is the voice wave with a line from the owner's work
+  (`core/loader.js`, `styles/loader.css`), the one `desk.html` uses. On
+  `new.html` it stays until the board is up (`data-min`, `data-max`), only
+  over the front (`data-home`), and the monitor lights up as it lifts
+  (`startStage(curtain)`).
+- **The first screen has no boxes:** plain words, and "Swipe up to explore"
+  with a light passing over it, like a phone's lock screen.
+- **The drawings** (`new/drawings.mjs`, `styles/new-drawings.css`) picture each
+  case study and project from facts already on its page. They are diagrams and
+  say so; never add a step or a figure the page does not have.
 - **`data-calm`** on the body keeps headings whole and layers still while
   scrolling. **`data-one-tab`** keeps the site's own links in the same tab.
 - `scripts/qa-new.cjs` checks what only it does; `QA_PAGE=new.html` and
   `QA_PAGE=new-read.html` run the audit on it, and `qa-reveals` covers it.
+
+## Masters' Union, and the early roles
+
+The M key opens `#/masters-union` (`views/masters.mjs`): the programme and the
+projects made during it, nothing else. College Fest and AIESEC, which have no
+case study, open `#/role/...` (`views/role.mjs`). The owner is in Gurugram and
+the programme ends in September 2027 (`PROFILE.base`, `career.mjs`). The market
+research agent is named but not described: its page says so until he writes it.
+
+A grid drawn as cells on a coloured ground (`gap: 1px`) shows that ground as a
+grey block wherever a row is not full. Give the last cell the whole row, as
+`.spec` does; the audit fails on empty cells.
 
 ## Finding your way (normal view)
 

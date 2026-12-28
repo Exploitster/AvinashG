@@ -17,8 +17,8 @@ export function renderFooter(handCredit) {
         '<p class="foot-role">AI product manager working across voice, generative and agentic systems and the business case underneath them.</p>' +
       '</div>' +
       '<dl class="foot-facts">' +
-        '<div class="foot-fact"><dt>based in</dt><dd>Mumbai, India</dd></div>' +
-        '<div class="foot-fact"><dt>currently</dt><dd>Studying at Masters\' Union, Post Graduate Program in Technology &amp; Business Management</dd></div>' +
+        '<div class="foot-fact"><dt>based in</dt><dd>' + esc(PROFILE.base) + '</dd></div>' +
+        '<div class="foot-fact"><dt>currently</dt><dd>Studying at Masters\' Union, Post Graduate Program in Technology &amp; Business Management, until September 2027</dd></div>' +
         '<div class="foot-fact"><dt>before</dt><dd>Founder, Nosh House Cafe, May 2025 - Jul 2026</dd></div>' +
       '</dl>' +
     '</div>' +

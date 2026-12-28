@@ -92,10 +92,13 @@ export var JOURNEY = [
     title: "Where this is going",
     when: "2026 - present",
     entries: [
-      { org: "Masters' Union", role: "Post Graduate Program in Technology and Business Management", meta: "2026 - present / Gurugram", points: [
+      { org: "Masters' Union", role: "Post Graduate Program in Technology and Business Management", meta: "2026 - Sep 2027 / Gurugram", points: [
         "Studying technology and business management, side by side",
         "Core member of the AI & Analytics Club"
       ]}
     ]
   }
 ];
+
+/* an early role's own address: #/role/college-fest */
+export function roleSlug(org) { return org.toLowerCase().replace(/[^a-z]+/g, "-"); }

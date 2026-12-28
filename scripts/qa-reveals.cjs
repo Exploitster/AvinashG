@@ -5,7 +5,7 @@
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
 const { PAGES } = require('./lib/site.cjs');
 
-const ROUTES = ['#/', '#/work', '#/work/chat360', '#/experience', '#/story', '#/about', '#/thinking', '#/lab', '#/beyond', '#/resume', '#/contact'];
+const ROUTES = ['#/', '#/work', '#/work/chat360', '#/experience', '#/story', '#/about', '#/thinking', '#/lab', '#/beyond', '#/resume', '#/contact', '#/masters-union'];
 
 async function unsettled(page, route) {
   await page.evaluate(hash => { location.hash = hash; }, route);

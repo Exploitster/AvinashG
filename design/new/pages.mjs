@@ -5,6 +5,9 @@ import { secHead } from "../views/parts.mjs";
 import { tripJourney } from "../views/trip.mjs";
 import { viewLab } from "../views/lab.mjs";
 import { workIndex } from "../views/work.mjs";
+import { viewCase } from "../views/case.mjs";
+import { viewMasters } from "../views/masters.mjs";
+import { caseDrawing, projectDrawing } from "./drawings.mjs";
 import { featuredWork, liveRows } from "./work.mjs";
 
 /* The pages the redesign draws its own way, on both of its versions; the
@@ -17,6 +20,8 @@ function viewWork() {
 }
 export function viewNew(route) {
   if (route === "#/work") return viewWork();
+  if (route.indexOf("#/work/") === 0) return viewCase(route.slice(7), caseDrawing);
+  if (route === "#/masters-union") return viewMasters(projectDrawing);
   if (route === "#/trip") return '<section>' + secHead("Lately", "What I’ve been up to",
     "One trip, stop by stop: how each stretch went, and what it changed in how I work.") + tripJourney(RECENT[0]) + '</section>';
   var one = /^#\/lab\/(\d+)$/.exec(route), experiment = one && EXPERIMENTS[+one[1]];
