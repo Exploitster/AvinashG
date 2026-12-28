@@ -84,7 +84,7 @@
   .case-summary > div, .optional-demo { padding: 20px; }
   .case-summary > div { min-width: 0; }
   .case-summary dd { overflow-wrap: anywhere; }
-  .results, .learn, .rel, .contact-grid, .doors, .beyond-grid {
+  .results, .learn, .rel, .doors, .beyond-grid {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
   }
 }
