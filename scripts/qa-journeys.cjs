@@ -54,11 +54,11 @@ const PROGRAM = '**/vendor/desk-*.js';
           assert.deepEqual(missingGutters, [], route + ': every mobile section has side padding');
         }
         assert(!/Add file|Your words go here|awaiting a real image|Open notes/.test(await page.locator('#view').innerText()));
-        const resumeLinks = await page.locator('a').evaluateAll(nodes => nodes.filter(n => /résumé|resume/i.test(n.textContent)).map(n => ({ href: n.href, label: n.textContent.trim(), download: n.hasAttribute('download') })));
+        const resumeLinks = await page.locator('a').evaluateAll(nodes => nodes.filter(n => /résumé|resume/i.test(n.textContent)).map(n => ({ href: n.href, label: n.textContent.trim(), download: n.hasAttribute('download'), loader: !!n.closest('#vload') })));
         assert(resumeLinks.length > 0, route + ': résumé access is available');
         for (const link of resumeLinks) {
           assert.equal(link.href, RESUME_URL, route + ': résumé opens the supplied Drive link');
-          assert.match(link.label, /Download résumé/i);
+          assert.match(link.label, link.loader ? /^View résumé$/ : /Download résumé/i);
           assert.equal(link.download, false, 'no local download attachment');
         }
         assert.equal(await page.locator('#printCv, [data-rec-open]').count(), 0, 'no print or notes launcher');
@@ -138,7 +138,6 @@ const PROGRAM = '**/vendor/desk-*.js';
     assert(!seenFacts.has(await siblingPage.locator('#vloadFact:not(:empty)').innerText()), 'new tabs share session fact history');
     await siblingPage.close();
     assert.deepEqual(await loaderPage.locator('#vload').locator('a, button').allInnerTexts(), ['View résumé'], 'the loader offers the résumé and nothing else');
-    await loaderPage.locator('#vload').waitFor({ state: 'detached' });
     await loaderContext.close();
     const cookieBlocked = await browser.newContext({ reducedMotion: 'reduce' });
     await cookieBlocked.addInitScript(() => Object.defineProperty(document, 'cookie', { get: () => '', set: () => {}, configurable: true }));

@@ -299,7 +299,6 @@ const assert = require('node:assert/strict');
       assert(await p.locator('#view .hero h1').isVisible(), 'the scroll cue goes to the portfolio');
       await ctx.close();
     }
-    }
     {
       // a deep link is not pinned to the top, and scrolls normally after the loader
       const { ctx, p } = await loaderPage('#/work');
