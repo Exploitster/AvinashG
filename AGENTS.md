@@ -243,6 +243,13 @@ shared styles. Content, sections and features are the shared ones.
   graphite. Letters are plain. The quick read takes the same numbers. After a
   change to it, take its opening pictures again:
   `QA_PAGE=new.html node scripts/render-kb-poster.cjs`.
+- **The board can be dragged** by a mouse or a finger (`keyboard/drag.mjs`, on by
+  `drag` in `NEW_LOOK`), once the camera is over it. The camera only slides: its
+  height and angle never change, and it stays where it is left
+  (`grab`/`drag`/`release` in `kb-scene.mjs`, `roam` in `stage.mjs`). The nearest
+  key lights up and shows its card, and scrolling goes on from it. On touch, a
+  quick swipe up or down is still one step; sideways, or after a short hold, is a
+  drag. `scripts/qa-drag.cjs` checks it (`QA_PART=mouse`, `touch` or `tablet`).
 - **Icons are one filled, coloured family**, Microsoft's Fluent (MIT), in
   `assets/images/icons/` (`LICENSE.md` there says which were painted to match).
   Use them for every key, button and drawing (`new/icons.mjs`); never an

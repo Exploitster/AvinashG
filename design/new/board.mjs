@@ -21,5 +21,6 @@ export var NEW_BOARD = {
 };
 
 /* how the 3D board is made: the story's screen four keys wide, and graphite
-   caps, a step lighter than black, with the coloured icons on darker ones */
-export var NEW_LOOK = { storyWidth: 4, cap: 0x0f1112, face: "#131516", content: "#0d0f10" };
+   caps, a step lighter than black, with the coloured icons on darker ones. drag:
+   the board can be dragged about by finger or cursor (keyboard/drag.mjs) */
+export var NEW_LOOK = { storyWidth: 4, cap: 0x0f1112, face: "#131516", content: "#0d0f10", drag: true };

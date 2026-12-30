@@ -7,6 +7,7 @@ import { storyOpen } from "../features/story-player.mjs";
 import { ICONS, KEYS, ORDER, keyById, keyCap, keyName, roleInfo } from "./keys.mjs";
 import { cardHtml } from "./cards.mjs";
 import { createJourney } from "./journey.mjs";
+import { createDrag } from "./drag.mjs";
 
 /* The stage: the keyboard fixed behind every page, and the camera over it.
    The page opens on a desk; the first scroll zooms down to a top view of the
@@ -25,6 +26,8 @@ var hovered = null, held = null, heldAt = 0, letGo = 0;
 var opened = null;        // the last key pressed: a closed page lands back on it
 var unit = { w: 0, h: 0 };
 var dark = false;         // the monitor waits for a loader to lift
+var drag = createDrag();  // a press on the board, until it is a tap, a drag or a swipe
+var roam = null;          // the view dragged off the path: { all: of the whole board, y: the scroll it belongs to, held }
 var look = null;          // how the 3D board is made, where it is not the usual one
 
 export function atHome() { return (window.location.hash || "#/") === "#/"; }
@@ -46,17 +49,25 @@ function layRunway() {
 }
 function follow() {
   if (!atHome() || flat) return;
+  // a dragged view stays where it was left, until the visitor scrolls on
+  if (roam) {
+    if (roam.held || Math.abs(window.scrollY - roam.y) < unit.h * 0.6) return;
+    endRoam();
+  }
   // scrolling on lets the path lead again, whichever key held the camera
   if (held && Math.abs(window.scrollY - heldAt) > unit.h * 0.4) hold(null);
   var path = journey.pathAt(window.scrollY);
   if (scene) scene.setPath(path);
   el("kbCue").classList.toggle("off", path > 0.15);
+  document.body.classList.toggle("kb-can-drag", canDrag());
   arrive(journey.keyAt(window.scrollY));
 }
 function smoothOn() {
   if (glide || flat || !scene) return;
   glide = startGlide(function (kind, value) {
-    if (!atHome()) return;
+    if (!atHome() || (roam && roam.held)) return;
+    // a finger that dragged the board did not swipe
+    if (kind === "up" && drag.dragged()) { journey.touchEnd(null); return; }
     var dir = 0;
     if (kind === "wheel") dir = journey.wheel(value, Date.now());
     else if (kind === "down") journey.touchStart(value);
@@ -78,9 +89,10 @@ export function jumpTo(y) {
   else window.scrollTo({ top: y, behavior: "instant" });
 }
 /* one key on, or back */
-export function step(dir) { glideTo(journey.stopY(journey.step(dir, window.scrollY, Date.now()))); }
+export function step(dir) { endRoam(); glideTo(journey.stopY(journey.step(dir, window.scrollY, Date.now()))); }
 /* straight to a stop: 0 the desk, 1 the whole board, "last" the end */
 export function goTo(stop) {
+  endRoam();
   journey.leave();
   glideTo(flat ? 0 : journey.stopY(stop === "last" ? journey.last : stop));
 }
@@ -133,6 +145,74 @@ function letGoIn(ms) {
   letGo = setTimeout(function () { hold(null); }, ms);
 }
 
+/* ---------- dragging the board ----------
+   Once the camera is over the board, the board can be dragged under it, by a
+   mouse or a finger, to any key. The view keeps its height and its angle, and
+   stays where it is left: the key nearest its middle lights up and shows its
+   card, and scrolling goes on from there. */
+function canDrag() { return !!(look && look.drag && scene && atHome() && journey.pathAt(window.scrollY) > 0.9); }
+function endRoam() {
+  if (!roam) return;
+  roam = null;
+  document.body.classList.remove("kb-dragging");
+  if (scene) scene.letGo();
+}
+function grab(x, y) {
+  var all = roam ? roam.all : Math.round(journey.pathAt(window.scrollY)) <= 1;
+  hold(null); hovered = null;
+  roam = { all: all, y: window.scrollY, held: true };
+  document.body.classList.add("kb-dragging");
+  jumpTo(window.scrollY);   // a glide still on its way ends here
+  scene.grab(x, y, all);
+}
+/* the board has come to rest under the camera, over this key (null: the whole
+   board). stop: the checkpoint nearest to it, the key itself if it is one */
+function rest(id, stop) {
+  if (!roam || !atHome()) return;
+  var i = stop ? ORDER.indexOf(stop) : -1;
+  roam.held = false;
+  document.body.classList.remove("kb-dragging");
+  journey.leave();
+  // the scroll goes to the key without the camera, so the next step counts from it
+  roam.y = journey.stopY(i >= 0 ? i + 2 : 1);
+  jumpTo(roam.y);
+  if (i >= 0) arrive(i);
+  if (id !== stop) {
+    // a key the scroll does not stop at: its card, until the visitor moves on
+    held = id; heldAt = roam.y; at = -2;
+    el("kbProgressN").textContent = keyName(keyById(id));
+  }
+  if (id) scene.setActive(id);
+  refreshCard();
+}
+function startDrag(canvas) {
+  // before anything else hears the press: whatever it lands on, the last drag is over
+  window.addEventListener("pointerdown", function (e) { if (e.isPrimary) drag.forget(); }, true);
+  canvas.addEventListener("pointerdown", function (e) {
+    if (e.isPrimary && !e.button && canDrag()) drag.down(e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse");
+  });
+  canvas.addEventListener("pointermove", function (e) {
+    if (!e.isPrimary) return;
+    var now = drag.move(e.clientX, e.clientY, e.timeStamp);
+    if (now === "start") {
+      if (!canDrag()) return;
+      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
+      grab(drag.from().x, drag.from().y);
+    }
+    if ((now === "start" || now === "drag") && roam && roam.held) {
+      var id = scene.drag(e.clientX, e.clientY);
+      if (id) scene.setActive(id);
+    }
+  });
+  var over = function (e) {
+    if (!e.isPrimary) return;
+    var speed = drag.up(e.timeStamp);
+    if (speed && roam && scene) scene.release(speed.x, speed.y);
+  };
+  canvas.addEventListener("pointerup", over);
+  canvas.addEventListener("pointercancel", over);
+}
+
 /* ---------- pressing a key ---------- */
 function act(k) {
   if (/^#/.test(k.act)) { location.hash = k.act; return; }
@@ -147,13 +227,21 @@ function act(k) {
    is the click itself, so a new tab may open, and must open now */
 export function press(id, direct) {
   var k = keyById(id);
+  // a key tapped in a dragged view is pressed where it is; one called from
+  // elsewhere may be out of sight, so the camera goes to it
+  if (roam && (roam.all || !(direct || el("kbCard").getAttribute("data-id") === id))) endRoam();
   opened = id;
   var tab = direct && k.act === "linkedin";
   if (tab) act(k);
   if (!atHome() || !scene) { if (!tab) act(k); return; }
   // the scroll moves to the key first, so closing a page lands back on it
   var i = ORDER.indexOf(id);
-  if (i >= 0) { hold(null); jumpTo(journey.stopY(i + 2)); follow(); }
+  if (i >= 0) {
+    hold(null);
+    if (roam) roam.y = journey.stopY(i + 2);
+    jumpTo(journey.stopY(i + 2));
+    if (roam) arrive(i); else follow();
+  }
   else { hold(id); letGoIn(8000); }
   showCard(id);
   scene.press(id, function () { if (tab) letGoIn(1200); else act(k); });
@@ -180,11 +268,13 @@ export function show() {
   if (scene) scene.freeze(!home);
   if (!home) { smoothOff(); document.documentElement.classList.remove("kb-snap"); hovered = null; showCard(null); return; }
   hold(null);
+  if (roam && roam.held) endRoam();
   smoothOn();
   document.documentElement.classList.toggle("kb-snap", !flat && !glide);
   layRunway();
   at = -2;
-  follow();
+  if (roam) { jumpTo(roam.y); arrive(journey.keyAt(roam.y)); }
+  else follow();
 }
 
 export function setParty(on) {
@@ -196,6 +286,7 @@ export function setParty(on) {
 /* ---------- the two drawings ---------- */
 function goFlat() {
   flat = true;
+  endRoam();
   smoothOff();
   document.body.classList.add("kb-flat");
   document.documentElement.classList.remove("kb-snap");
@@ -217,11 +308,13 @@ function mount3d() {
       onHover: function (id) { hovered = id; refreshCard(); },
       // touch has no hover: a tap shows the card and opens the key together
       onPick: function (id) { hovered = null; press(id, true); },
+      onRest: rest,
       onLost: goFlat
     });
   }).then(function (api) {
     if (flat) { api.destroy(); return; }
     scene = api;
+    if (look && look.drag) startDrag(el("kbCanvas"));
     window.__kb = api; // for the QA scripts
     document.body.classList.add("kb-ready");
     show();
@@ -239,13 +332,15 @@ function resize() {
     scene.resize();
     // a phone's URL bar showing or hiding changes the height a little: the stops stay put
     if (window.innerWidth === unit.w && Math.abs(window.innerHeight - unit.h) < 120) return;
+    endRoam();
     if (atHome()) { layRunway(); follow(); }
   });
 }
 
 /* once, at start: the stage outlives every page. curtain, if there is one,
    takes a function to call when it has lifted: the monitor lights up then.
-   made: how the 3D board is made (new/board.mjs), if not the usual way */
+   made: how the 3D board is made (new/board.mjs), if not the usual way;
+   its drag lets the visitor drag it */
 export function startStage(curtain, made) {
   look = made || null;
   if (curtain) {
@@ -271,7 +366,10 @@ export function startStage(curtain, made) {
   // a key button with the focus: the camera goes to that key, and its card shows
   document.addEventListener("focusin", function (e) {
     var b = e.target.closest("#kbDom [data-kb]");
-    if (b && !flat && atHome()) hold(b.getAttribute("data-kb"));
+    if (!b || flat || !atHome()) return;
+    // the key a closed page came from is in the dragged view already
+    if (b.getAttribute("data-kb") !== opened) endRoam();
+    hold(b.getAttribute("data-kb"));
   });
   document.addEventListener("focusout", function (e) {
     if (held && e.target.closest("#kbDom [data-kb]") && held === e.target.getAttribute("data-kb")) hold(null);

@@ -63,8 +63,20 @@ body.kb-ready.kb-at-home:not(.kb-panel) .kbs:has(.kbs-cue.off):has(.kbs-progress
 .new .vload-name { order: -1; font-weight: 500; }
 .new .vload-actions a { display: inline-flex; align-items: center; border-radius: 10px; font-weight: 500; text-decoration: none; color: var(--paper); border-color: var(--rule-2); }
 
+/* ---------- the board can be dragged ---------- */
+.new .kbs-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.new.kb-can-drag .kbs-canvas { cursor: grab; }
+.new.kb-dragging .kbs-canvas { cursor: grabbing !important; }
+/* the card steps aside while the board moves, so nothing hides the keys */
+.new.kb-dragging .kb-card.on { opacity: 0; visibility: hidden; pointer-events: none; }
+
 /* ---------- a key's card ---------- */
 .new .kb-card { border-radius: 16px; padding: 20px; }
+/* a hair short of solid: Chrome takes a solid box that scrolls for taller than
+   it is, and leaves the scene undrawn, black, under its bottom edge */
+.new .kb-card.on { opacity: .999; }
+/* a short laptop screen: the button stays in sight, the peek inside waits for the page */
+@media (max-height: 720px) and (min-width: 761px) { .new .kb-card-peek { display: none; } }
 .new .kb-card-k { font-size: .9rem; color: var(--dim); }
 .new .kb-card h3 { font-size: 1.25rem; font-weight: 500; }
 .new .kb-card-sub { font-size: .92rem; }

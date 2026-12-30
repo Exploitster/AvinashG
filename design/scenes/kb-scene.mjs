@@ -131,7 +131,7 @@ function drawFace(ctx, x, y, w, h, edge, face = "#060707") {
 export async function mount(opts) {
   // look: storyWidth, the story screen's width in keys; cap and face, the plain keys' colours; content, the other keys' faces
   const look = Object.assign({ storyWidth: 2, cap: 0x070808, face: "#060707", content: "#060707" }, opts.look);
-  const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {} } = opts;
+  const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {}, onRest = () => {} } = opts;
   const renderer = new WebGLRenderer({ canvas: el, antialias: true, alpha: false, powerPreference: "high-performance" });
   // the pixel ratio steps down on a machine that cannot keep up (see the frame loop)
   const fullDpr = Math.min(window.devicePixelRatio || 1, opts.maxDpr || 1.75);
@@ -536,6 +536,7 @@ export async function mount(opts) {
   const _a = mkPose(), _b = mkPose(), goal = mkPose(), cam = mkPose();
   let camInit = false;
   function goalPose(out) {
+    if (free) return lerpPose(out, free, free, 0);
     if (focusId) return keyPose(out, focusId, Math.max(0, checkpoints.indexOf(focusId)));
     const s = MathUtils.clamp(pathS, 0, checkpoints.length + 1);
     if (s <= 1) return lerpPose(out, deskPose(_a), overviewPose(_b), ease(s));
@@ -543,6 +544,63 @@ export async function mount(opts) {
     const from = i === 0 ? overviewPose(_a) : keyPose(_a, checkpoints[i - 1], i - 1);
     if (f < 1e-4 || i >= checkpoints.length) return lerpPose(out, from, from, 0);
     return lerpPose(out, from, keyPose(_b, checkpoints[i], i), ease(f));
+  }
+
+  /* ---------- the view in the visitor's hand ----------
+     A drag takes hold of the camera as it is and only ever slides it along
+     the board: its height, its angle and its turn stay as they were. The point
+     that was under the pointer stays under it; past the board's edge it
+     gives, and springs back once let go. */
+  let free = null;              // the camera while it is dragged, and where it was left
+  let held = null, coast = null, whole = false;
+  const _ray = new Vector3(), off = { x: 0, z: 0 };
+  // where a point of the screen falls on the board, measured from the camera
+  function reach(x, y) {
+    const r = el.getBoundingClientRect();
+    pointer.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(pointer, camera);
+    const d = _ray.copy(raycaster.ray.direction), k = (BODY_Y - camera.position.y) / Math.min(-0.05, d.y);
+    return { x: d.x * k, z: d.z * k };
+  }
+  function slide(x, z) { free.pos.x += x; free.pos.z += z; free.look.x += x; free.look.z += z; }
+  // how far the view may go: with a key in it, over every key; else a part of the board's width
+  function limits() {
+    if (whole) {
+      const seen = 2 * free.pos.distanceTo(free.look) * Math.tan(hfov() / 2);
+      const x = Math.max(deckW * 0.2, (deckW - seen) / 2 + 0.03), z = deckD * 0.4;
+      return { x: [-x, x], z: [deckZ - z, deckZ + z] };
+    }
+    const xs = [], zs = [];
+    for (const id in specialMeshes) { xs.push(specialMeshes[id].key.px); zs.push(specialMeshes[id].key.pz); }
+    return { x: [Math.min(...xs), Math.max(...xs)], z: [Math.min(...zs), Math.max(...zs)] };
+  }
+  // how far past its limit a place is, and what is left of that while it is held there
+  function past(v, [lo, hi]) { return v < lo ? v - lo : v > hi ? v - hi : 0; }
+  function give(v, range) { const over = past(v, range); return v - over + Math.sign(over) * 0.05 * (1 - Math.exp(-Math.abs(over) / 0.09)); }
+  function spotX() { return free.look.x + off.x; }
+  function spotZ() { return free.look.z + off.z; }
+  /* the content key nearest to where a checkpoint's key sits in the view, or
+     the nearest of these */
+  function nearest(among) {
+    let best = null, least = Infinity;
+    for (const id of among || Object.keys(specialMeshes)) {
+      if (!specialMeshes[id]) continue;
+      const k = specialMeshes[id].key;
+      const dx = Math.max(0, Math.abs(spotX() - k.px) - (k.w - 1) * U / 2), dz = Math.max(0, Math.abs(spotZ() - k.pz) - (k.h - 1) * U / 2);
+      const d = Math.hypot(dx, dz);
+      if (d < least) { least = d; best = id; }
+    }
+    return best;
+  }
+  function coastOn(dt) {
+    const lim = limits(), ox = past(spotX(), lim.x), oz = past(spotZ(), lim.z);
+    const slow = Math.exp(-dt * 4.2), back = 1 - Math.exp(-dt * 11);
+    coast.x *= ox ? Math.exp(-dt * 22) : slow; coast.z *= oz ? Math.exp(-dt * 22) : slow;
+    slide(coast.x * dt - ox * back, coast.z * dt - oz * back);
+    if (Math.hypot(coast.x, coast.z) > 0.004 || Math.abs(ox) + Math.abs(oz) > 0.0004) return;
+    coast = null;
+    if (whole) onRest(null, null); else onRest(nearest(), nearest(checkpoints));
   }
 
   /* ---------- the frame loop ---------- */
@@ -609,9 +667,12 @@ export async function mount(opts) {
     if (typing) { typeFrame(now); moving = true; }
     if (party) { partyFrame(dt); meter = !stillMotion; }
 
+    if (coast) coastOn(dt);
     goalPose(goal);
     if (!camInit) { cam.pos.copy(goal.pos); cam.look.copy(goal.look); cam.up.copy(goal.up); camInit = true; }
-    const ck = 1 - Math.pow(0.0006, dt);
+    // in hand the board keeps up with the pointer; anywhere else the camera eases
+    const ck = held || coast ? 1 : 1 - Math.pow(0.0006, dt);
+    if (coast) moving = true;
     if (cam.pos.distanceTo(goal.pos) > 2e-5 || cam.look.distanceTo(goal.look) > 2e-5 || cam.up.distanceTo(goal.up) > 1e-4) moving = true;
     lerpPose(cam, cam, goal, ck);
     camera.position.copy(cam.pos); camera.up.copy(cam.up); camera.lookAt(cam.look);
@@ -720,7 +781,7 @@ export async function mount(opts) {
     return hit ? hit.object.userData.id : null;
   }
   function onMove(e) {
-    if (e.pointerType === "touch" || frozen) return;
+    if (e.pointerType === "touch" || frozen || held) return;
     const id = pick(e.clientX, e.clientY);
     if (id !== hovered) { hovered = id; el.style.cursor = id ? "pointer" : ""; onHover(id, e); wake(); }
   }
@@ -763,6 +824,43 @@ export async function mount(opts) {
     setPath(s) { if (Math.abs(s - pathS) > 1e-4) { pathS = s; wake(); } },
     /* hold the camera over a key, off the path; null lets the path lead again */
     focus(id) { if (id !== focusId) { focusId = id && specialMeshes[id] ? id : null; wake(); } },
+    /* the view taken hold of at a point of the screen, dragged, and let go at a
+       speed in px a second; all: the view is of the whole board, not of a key.
+       onRest(id, stop) hears where it comes to rest: the key in view and the
+       checkpoint nearest to it, or null */
+    grab(x, y, all) {
+      if (!free) {
+        free = lerpPose(mkPose(), cam, cam, 0);
+        whole = !!all;
+        const seen = 2 * cam.pos.distanceTo(cam.look) * Math.tan(hfov() / 2);
+        off.x = whole || narrow() ? 0 : seen * 0.14; off.z = whole || !narrow() ? 0 : -seen / camera.aspect * 0.2;
+      }
+      coast = null; downAt = null; hovered = null; el.style.cursor = "";
+      const r = reach(x, y);
+      held = { x: free.pos.x + r.x, z: free.pos.z + r.z };
+      wake();
+    },
+    drag(x, y) {
+      if (!held) return null;
+      const r = reach(x, y), lim = limits(), dx = held.x - r.x - free.pos.x, dz = held.z - r.z - free.pos.z;
+      slide(give(spotX() + dx, lim.x) - spotX(), give(spotZ() + dz, lim.z) - spotZ());
+      wake();
+      return whole ? null : nearest();
+    },
+    release(vx, vy) {
+      if (!held) return;
+      const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      const a = reach(cx, cy), b = reach(cx + 10, cy + 10);
+      held = null;
+      // never a throw across the whole board
+      const cap = (v) => MathUtils.clamp(v, -0.9, 0.9);
+      coast = { x: cap(-vx * (b.x - a.x) / 10), z: cap(-vy * (b.z - a.z) / 10) };
+      wake();
+    },
+    /* back to the path, or to the key it is held on */
+    letGo() { if (free) { free = held = coast = null; wake(); } },
+    /* the camera, as it is: for the QA */
+    viewInfo() { return { free: !!free, resting: !held && !coast, pos: cam.pos.toArray(), look: cam.look.toArray(), up: cam.up.toArray() }; },
     /* the checkpoint key, lit */
     /* dir is +1 stepping on, -1 stepping back: the wheel rolls the way a finger would */
     setActive(id, dir) { if (id !== active) { if (active && id) wheelTo -= (dir < 0 ? -1 : 1) * Math.PI / 12; active = id; wake(); } },
