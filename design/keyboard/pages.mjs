@@ -61,8 +61,11 @@ function crumbHtml(route) {
 
 /* Back to the board. When the page was opened from it, that is the browser's
    own Back, so the visitor's history does not grow with every key. */
-var route = null, cameFrom = null, wantsTop = false;
+var route = null, cameFrom = null, wantsTop = false, closedAt = 0;
 export function closePage() {
+  // Back takes a moment: a second Esc or click before it lands must not go back twice
+  if (Date.now() - closedAt < 600) return;
+  closedAt = Date.now();
   if (cameFrom === "#/" && history.length > 1) history.back();
   else location.hash = "#/";
 }

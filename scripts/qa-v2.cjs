@@ -372,7 +372,8 @@ const part = name => !only || only === name;
       // Esc on the keyboard goes back to the desk, but not straight after a close
       await toCheckpoint(page, 4);
       await page.keyboard.press("Numpad7"); await routeIs(page, "#/about"); await pressDone(page);
-      await page.keyboard.press("Escape"); await page.keyboard.press("Escape");
+      // both at once, before the page has had time to close
+      await page.evaluate(() => { for (let i = 0; i < 2; i++) document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true })); });
       await atHome(page); await page.waitForTimeout(900);
       assert.ok(await page.evaluate(() => scrollY) > 100, "a second Esc right after closing stays put");
       await page.keyboard.press("Escape");
