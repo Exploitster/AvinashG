@@ -28,8 +28,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...parts) => resolve(root, ...parts);
 const PAGES = { "keyboard.html": "index.html", "normal.html": "normal.html", "desk.html": "desk.html", "new.html": "new.html", "new-read.html": "new-read.html" };
 
-// All deployments name the preferred public domain; SITE_URL can override it.
-const SITE_URL = new URL(process.env.SITE_URL || "https://avinashg.tech/").href;
+// All deployments name the public address, SITE_URL can override it. It is the
+// one the host serves: avinashg.tech only redirects to it, and a canonical
+// address that redirects tells a search engine two different things.
+const SITE_URL = new URL(process.env.SITE_URL || "https://www.avinashg.tech/").href;
 const FACTS = {
   siteUrl: SITE_URL,
   description: "Avinash Garudapalli - AI product manager. Voice AI, generative and " +

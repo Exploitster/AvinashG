@@ -118,7 +118,8 @@ html[data-theme="light"] .new .kbt-mode, html[data-theme="light"] .new .kbt-btn,
   .new .kbs-tools { left: auto; top: 10px; right: 14px; width: 190px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
   .new .kbs-tools .kbt-mode { flex: 1 0 100%; justify-content: center; box-sizing: border-box; }
   .new .kbs-tools .kbt-txt { display: none; }
-  .new .kbs-progress { top: 118px; right: 14px; }
+  .new .kbs-progress { top: 118px; right: 14px; width: 190px; box-sizing: border-box; }
+  .new .kbs-progress .kbp-mid { flex: 1 1 0; width: auto; min-width: 0; }
   .new .board-hint { left: 20px; top: 14px; transform: none; max-width: calc(100vw - 250px); font-size: .95rem; text-align: left; }
   .new .kb-card { left: 14px; top: 10px; width: min(400px, calc(100vw - 230px)); max-height: calc(100vh - 86px); padding: 14px 18px; }
   .new .kb-card .kb-card-more, .new .kb-card .kb-card-more-btn, .new .kb-card .kb-card-hook, .new .kb-card .kb-card-key { display: none; }
