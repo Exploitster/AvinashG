@@ -63,7 +63,8 @@ function crumbHtml(route) {
    own Back, so the visitor's history does not grow with every key. */
 var route = null, cameFrom = null, wantsTop = false, closedAt = 0;
 export function closePage() {
-  // Back takes a moment: a second Esc or click before it lands must not go back twice
+  // Back takes a moment: a second Esc or click before it lands must not go back
+  // twice. leaving() ends the wait; the time is for a Back that never lands
   if (Date.now() - closedAt < 600) return;
   closedAt = Date.now();
   if (cameFrom === "#/" && history.length > 1) history.back();
@@ -79,6 +80,7 @@ export function topView() {
 export var pages = {
   view: view,
   leaving: function () {
+    closedAt = 0;
     // the ride is one live scene: it waits in the footer between visits
     var foot = el("siteFooter");
     if (el("ride").parentNode !== foot) foot.insertBefore(el("ride"), foot.firstChild);
