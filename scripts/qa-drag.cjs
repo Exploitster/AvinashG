@@ -161,6 +161,21 @@ const PARTS = {
     same(after, before, "coasting");
     assert.ok(after.pos[0] > before.pos[0] + 0.1, "it went across the board");
     assert.ok(await card(page));
+    // the card, the view options, the counter and the dock keep off one another, whichever way the screen is held
+    for (const [width, height] of [[1180, 820], [820, 1180], [900, 700], [844, 390], [667, 375]]) {
+      await page.setViewportSize({ width, height });
+      await page.waitForTimeout(900);
+      const met = await page.evaluate(() => {
+        const box = s => { const n = document.querySelector(s), r = n.getBoundingClientRect(); return { s, l: r.left, t: r.top, r: r.right, b: r.bottom, on: getComputedStyle(n).visibility !== "hidden" && r.width > 0 }; };
+        const all = ["#kbCard", "#kbTools", "#kbProgress", "#kbDock"].map(box).filter(x => x.on), out = [];
+        all.forEach((a, i) => all.slice(i + 1).forEach(b => { if (Math.min(a.r, b.r) - Math.max(a.l, b.l) > 1 && Math.min(a.b, b.b) - Math.max(a.t, b.t) > 1) out.push(a.s + " meets " + b.s); }));
+        const go = document.querySelector(".kb-card-go").getBoundingClientRect(), card = document.getElementById("kbCard").getBoundingClientRect();
+        if (go.bottom > card.bottom + 1) out.push("the card hides its button");
+        return out;
+      });
+      assert.deepEqual(met, [], width + "x" + height);
+    }
+    console.log("PASS tablet: nothing overlaps on a tablet or a phone, upright or on its side");
     assert.deepEqual(errors, []);
     console.log("PASS tablet: a flick sideways coasts to " + await card(page) + " at the same height and angle");
     await context.close();

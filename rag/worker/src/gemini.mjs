@@ -24,9 +24,10 @@ export async function answerFrom({ question, passages, history, env, signal }) {
   const context = passages.map((p, i) => `[${i + 1}] (${p.title})\n${p.text}`).join("\n\n");
   const contents = [];
   for (const turn of history) {
-    if (turn?.role === "user" || turn?.role === "model") {
-      contents.push({ role: turn.role, parts: [{ text: String(turn.text || "").slice(0, 2000) }] });
-    }
+    if ((turn?.role !== "user" && turn?.role !== "model") || typeof turn.text !== "string" || !turn.text.trim()) continue;
+    // a conversation starts with its question: an answer cut off from its own says nothing
+    if (turn.role === "model" && !contents.length) continue;
+    contents.push({ role: turn.role, parts: [{ text: turn.text.slice(0, 2000) }] });
   }
   contents.push({
     role: "user",

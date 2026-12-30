@@ -84,3 +84,9 @@ html .new:is([data-brand="cordelia"], [data-brand="chat360"]) .kbs-dock-fade { b
 .new[data-brand="chat360"] #view .d-part { border-radius: 20px 20px 20px 4px; }
 /* on a phone the words reach the right edge, so the coral keeps to its corner */
 @media (max-width: 760px) { [data-brand="cordelia"] #view .cs-head { background: radial-gradient(50% 17% at 104% -4%, #ea725b 0, #d1527d 45%, rgba(209, 82, 125, 0) 100%), linear-gradient(99.72deg, #84207f, #b23a77); background-color: var(--brand-solid); } [data-brand="cordelia"] #view .cs-head::after { opacity: .5; } }
+
+/* the latency demo's stages, in Chat360's blues */
+[data-brand="chat360"] #view :is(.seg, .budget-legend i).s-vad { background: #143a75; }
+[data-brand="chat360"] #view :is(.seg, .budget-legend i).s-stt { background: #1a4789; }
+[data-brand="chat360"] #view :is(.seg, .budget-legend i).s-llm { background: #1e549d; }
+[data-brand="chat360"] #view :is(.seg, .budget-legend i).s-tts { background: #2260ad; }

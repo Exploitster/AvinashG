@@ -20,23 +20,23 @@
   <!-- like a phone's lock screen: words with a light passing over them -->
   <button type="button" class="kbs-cue" id="kbCue"><i aria-hidden="true"></i><span class="for-mouse">Scroll to explore</span><span class="for-touch">Swipe up to explore</span></button>
   <!-- over the whole board: how it works -->
-  <p class="board-hint" id="boardHint">Every lit key opens a part of my work. <span class="for-mouse">Drag the board to look around, click a key, or keep scrolling.</span><span class="for-touch">Drag the board sideways to look around, tap a key, or swipe up.</span></p>
+  <p class="board-hint" id="boardHint"><span class="for-mouse">Every lit key opens a part of my work. Drag the board to look around, click a key, or keep scrolling.</span><span class="for-touch">Tap a lit key to open it. Drag sideways to look around, or swipe up.</span></p>
 </div>
 <div class="kbs-veil" aria-hidden="true"></div>
 <!-- an open page's header: which key it came from, and the way back -->
-<div class="sheet-bar" id="panelBar" hidden>
+<div class="sheet-bar" id="panelBar" role="region" aria-label="This page" hidden>
   <div class="sheet-crumb" id="panelCrumb"></div>
-  <button class="sheet-x" id="panelClose" type="button" aria-label="Close and go back to the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span><kbd class="kb-kbd">Esc</kbd></button>
+  <button class="sheet-x" id="panelClose" type="button" aria-label="Close and go back to the keyboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>Close</span><kbd class="kb-kbd" aria-hidden="true">Esc</kbd></button>
 </div>
 <div class="kbs-dock-fade" aria-hidden="true"></div>
 <!-- on every page: the résumé, the Ask bar, and the whole board -->
-<div class="kbs-dock" id="kbDock">
+<div class="kbs-dock" id="kbDock" role="region" aria-label="Résumé, questions and top view">
   <a class="dock-btn" id="kbResume" href="{{resumeUrl}}" target="_blank" rel="noopener noreferrer" aria-label="View résumé (opens in a new tab)"><img class="ico" src="images/icons/document.svg" alt="" width="22" height="22" decoding="async"><span>View résumé</span></a>
   <div class="kbs-dock-ask" id="kbAsk"></div>
   <button class="dock-btn" id="kbTopBtn" type="button" aria-label="Go to the keyboard’s top view"><img class="ico" src="images/icons/keyboard.svg" alt="" width="24" height="24" decoding="async"><span>Top view</span></button>
 </div>
 <!-- view options: which version, party mode, light or dark -->
-<div class="kbs-tools" id="kbTools" role="group" aria-label="View options">
+<div class="kbs-tools" id="kbTools" role="region" aria-label="View options">
   <div class="kbt-mode" role="group" aria-label="Version of the site">
     <span class="kbt-seg is-on" aria-current="page">Explore</span>
     <a class="kbt-seg" id="kbNormal" href="new-read.html#/" data-same-tab>Quick read</a>

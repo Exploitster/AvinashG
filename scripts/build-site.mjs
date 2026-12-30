@@ -159,6 +159,31 @@ copyFileSync(at("node_modules/@fontsource-variable/instrument-sans/LICENSE"), re
 const bundled = await bundle(Object.keys(PAGES).map((name) => resolve(pagesDir, moduleOf(source(name)))));
 for (const name of Object.keys(PAGES)) await buildPage(name, bundled);
 
+/* what the host answers with at an address that is not there, and what it
+   tells crawlers; both work at any depth, so their links start at the root */
+writeFileSync(at("docs/404.html"), `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nothing at that address - Avinash Garudapalli</title>
+<meta name="robots" content="noindex">
+<style>
+body { margin: 0; min-height: 100vh; display: grid; place-content: center; gap: 16px; padding: 24px; box-sizing: border-box; background: #161412; color: #f1ebe1; font: 17px/1.55 system-ui, sans-serif; }
+h1 { margin: 0; font-size: clamp(1.8rem, 6vw, 2.8rem); font-weight: 500; line-height: 1.1; }
+p { margin: 0; max-width: 34rem; color: #b7afa3; }
+a { color: #8ccbac; display: inline-block; padding: 10px 16px 10px 0; }
+</style>
+</head>
+<body>
+<h1>Nothing at that address</h1>
+<p>The page may have moved. Everything on this site starts from the first page.</p>
+<p><a href="/">Go to the start</a><a href="/#/work">See the work</a><a href="mailto:${PROFILE.email}">Email me</a></p>
+</body>
+</html>
+`);
+writeFileSync(at("docs/robots.txt"), "User-agent: *\nAllow: /\n");
+
 /* The keyboard had its own address, /v2.html, while it was being made. Links
    to it still work: they open the start page, on the same section. */
 writeFileSync(at("docs/v2.html"), `<!doctype html>

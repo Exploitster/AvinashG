@@ -269,6 +269,9 @@ shared styles. Content, sections and features are the shared ones.
   say so; never add a step or a figure the page does not have.
 - **`data-calm`** on the body keeps headings whole and layers still while
   scrolling. **`data-one-tab`** keeps the site's own links in the same tab.
+- **Every new shape is checked by eye and by rule:** `qa-drag` also fails when the
+  card, the view options, the counter and the dock overlap on a tablet or a
+  phone, upright or on its side.
 - `scripts/qa-new.cjs` checks what only it does; `QA_PAGE=new.html` and
   `QA_PAGE=new-read.html` run the audit on it, and `qa-reveals` covers it.
 
@@ -304,6 +307,11 @@ On `desk.html`, the overview renders the page scaled down *inside* the monitor f
 the length of the intro, so anything measured before the spacer is spent
 reports the preview's dimensions rather than the layout's. The audit already
 scrolls past it; new checks must too.
+
+## What the host answers with
+
+`scripts/build-site.mjs` also writes `docs/404.html` and `docs/robots.txt`.
+`vercel.json` sets the caching and the safety headers for every response.
 
 ## Content
 

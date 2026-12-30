@@ -107,11 +107,8 @@ curl -X POST http://localhost:8787/api/chat \
   -d '{"message":"What did Avinash do at Nosh House?"}'
 ```
 
-`wrangler.toml`'s `ALLOWED_ORIGINS` already includes `http://localhost:8080`
-for this kind of local testing, plus the live GitHub Pages origin. Nothing
-here touches `main` or the deployed site — the Worker is a separate piece of
-infrastructure until the chat widget is built and wired to it, and that only
-ships when you say so.
+Any origin may call it: gating by origin blocked real browsers and stopped no
+script. A per-visitor limit (`src/http.mjs`) and size limits stand in its place.
 
 ## Wiring the site to the deployed Worker
 
@@ -119,9 +116,10 @@ ships when you say so.
 the site knows it. Put the deployed `https://avinashg-rag.<subdomain>.workers.dev`
 address there, then rebuild with `node scripts/build-site.mjs`.
 
-For testing before that address is set, any page load accepts
-`?api=<worker url>` and remembers it for the tab — so a freshly deployed
-Worker can be exercised against the real site without a rebuild.
+To try another Worker without a rebuild, load a page with `?api=<its /api/chat
+url>`; the tab remembers it. The published site takes only addresses under the
+owner's own `avinashdevg09.workers.dev`, so a link someone sends cannot route
+visitors' questions elsewhere. A site running on `localhost` takes any.
 
 ## Model choice
 
@@ -133,25 +131,20 @@ Worker retries transient 429/5xx before giving up). Any model from
 
 ## Status
 
-- [x] Retrieval + generation Worker, tested end-to-end against live Gemini
-- [x] Offline index builder (37 chunks from the rendered site)
-- [x] Ask bar + chat popup, verified on desktop and phone
-- [x] Full responsive suite green (10 devices x 14 routes)
-- [ ] Worker deployed to Cloudflare — **your step**; `api.cloudflare.com` is
-      blocked from the agent sandbox, so the deploy has to run from your machine
-- [ ] `RAG_ENDPOINT` set to the deployed URL
-- [ ] PDFs added to `rag/sources/`
+The Worker is `quiet-frog-766b`, deployed by hand with the *Deploy AI assistant
+to Cloudflare* workflow, from `main`. `/api/health` names the version that is
+live. After a change to the site's content or to `rag/`, run the workflow again.
 
 ## Footer ratings (`/api/feedback`)
 
 The same Worker stores the homepage's rev-to-rate ratings.
 
 - **POST** `/api/feedback` with a JSON body (sent as `text/plain`, so no CORS preflight):
-  - `rating`: 1–5, or 6 for "loved it"
+  - `rating`: a number, 1–5, or 6 for "loved it"
   - `note`: optional
   - `wantsPortfolio` and `contact`: kept only when `rating` is 6
 - **Storage:** each rating is written to the `FEEDBACK` KV binding, newest first. The deploy workflow finds or creates the `portfolio-feedback` namespace and binds it, using `rag/scripts/ensure-feedback-store.mjs`.
 - **If the binding is missing:** the route answers 503, and the site keeps the rating in the visitor's browser and retries on their next visit.
 - **Reading ratings:**
   - In the Cloudflare dashboard: Storage & Databases → KV → `portfolio-feedback`.
-  - As JSON with a summary: add a repository secret `FEEDBACK_ADMIN_KEY`, run the deploy workflow, then open `https://quiet-frog-766b.avinashdevg09.workers.dev/api/feedback?key=<that key>`.
+  - As JSON with a summary: add a repository secret `FEEDBACK_ADMIN_KEY`, run the deploy workflow, then open `https://quiet-frog-766b.avinashdevg09.workers.dev/api/feedback?key=<that key>`, or send the key in an `Authorization: Bearer` header, which stays out of logs and history.

@@ -1,21 +1,32 @@
-import { createThrottle, json } from "./http.mjs";
+import { createThrottle, json, readJson } from "./http.mjs";
 
 /* ---------------------------------------------------------------
    Ratings from the footer ride. Stored in the FEEDBACK KV namespace
    (one key per rating, newest first), readable by the owner in the
-   Cloudflare dashboard or through GET /api/feedback?key=<admin key>.
+   Cloudflare dashboard or through GET /api/feedback, with the admin key as
+   ?key= or in an "Authorization: Bearer" header, which no log keeps.
    Without the binding the route says so instead of pretending to save.
    --------------------------------------------------------------- */
 const throttle = createThrottle(8);
+const MAX_BODY_BYTES = 16 * 1024;
+// visitors' notes and contacts: for the owner's screen, not for a cache or another site
+const PRIVATE = { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" };
+
+/* compared as digests, so the time it takes says nothing about the key */
+async function sameKey(given, admin) {
+  const digest = async (s) => new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)));
+  const [a, b] = await Promise.all([digest(given), digest(admin)]);
+  return a.reduce((diff, n, i) => diff | (n ^ b[i]), 0) === 0;
+}
 
 export async function ratings(request, env, url, cors) {
   const store = env.FEEDBACK;
   if (request.method === "GET") {
     const admin = env.FEEDBACK_ADMIN_KEY;
-    if (!admin || url.searchParams.get("key") !== admin) {
-      return json({ error: "Not authorised.", code: "UNAUTHORISED" }, 401, cors);
-    }
-    if (!store) return json({ error: "Feedback storage is not configured.", code: "STORAGE_NOT_CONFIGURED" }, 503, cors);
+    const bearer = /^Bearer (.+)$/.exec(request.headers.get("Authorization") || "");
+    const given = bearer ? bearer[1] : url.searchParams.get("key") || "";
+    if (!admin || !(await sameKey(given, admin))) return json({ error: "Not authorised.", code: "UNAUTHORISED" }, 401, PRIVATE);
+    if (!store) return json({ error: "Feedback storage is not configured.", code: "STORAGE_NOT_CONFIGURED" }, 503, PRIVATE);
     const rows = [];
     let cursor;
     do {
@@ -33,7 +44,7 @@ export async function ratings(request, env, url, cors) {
       lovedIt: rows.filter((r) => r.rating > 5).length,
       average: rated.length ? +(rated.reduce((a, r) => a + r.rating, 0) / rated.length).toFixed(2) : null
     };
-    return json({ summary, rows }, 200, cors);
+    return json({ summary, rows }, 200, PRIVATE);
   }
   if (request.method !== "POST") return new Response("Not found", { status: 404, headers: cors });
 
@@ -41,10 +52,10 @@ export async function ratings(request, env, url, cors) {
     return json({ error: "Thanks, that is plenty of feedback for now.", code: "RATE_LIMITED" }, 429, { ...cors, "Retry-After": "600" });
   }
 
-  let body;
-  try { body = await request.json(); } catch { body = null; }
+  const { value: body, tooLarge } = await readJson(request, MAX_BODY_BYTES);
+  if (tooLarge) return json({ error: "That note is too long.", code: "TOO_LARGE" }, 413, cors);
   const now = Date.now();
-  const rating = body && Number(body.rating);
+  const rating = body?.rating;
   if (!Number.isInteger(rating) || rating < 1 || rating > 6) {
     return json({ error: "A rating from 1 to 5, or 6 for loved it, is required.", code: "BAD_RATING" }, 400, cors);
   }

@@ -9,7 +9,7 @@ export function viewLab(only) {
   var exps = (only ? [only] : EXPERIMENTS).map(function (e, i) {
     var parts = e.parts.map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join("");
     return '<div class="exp rv rv-scale tilt" style="--i:' + i + '">' +
-      '<div class="exp-top"><h3>' + esc(e.title) + '</h3><span class="status">' + esc(e.status) + '</span></div>' +
+      '<div class="exp-top">' + (only ? '' : '<h3>' + esc(e.title) + '</h3>') + '<span class="status">' + esc(e.status) + '</span></div>' +
       '<dl>' + (e.problem ? '<div><dt>the problem</dt><dd>' + esc(e.problem) + '</dd></div>' : '') +
       '<div><dt>' + (e.problem ? 'what I tried' : 'what it is') + '</dt><dd>' + esc(e.approach) + '</dd></div></dl>' +
       (parts ? '<div class="chips">' + parts + '</div>' : '') +
@@ -22,7 +22,7 @@ export function viewLab(only) {
   }).join("");
 
   return '<section>' +
-    secHead("lab", only ? only.title : "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects. Each item is labeled as a live demo, prototype or concept.") +
+    secHead("lab", only ? only.title : "Things I built because I wanted to know if they'd work", "Self-directed work, separate from client projects." + (only ? "" : " Each item is labeled as a live demo, prototype or concept.")) +
     '<div data-par="0.05">' + exps + '</div>' +
     (only ? '<p class="lede rv"><a href="#/lab">See every experiment</a></p>' : "") +
   '</section>';

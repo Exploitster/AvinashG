@@ -259,7 +259,7 @@ function chatAsk(question, retry) {
   var controller = typeof AbortController === "function" ? new AbortController() : null;
   chatState.controller = controller;
   var history = chatState.msgs.filter(function (m) { return !m.error; }).slice(0, -1)
-    .slice(-6).map(function (m) { return { role: m.role, text: m.text }; });
+    .slice(-6).map(function (m) { return { role: m.role, text: m.text.slice(0, 2000) }; });
   var options = { method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ message: question, history: history }) };
   if (controller) options.signal = controller.signal;

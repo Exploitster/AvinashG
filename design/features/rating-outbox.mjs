@@ -9,7 +9,13 @@ function post(rating) {
   if (typeof fetch !== "function") return Promise.reject(new Error("offline"));
   // text/plain keeps this a simple request: no CORS preflight
   return fetch(FEEDBACK_URL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(rating), keepalive: true })
-    .then(function (r) { if (!r.ok) throw new Error("status " + r.status); });
+    .then(function (r) {
+      if (r.ok) return;
+      var error = new Error("status " + r.status);
+      // refused for what it says, not for the moment: sending it again changes nothing
+      error.refused = r.status === 400 || r.status === 413;
+      throw error;
+    });
 }
 function wait(rating) {
   try {
@@ -21,12 +27,12 @@ function wait(rating) {
 
 /* resolves once it is saved; rejects when it had to be kept for later */
 export function sendRating(rating) {
-  return post(rating).catch(function (err) { wait(rating); throw err; });
+  return post(rating).catch(function (err) { if (!err.refused) wait(rating); throw err; });
 }
 /* the visitor is leaving: a beacon outlives the page */
 export function sendRatingLeaving(rating) {
-  if (navigator.sendBeacon) navigator.sendBeacon(FEEDBACK_URL, new Blob([JSON.stringify(rating)], { type: "text/plain" }));
-  else post(rating).catch(function () { /* the page is going */ });
+  var sent = navigator.sendBeacon && navigator.sendBeacon(FEEDBACK_URL, new Blob([JSON.stringify(rating)], { type: "text/plain" }));
+  if (!sent) post(rating).catch(function () { /* the page is going */ });
 }
 export function sendWaitingRatings() {
   var waiting;

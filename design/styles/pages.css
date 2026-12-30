@@ -34,7 +34,7 @@
 .story-block p { margin-top: 16px; color: var(--dim); font-weight: 400; line-height: 1.7; }
 
 /* ---------- beyond ---------- */
-.beyond-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; }
+.beyond-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 22px; }
 .beyond-card { background: var(--panel); border: 1px solid var(--rule); overflow: hidden; }
 .beyond-card .plate { border: 0; border-bottom: 1px solid var(--rule); }
 .beyond-body { padding: 22px; }

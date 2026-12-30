@@ -8,6 +8,6 @@
     "secret:gemini": "wrangler secret put GEMINI_API_KEY"
   },
   "devDependencies": {
-    "wrangler": "^3.90.0"
+    "wrangler": "^4.177.0"
   }
 }

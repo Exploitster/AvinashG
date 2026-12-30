@@ -56,7 +56,7 @@ export function viewExperience() {
   var early = JOURNEY[0].entries.map(function (e, i) { return { e: e, i: i }; }).reverse().map(function (row) {
     var e = row.e;
     return '<div class="xp-row rv" id="role-early-' + row.i + '">' +
-      '<div class="xp-when">' + esc(e.meta) + '</div>' +
+      '<div class="xp-when">' + e.meta.split(" / ").map(esc).join("<br>") + '</div>' +
       '<div>' + orgLogo(e.org, "xp-logo") + '<div class="xp-org">' + esc(e.org) + '</div>' +
       '<div class="xp-role">' + esc(e.role) + '</div>' +
       '<ul class="xp-points">' + e.points.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join("") + '</ul>' +

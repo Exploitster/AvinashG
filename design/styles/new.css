@@ -74,7 +74,7 @@ h3 { font-size: 1.25rem; line-height: 1.3; }
 .new .sec-head { max-width: 40rem; margin-bottom: 40px; }
 .new .sec-head .idx { margin-bottom: 8px; font-size: .95rem; font-weight: 500; color: var(--dim-2); }
 .new .sec-head .idx::after { display: none; }
-.new .sec-head .idx::first-letter, .new .spec dt::first-letter, .new .ck::first-letter, .new .rel-k::first-letter, .new .rlabel::first-letter, .new .foot-fact dt::first-letter { text-transform: uppercase; }
+.new .sec-head .idx::first-letter, .new .spec dt::first-letter, .new .ck::first-letter, .new .rel-k::first-letter, .new .rlabel::first-letter, .new .foot-fact dt::first-letter, .new .exp dt::first-letter, .new .status::first-letter { text-transform: uppercase; }
 /* sentence case all the way down, except what is typed in capitals */
 .new #view *, .new .site-footer * { text-transform: none !important; }
 .new .rlabel { display: inline-block; }
@@ -221,3 +221,20 @@ html[data-theme="light"] .new .band .hero-act.primary { color: #fff; }
 .new .reach[href^="mailto:"]::after { background-image: url(images/icons/mail.svg); }
 .new .reach[href^="tel:"]::after { background-image: url(images/icons/call.svg); }
 .new .reach[href*="linkedin.com"]::after { background-image: url(images/icons/linkedin.svg); }
+
+/* ---------- the shared sections, in this page's shapes ---------- */
+.new :is(.rel, .steps, .beyond-card, .cv-head) { border-radius: 14px; overflow: hidden; }
+.new .status { display: inline-block; border-radius: 6px; }
+.new .exp-top:not(:has(h3)) { justify-content: flex-start; }
+html .new .ro, html[data-theme="light"] .new .ro { box-shadow: none; }
+.new .foundation-heading { padding: 0; border: 0; background: none; font-size: 1.25rem; color: var(--paper); }
+.new .lede + .lede { margin-top: 1.1em; }
+.new .work-index .rcard-figs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 12px 16px; }
+.new .work-index .rcard-fig { max-width: 7rem; }
+.new .work-index .rcard-fig .v { font-size: 1.4rem; white-space: nowrap; }
+/* a phone with very large text: a button takes a second line before it leaves the screen */
+@media (max-width: 20em) { .btn, .new .hero-act { padding-block: 10px; line-height: 1.25; white-space: normal; } }
+/* four cards: a row of four, two by two, or one by one, never three and one */
+.new .beyond-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1080px) { .new .beyond-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 620px) { .new .beyond-grid { grid-template-columns: minmax(0, 1fr); } }

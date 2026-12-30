@@ -11,7 +11,7 @@
  */
 import indexData from "./index-data.json";
 import { answerFrom, embed } from "./gemini.mjs";
-import { createThrottle, json } from "./http.mjs";
+import { createThrottle, json, readJson } from "./http.mjs";
 import { createPassages, sourcesOf } from "./passages.mjs";
 import { ratings } from "./ratings.mjs";
 import { TEST_PAGE } from "./tester.mjs";
@@ -19,6 +19,7 @@ import { TEST_PAGE } from "./tester.mjs";
 const TOP_K = 6;
 const MAX_QUESTION_LEN = 600;
 const MAX_HISTORY_TURNS = 6;
+const MAX_BODY_BYTES = 128 * 1024;
 const CHAT_TIMEOUT_MS = 20000;
 
 const passages = createPassages(indexData);
@@ -33,7 +34,7 @@ const DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite";
 // Bumped by hand on each paste-in deploy. /api/health reports it, so it is
 // possible to tell from outside whether a new paste actually took effect --
 // otherwise a silently-failed deploy looks identical to a code bug.
-const VERSION = "v6-grounded-recovery";
+const VERSION = "v7-tighter-input";
 
 export default {
   async fetch(request, env) {
@@ -62,7 +63,7 @@ export default {
     if (url.pathname === "/" && request.method === "GET") {
       return new Response(TEST_PAGE, {
         status: 200,
-        headers: { ...cors, "Content-Type": "text/html; charset=utf-8" }
+        headers: { ...cors, "Content-Type": "text/html; charset=utf-8", "X-Robots-Tag": "noindex" }
       });
     }
 
@@ -99,12 +100,9 @@ export default {
       return json({ error: "The assistant is temporarily unavailable. You can still read the case studies or contact Avinash directly.", code: "NOT_CONFIGURED" }, 503, cors);
     }
 
-    let body;
-    try {
-      body = await request.json();
-    } catch {
-      return json({ error: "Invalid JSON body", code: "INVALID_MESSAGE" }, 400, cors);
-    }
+    const { value: body, tooLarge } = await readJson(request, MAX_BODY_BYTES);
+    if (tooLarge) return json({ error: "That request is too large.", code: "TOO_LARGE" }, 413, cors);
+    if (body === undefined) return json({ error: "Invalid JSON body", code: "INVALID_MESSAGE" }, 400, cors);
 
     if (typeof body?.message !== "string") {
       return json({ error: "message must be text", code: "INVALID_MESSAGE" }, 400, cors);

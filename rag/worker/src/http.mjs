@@ -5,6 +5,23 @@ export function json(obj, status, headers) {
   });
 }
 
+/* A request's JSON, read no further than `max` bytes. Gives { value }, or
+   { tooLarge: true }, or {} when it is not JSON. */
+export async function readJson(request, max) {
+  if (Number(request.headers.get("Content-Length")) > max) return { tooLarge: true };
+  if (!request.body) return {};
+  const reader = request.body.getReader(), decoder = new TextDecoder();
+  let size = 0, text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) { await reader.cancel(); return { tooLarge: true }; }
+    text += decoder.decode(value, { stream: true });
+  }
+  try { return { value: JSON.parse(text + decoder.decode()) }; } catch { return {}; }
+}
+
 /**
  * Best-effort per-visitor throttle: allow(request) is false once an address
  * has asked more than `max` times in ten minutes.

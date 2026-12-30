@@ -50,3 +50,11 @@ test('sources list each page once, at most three, the named project first', () =
   const routes = sourcesOf([site[3], site[0], site[2], site[2], site[1]], 'What did he own at Chat360?').map(s => s.route);
   assert.deepEqual(routes, ['#/work/chat360', '#/work/cordelia', '#/']);
 });
+
+test('quotes come from the page of the project the question names first', () => {
+  const both = [
+    chunk('#/work/cordelia-cruises', 'Cordelia', 'Nosh House break even months, in passing.', 0),
+    chunk('#/work/nosh-house', 'Nosh House', 'Nosh House reached break even in nine.', 1)
+  ];
+  assert.equal(createPassages(both).quoting('Nosh House break even months')[0].title, 'Nosh House');
+});

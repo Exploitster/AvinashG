@@ -69,7 +69,13 @@ async function renderRoutes() {
       null, { timeout: 5000 }
     );
     await page.waitForTimeout(250);
-    const text = await page.evaluate(() => document.getElementById("view")?.innerText || "");
+    const text = await page.evaluate(() => {
+      const view = document.getElementById("view");
+      // links to other pages, in those pages' words: a passage about one company
+      // must not carry the names of the rest
+      view?.querySelectorAll(".rel, .breadcrumbs, .chat-log").forEach((n) => n.remove());
+      return view?.innerText || "";
+    });
     pages.push({ source: "#" + r.path, title: r.title, text: normalize(text) });
     console.log(`  rendered ${r.path} (${text.length} chars)`);
   }
@@ -99,11 +105,16 @@ function chunkPage(pageObj) {
   if (text.length <= CHUNK_SIZE) return [{ source, title, text }];
   const chunks = [];
   let i = 0;
+  // cut between words, at a line's end when one is near
+  const cutBefore = (at, reach) => {
+    const line = text.lastIndexOf("\n", at), word = text.lastIndexOf(" ", at);
+    return line > at - reach ? line : word > at - reach ? word : at;
+  };
   while (i < text.length) {
-    const end = Math.min(i + CHUNK_SIZE, text.length);
-    chunks.push({ source, title, text: text.slice(i, end) });
+    const end = i + CHUNK_SIZE >= text.length ? text.length : cutBefore(i + CHUNK_SIZE, 200);
+    chunks.push({ source, title, text: text.slice(i, end).trim() });
     if (end === text.length) break;
-    i = end - CHUNK_OVERLAP;
+    i = Math.max(i + 1, cutBefore(end - CHUNK_OVERLAP, 60) + 1);
   }
   return chunks;
 }

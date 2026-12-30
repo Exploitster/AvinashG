@@ -34,12 +34,14 @@ export function createPassages(chunks) {
     quoting(question) {
       const terms = [...new Set(words(question).filter((t) => t.length > 2 && !GENERIC.has(t)))];
       if (!terms.length) return [];
+      const named = (c) => (pagePriority(c.source, question) === 0 ? 1 : 0);
       const matches = all().map((c) => {
         const has = new Set(words(c.text));
         const hits = terms.filter((t) => has.has(t)).length;
         return { ...c, hits, score: hits / terms.length };
       }).filter((c) => c.hits && c.score >= 0.6)
-        .sort((a, b) => b.score - a.score || pagePriority(a.source, question) - pagePriority(b.source, question));
+        // the page of the project the question names, then the closest match
+        .sort((a, b) => named(b) - named(a) || b.score - a.score || pagePriority(a.source, question) - pagePriority(b.source, question));
       return matches.filter((c, i) => matches.findIndex((m) => m.source === c.source) === i).slice(0, 2);
     }
   };

@@ -71,6 +71,20 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         await page.waitForSelector(".hero-new");
         await page.click('.tale[href="#/trip"]');
         await page.waitForSelector("#tripStory");
+        // ?api= points a tab at another Worker: the owner's own, and no one else's
+        for (const [asked, taken] of [["https://evil.example/api/chat", false], ["https://avinashdevg09.workers.dev.evil.example/api/chat", false], ["https://trial.avinashdevg09.workers.dev/api/chat", true]]) {
+          const other = await browser.newContext(), tab = await other.newPage(), asks = [];
+          await other.route("https://avinashg.example/**", async r => { const f = await fetch(base + new URL(r.request().url()).pathname.slice(1)); r.fulfill({ status: f.status, contentType: f.headers.get("content-type"), body: Buffer.from(await f.arrayBuffer()) }); });
+          await other.route("**/api/chat", r => { asks.push(r.request().url()); r.fulfill({ status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: '{"answer":"ok","sources":[]}' }); });
+          await tab.goto("https://avinashg.example/" + PAGES.NEW_READ + "?api=" + encodeURIComponent(asked) + "#/");
+          await tab.fill("#askInput", "hello");
+          await tab.keyboard.press("Enter");
+          await tab.waitForSelector(".msg-bot");
+          await tab.waitForTimeout(300);
+          assert.equal(asks.includes(asked), taken, asked);
+          assert.equal(asks.length, 1);
+          await other.close();
+        }
         assert.deepEqual(errors, []);
         console.log("PASS the quick read: See my work, the 5, 6 and 4 keys, typing in Ask, and the trip on its own page");
         await context.close();

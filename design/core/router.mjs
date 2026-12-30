@@ -87,8 +87,23 @@ function headPage(view, route) {
   }
   var heading = view.querySelector("h1"), work = route.indexOf("#/work/") === 0 ? byWork(route.slice(7)) : null;
   if (heading) heading.setAttribute("tabindex", "-1");
+  levelHeadings(view);
   document.title = (route === "#/" ? "AI Product Manager" : (work ? work.org + " - " : "") + (heading ? heading.textContent : "Portfolio")) + " - Avinash Garudapalli";
   return heading;
+}
+
+/* The sections are shared, so a page can go from its h1 straight to an h3:
+   a screen reader hears the levels without the gap. The tags, and so the
+   look, stay. */
+function levelHeadings(view) {
+  var before = 0, skipped = 0;
+  Array.prototype.forEach.call(view.querySelectorAll("h1, h2, h3, h4, h5"), function (h) {
+    var own = +h.tagName.charAt(1);
+    if (own <= 2) skipped = 0;
+    if (own - skipped > before + 1) skipped = own - before - 1;
+    before = own - skipped;
+    if (skipped) h.setAttribute("aria-level", before);
+  });
 }
 
 /* The enter transition of a content page. The home page is left out: it has

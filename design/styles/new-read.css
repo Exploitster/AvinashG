@@ -38,8 +38,11 @@ a.ms-seg:hover { color: var(--paper) !important; }
 .new-read .topbar .theme-switch { border: 0; background: none; min-height: 44px; }
 .new-read .drawer-theme { border-radius: 10px; }
 .new-read .nav-toggle { min-height: 44px; border-color: var(--rule); background: var(--panel); }
-@media (min-width: 981px) { .new-read .topbar .nav-toggle { display: none; } }
-@media (max-width: 980px) { .top-links { display: none; } .new-read .mark { margin-right: auto; } }
+/* in em, so larger text brings the menu sooner instead of pushing the bar off the screen */
+@media (min-width: 61.3em) { .new-read .topbar .nav-toggle { display: none; } }
+@media (max-width: 61.29em) { .top-links { display: none; } .new-read .mark { margin-right: auto; } }
+/* a phone with its text set very large: the version you are on and the word Menu step aside */
+@media (max-width: 20em) { .new-read .topbar { gap: 8px; padding: 0 16px; } .new-read .ms-seg.is-on, .new-read .nav-toggle-label { display: none; } }
 
 .hero-new { border-bottom: 1px solid var(--rule); display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr); gap: 32px; align-items: end; min-height: min(calc(100vh - var(--topbar-h)), 780px); }
 .new-read #view > .hero-new { padding: 0; margin-bottom: calc(var(--sec-y) * .4); }

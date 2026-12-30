@@ -3,6 +3,8 @@
 <head>
 <!-- include ../parts/head.html -->
 <!-- include ../parts/new-head.html -->
+<!-- the first screen's portrait, asked for before the page's own code arrives, and only where it shows -->
+<script>if (/^#?\/?$/.test(location.hash)) document.head.appendChild(Object.assign(document.createElement("link"), { rel: "preload", as: "image", href: "images/avinash-portrait-768.webp", imageSrcset: "images/avinash-portrait-480.webp 480w, images/avinash-portrait-768.webp 768w, images/avinash-portrait.webp 1087w", imageSizes: "(max-width: 780px) 60vw, 560px", fetchPriority: "high" }));</script>
 <script defer src="../../node_modules/gsap/dist/gsap.min.js"></script>
 <script defer src="../../node_modules/gsap/dist/ScrollTrigger.min.js"></script>
 <link rel="stylesheet" href="../styles/document.css">

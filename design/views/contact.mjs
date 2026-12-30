@@ -10,7 +10,7 @@ export function contactGrid() {
     '<a class="contact-cell" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' +
       '<div class="ck">phone</div><div class="cv">' + esc(PROFILE.phone) + '</div></a>' +
     '<a class="contact-cell" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' +
-      '<div class="ck">linkedin</div><div class="cv">avinashdevg</div></a>' +
+      '<div class="ck">LinkedIn</div><div class="cv">avinashdevg</div></a>' +
   '</div>';
 }
 
@@ -45,7 +45,7 @@ export function reachLinks() {
     '<a class="reach" href="tel:' + PROFILE.phone.replace(/\s/g, "") + '">' + ICONS.phone +
       '<span><span class="rlabel">call</span><br>' + esc(PROFILE.phone) + '</span></a>' +
     '<a class="reach" href="' + PROFILE.linkedin + '" target="_blank" rel="noreferrer">' + ICONS.linkedin +
-      '<span><span class="rlabel">linkedin</span><br>avinashdevg</span></a>' +
+      '<span><span class="rlabel">LinkedIn</span><br>avinashdevg</span></a>' +
     '<button type="button" class="reach" data-copy-email><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="5" y="5" width="9" height="9" rx="2"/><path d="M11 5V3.5A1.5 1.5 0 009.5 2h-6A1.5 1.5 0 002 3.5v6A1.5 1.5 0 003.5 11H5"/></svg>' +
       '<span><span class="rlabel">email address</span><br><span data-copy-label>Copy</span></span></button>';
 }
