@@ -44,7 +44,7 @@ html .look .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-hook 
 .look .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-go:hover { background: var(--brand-hover); background-color: var(--brand-solid); }
 .look .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-more-btn { border-radius: var(--brand-round); }
 .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-stats dt { width: max-content; max-width: 100%; background: var(--brand-words); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
-@media (max-width: 760px) { .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-top { margin-bottom: 14px; padding: 14px 20px; } }
+@media (max-width: 760px) { .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-top { margin: -16px -16px 14px; padding: 14px 16px; } }
 
 /* ---------- the page ---------- */
 body.look:is([data-brand="cordelia"], [data-brand="chat360"]) #panelBar { background: var(--brand); background-color: var(--brand-solid); border-color: transparent; }

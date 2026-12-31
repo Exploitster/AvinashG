@@ -95,6 +95,13 @@ html[data-theme="light"] .kb-moving .kbs-move-btn img { filter: brightness(0) in
 .look .kb-card-peek li { border-radius: 6px; border-color: var(--rule); background: var(--panel-2); color: var(--paper); font-size: .84rem; }
 .look .kb-card-go, .look .kb-card-more-btn { font-weight: 500; font-size: .98rem; }
 .look .kb-card-key { font-size: .88rem; color: var(--dim); }
+/* on a phone the card leaves most of the screen to scroll on: the two buttons share a row */
+@media (max-width: 760px) {
+  .look .kb-card { padding: 16px; }
+  .look .kb-card h3 { font-size: 1.12rem; }
+  .look .kb-card-foot { gap: 8px; }
+  .look .kb-card-go, .look .kb-card-more-btn { padding: 0 14px; font-size: .95rem; }
+}
 .look .kbd-key { background: var(--panel); border-color: var(--rule-2); }
 .look .kbd-key:hover, .look .kbd-key:focus-visible { box-shadow: none; }
 
