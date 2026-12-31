@@ -26,8 +26,8 @@ var hovered = null, held = null, heldAt = 0, letGo = 0;
 var opened = null;        // the last key pressed: a closed page lands back on it
 var unit = { w: 0, h: 0 };
 var dark = false;         // the monitor waits for a loader to lift
-var drag = createDrag();  // a press on the board, until it is a tap, a drag or a swipe
-var roam = null;          // the view dragged off the path: { all: of the whole board, y: the scroll it belongs to, held }
+var drag = createDrag();  // a press on the board or its Move button, until it is a tap or a drag
+var roam = null;          // the view dragged off the path: { y: the scroll it belongs to, held }
 var look = null;          // how the 3D board is made, where it is not the usual one
 
 export function atHome() { return (window.location.hash || "#/") === "#/"; }
@@ -66,8 +66,8 @@ function smoothOn() {
   if (glide || flat || !scene) return;
   glide = startGlide(function (kind, value) {
     if (!atHome() || (roam && roam.held)) return;
-    // a finger that dragged the board did not swipe
-    if (kind === "up" && drag.dragged()) { journey.touchEnd(null); return; }
+    // a finger that drags the board does not swipe
+    if (kind !== "wheel" && (moving || drag.dragged())) { journey.touchEnd(null); return; }
     var dir = 0;
     if (kind === "wheel") dir = journey.wheel(value, Date.now());
     else if (kind === "down") journey.touchStart(value);
@@ -89,9 +89,10 @@ export function jumpTo(y) {
   else window.scrollTo({ top: y, behavior: "instant" });
 }
 /* one key on, or back */
-export function step(dir) { endRoam(); glideTo(journey.stopY(journey.step(dir, window.scrollY, Date.now()))); }
+export function step(dir) { stopMoving(); endRoam(); glideTo(journey.stopY(journey.step(dir, window.scrollY, Date.now()))); }
 /* straight to a stop: 0 the desk, 1 the whole board, "last" the end */
 export function goTo(stop) {
+  stopMoving();
   endRoam();
   journey.leave();
   glideTo(flat ? 0 : journey.stopY(stop === "last" ? journey.last : stop));
@@ -145,72 +146,115 @@ function letGoIn(ms) {
   letGo = setTimeout(function () { hold(null); }, ms);
 }
 
-/* ---------- dragging the board ----------
-   Once the camera is over the board, the board can be dragged under it, by a
-   mouse or a finger, to any key. The view keeps its height and its angle, and
-   stays where it is left: the key nearest its middle lights up and shows its
-   card, and scrolling goes on from there. */
-function canDrag() { return !!(look && look.drag && scene && atHome() && journey.pathAt(window.scrollY) > 0.9); }
+/* ---------- moving the board by hand ----------
+   Zoomed in on a key, the board can be slid under the camera to any other. The
+   view keeps its height and its angle, and stays where it is left: the key
+   nearest its middle lights up and shows its card, and scrolling goes on from
+   there. A mouse drags the board itself. A finger on the board swipes from key
+   to key, at any angle, so it moves the board by the Move button: dragged, the
+   board comes with it; tapped, a finger drags the board anywhere until Done. */
+var moving = false;       // Move was tapped: fingers drag, and do not swipe
+var MOVE_LABEL = "Move the keyboard: drag this button, or press it and drag anywhere";
+function canDrag() { return !!(look && look.drag && scene && atHome() && journey.pathAt(window.scrollY) > 1.6); }
 function endRoam() {
   if (!roam) return;
   roam = null;
   document.body.classList.remove("kb-dragging");
   if (scene) scene.letGo();
 }
+function setMoving(on) {
+  moving = on;
+  var button = el("kbMove");
+  document.body.classList.toggle("kb-moving", on);
+  button.setAttribute("aria-label", on ? "Done moving the keyboard" : MOVE_LABEL);
+  button.querySelector("span").textContent = on ? "Done" : "Move";
+}
+/* back to swiping; says whether there was anything to leave */
+export function stopMoving() {
+  var was = moving;
+  if (was) setMoving(false);
+  return was;
+}
 function grab(x, y) {
-  var all = roam ? roam.all : Math.round(journey.pathAt(window.scrollY)) <= 1;
   hold(null); hovered = null;
-  roam = { all: all, y: window.scrollY, held: true };
+  roam = { y: window.scrollY, held: true };
   document.body.classList.add("kb-dragging");
   jumpTo(window.scrollY);   // a glide still on its way ends here
-  scene.grab(x, y, all);
+  scene.grab(x, y);
 }
-/* the board has come to rest under the camera, over this key (null: the whole
-   board). stop: the checkpoint nearest to it, the key itself if it is one */
+/* the board has come to rest under the camera, over this key. stop: the
+   checkpoint nearest to it, the key itself if it is one */
 function rest(id, stop) {
   if (!roam || !atHome()) return;
-  var i = stop ? ORDER.indexOf(stop) : -1;
+  var i = ORDER.indexOf(stop);
   roam.held = false;
   document.body.classList.remove("kb-dragging");
   journey.leave();
   // the scroll goes to the key without the camera, so the next step counts from it
-  roam.y = journey.stopY(i >= 0 ? i + 2 : 1);
+  roam.y = journey.stopY(i + 2);
   jumpTo(roam.y);
-  if (i >= 0) arrive(i);
+  arrive(i);
   if (id !== stop) {
     // a key the scroll does not stop at: its card, until the visitor moves on
     held = id; heldAt = roam.y; at = -2;
     el("kbProgressN").textContent = keyName(keyById(id));
   }
-  if (id) scene.setActive(id);
+  scene.setActive(id);
   refreshCard();
 }
-function startDrag(canvas) {
-  // before anything else hears the press: whatever it lands on, the last drag is over
-  window.addEventListener("pointerdown", function (e) { if (e.isPrimary) drag.forget(); }, true);
-  canvas.addEventListener("pointerdown", function (e) {
-    if (e.isPrimary && !e.button && canDrag()) drag.down(e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse");
+/* node drags the board. may(e): does this press count? follow(dx, dy): how far
+   the pointer has gone, and nothing once it lets go */
+function dragsBoard(node, may, follow) {
+  node.addEventListener("pointerdown", function (e) {
+    if (e.isPrimary && !e.button && canDrag() && may(e)) drag.down(e.clientX, e.clientY, e.timeStamp, e.pointerType !== "mouse");
   });
-  canvas.addEventListener("pointermove", function (e) {
+  node.addEventListener("pointermove", function (e) {
     if (!e.isPrimary) return;
-    var now = drag.move(e.clientX, e.clientY, e.timeStamp);
+    var from = drag.from(), now = drag.move(e.clientX, e.clientY, e.timeStamp);
+    if (!now) return;
     if (now === "start") {
-      if (!canDrag()) return;
-      try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
-      grab(drag.from().x, drag.from().y);
+      // a thumb that flicks up or down from the button meant the next key
+      if (node !== el("kbCanvas") && !moving && e.pointerType !== "mouse" && e.timeStamp - from.at < 200 &&
+        Math.abs(e.clientY - from.y) > Math.abs(e.clientX - from.x)) { drag.forget(); return; }
+      try { node.setPointerCapture(e.pointerId); } catch (err) { /* the pointer is already gone */ }
+      grab(from.x, from.y);
     }
-    if ((now === "start" || now === "drag") && roam && roam.held) {
-      var id = scene.drag(e.clientX, e.clientY);
-      if (id) scene.setActive(id);
-    }
+    if (!roam || !roam.held) return;
+    if (follow) follow(e.clientX - from.x, e.clientY - from.y);
+    scene.setActive(scene.drag(e.clientX, e.clientY));
   });
   var over = function (e) {
     if (!e.isPrimary) return;
     var speed = drag.up(e.timeStamp);
+    if (follow) follow(0, 0);
     if (speed && roam && scene) scene.release(speed.x, speed.y);
   };
-  canvas.addEventListener("pointerup", over);
-  canvas.addEventListener("pointercancel", over);
+  node.addEventListener("pointerup", over);
+  node.addEventListener("pointercancel", over);
+}
+function startDrag() {
+  var button = el("kbMove"), card = el("kbCard");
+  // before anything else hears the press: whatever it lands on, the last drag is over
+  window.addEventListener("pointerdown", function (e) { if (e.isPrimary) drag.forget(); }, true);
+  dragsBoard(el("kbCanvas"), function (e) { return moving || e.pointerType === "mouse"; });
+  dragsBoard(button, function () { return true; }, function (dx, dy) { button.style.translate = dx || dy ? dx + "px " + dy + "px" : ""; });
+  button.addEventListener("click", function (e) {
+    if (e.detail && drag.dragged()) return;   // the end of a drag, not a tap
+    setMoving(!moving);
+    if (e.detail) button.blur();              // a pointer leaves the arrow keys with the board
+  });
+  // and by the arrow keys while it has the focus, a key's width at a time
+  button.addEventListener("keydown", function (e) {
+    var way = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (!way || !canDrag()) return;
+    e.preventDefault(); e.stopPropagation();
+    var x = window.innerWidth / 2, y = window.innerHeight / 2;
+    grab(x, y);
+    scene.drag(x + way[0] * 90, y + way[1] * 90);
+    scene.release(0, 0);
+  });
+  // on a phone the button sits on top of the card, whatever the card's height
+  if ("ResizeObserver" in window) new ResizeObserver(function () { document.body.style.setProperty("--card-h", card.offsetHeight + "px"); }).observe(card);
 }
 
 /* ---------- pressing a key ---------- */
@@ -229,7 +273,8 @@ export function press(id, direct) {
   var k = keyById(id);
   // a key tapped in a dragged view is pressed where it is; one called from
   // elsewhere may be out of sight, so the camera goes to it
-  if (roam && (roam.all || !(direct || el("kbCard").getAttribute("data-id") === id))) endRoam();
+  if (roam && !direct && el("kbCard").getAttribute("data-id") !== id) endRoam();
+  stopMoving();
   opened = id;
   var tab = direct && k.act === "linkedin";
   if (tab) act(k);
@@ -286,6 +331,7 @@ export function setParty(on) {
 /* ---------- the two drawings ---------- */
 function goFlat() {
   flat = true;
+  stopMoving();
   endRoam();
   smoothOff();
   document.body.classList.add("kb-flat");
@@ -314,7 +360,7 @@ function mount3d() {
   }).then(function (api) {
     if (flat) { api.destroy(); return; }
     scene = api;
-    if (look && look.drag) startDrag(el("kbCanvas"));
+    if (look && look.drag) startDrag();
     window.__kb = api; // for the QA scripts
     document.body.classList.add("kb-ready");
     show();

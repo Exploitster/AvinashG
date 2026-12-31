@@ -552,7 +552,7 @@ export async function mount(opts) {
      that was under the pointer stays under it; past the board's edge it
      gives, and springs back once let go. */
   let free = null;              // the camera while it is dragged, and where it was left
-  let held = null, coast = null, whole = false;
+  let held = null, coast = null;
   const _ray = new Vector3(), off = { x: 0, z: 0 };
   // where a point of the screen falls on the board, measured from the camera
   function reach(x, y) {
@@ -564,13 +564,8 @@ export async function mount(opts) {
     return { x: d.x * k, z: d.z * k };
   }
   function slide(x, z) { free.pos.x += x; free.pos.z += z; free.look.x += x; free.look.z += z; }
-  // how far the view may go: with a key in it, over every key; else a part of the board's width
+  // how far the view may go: over every key
   function limits() {
-    if (whole) {
-      const seen = 2 * free.pos.distanceTo(free.look) * Math.tan(hfov() / 2);
-      const x = Math.max(deckW * 0.2, (deckW - seen) / 2 + 0.03), z = deckD * 0.4;
-      return { x: [-x, x], z: [deckZ - z, deckZ + z] };
-    }
     const xs = [], zs = [];
     for (const id in specialMeshes) { xs.push(specialMeshes[id].key.px); zs.push(specialMeshes[id].key.pz); }
     return { x: [Math.min(...xs), Math.max(...xs)], z: [Math.min(...zs), Math.max(...zs)] };
@@ -600,7 +595,7 @@ export async function mount(opts) {
     slide(coast.x * dt - ox * back, coast.z * dt - oz * back);
     if (Math.hypot(coast.x, coast.z) > 0.004 || Math.abs(ox) + Math.abs(oz) > 0.0004) return;
     coast = null;
-    if (whole) onRest(null, null); else onRest(nearest(), nearest(checkpoints));
+    onRest(nearest(), nearest(checkpoints));
   }
 
   /* ---------- the frame loop ---------- */
@@ -825,15 +820,13 @@ export async function mount(opts) {
     /* hold the camera over a key, off the path; null lets the path lead again */
     focus(id) { if (id !== focusId) { focusId = id && specialMeshes[id] ? id : null; wake(); } },
     /* the view taken hold of at a point of the screen, dragged, and let go at a
-       speed in px a second; all: the view is of the whole board, not of a key.
-       onRest(id, stop) hears where it comes to rest: the key in view and the
-       checkpoint nearest to it, or null */
-    grab(x, y, all) {
+       speed in px a second. onRest(id, stop) hears where it comes to rest: the
+       key in view, and the checkpoint nearest to it */
+    grab(x, y) {
       if (!free) {
         free = lerpPose(mkPose(), cam, cam, 0);
-        whole = !!all;
         const seen = 2 * cam.pos.distanceTo(cam.look) * Math.tan(hfov() / 2);
-        off.x = whole || narrow() ? 0 : seen * 0.14; off.z = whole || !narrow() ? 0 : -seen / camera.aspect * 0.2;
+        off.x = narrow() ? 0 : seen * 0.14; off.z = !narrow() ? 0 : -seen / camera.aspect * 0.2;
       }
       coast = null; downAt = null; hovered = null; el.style.cursor = "";
       const r = reach(x, y);
@@ -845,7 +838,7 @@ export async function mount(opts) {
       const r = reach(x, y), lim = limits(), dx = held.x - r.x - free.pos.x, dz = held.z - r.z - free.pos.z;
       slide(give(spotX() + dx, lim.x) - spotX(), give(spotZ() + dz, lim.z) - spotZ());
       wake();
-      return whole ? null : nearest();
+      return nearest();
     },
     release(vx, vy) {
       if (!held) return;

@@ -1,4 +1,4 @@
-/* A press on the board (design/keyboard/drag.mjs): a tap, a drag or a swipe. */
+/* A press on the board or its Move button (design/keyboard/drag.mjs): a tap or a drag. */
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createDrag } from "../design/keyboard/drag.mjs";
@@ -20,15 +20,8 @@ test("a mouse drags whichever way it moves", () => {
   assert.deepEqual(press(false, [[100, 100, 0], [100, 110, 16], [100, 140, 32]]).said, ["start", "drag"]);
   assert.deepEqual(press(false, [[100, 100, 0], [80, 100, 16]]).said, ["start"]);
 });
-test("a quick finger up or down is still a swipe, to its end", () => {
-  const r = press(true, [[100, 500, 0], [104, 470, 30], [160, 380, 90]]);
-  assert.deepEqual([r.said, r.speed, r.dragged], [["swipe", "swipe"], null, false]);
-});
-test("a finger that sets off sideways drags, and may then go anywhere", () => {
-  assert.deepEqual(press(true, [[100, 500, 0], [120, 506, 30], [120, 400, 90]]).said, ["start", "drag"]);
-});
-test("a finger that waits a moment drags up and down too", () => {
-  assert.deepEqual(press(true, [[100, 500, 0], [100, 480, 340], [100, 440, 380]]).said, ["start", "drag"]);
+test("a finger drags too, once it has gone past its slop, and may go anywhere", () => {
+  assert.deepEqual(press(true, [[100, 500, 0], [104, 493, 30], [104, 480, 60], [200, 400, 90]]).said, [null, "start", "drag"]);
 });
 test("the board coasts at the speed it was let go, and stays put after a rest", () => {
   const steps = [[0, 0, 0], [20, 0, 20], [40, 0, 40], [60, 0, 60]];

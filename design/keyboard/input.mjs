@@ -1,6 +1,6 @@
 import { dialogOpen } from "../core/dialogs.mjs";
 import { keyByCode } from "./keys.mjs";
-import { atHome, press, offer, step, goTo, gliding } from "./stage.mjs";
+import { atHome, press, offer, step, goTo, gliding, stopMoving } from "./stage.mjs";
 
 /* The visitor's own keyboard does what the one on screen does: a key opens
    its part of the site, the paging keys step along the board, and Esc closes
@@ -34,6 +34,7 @@ export function startInput(close) {
     // but not straight after a close
     if (e.key === "Escape") {
       if (!atHome()) { e.preventDefault(); close(); closedAt = Date.now(); return; }
+      if (stopMoving()) return;
       if (Date.now() - closedAt >= 600 && !e.repeat) press("top");
       return;
     }

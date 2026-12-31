@@ -19,7 +19,9 @@ html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/n
 .new .kbt-seg.is-on { background: var(--panel-2); color: var(--paper); }
 .new .kbt-btn { border-radius: 12px; font-weight: 500; font-size: .9rem; }
 .new .dock-btn { font-weight: 500; font-size: .95rem; }
-.new .kbs-progress { border-radius: 12px; font-size: .88rem; }
+.new .kbs-progress { border-radius: 12px; font-size: .88rem; max-width: calc(100vw - 32px); box-sizing: border-box; }
+.new .kbp-mid { min-width: 0; }
+.new .kbp-mid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .new .kbp-step { border-radius: 9px; }
 .new.kb-party .kbs-dock .ask-field { border-color: transparent; }
 
@@ -63,10 +65,24 @@ body.kb-ready.kb-at-home:not(.kb-panel) .kbs:has(.kbs-cue.off):has(.kbs-progress
 .new .vload-name { order: -1; font-weight: 500; }
 .new .vload-actions a { display: inline-flex; align-items: center; border-radius: 10px; font-weight: 500; text-decoration: none; color: var(--paper); border-color: var(--rule-2); }
 
-/* ---------- the board can be dragged ---------- */
+/* ---------- moving the board by hand ---------- */
 .new .kbs-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .new.kb-can-drag .kbs-canvas { cursor: grab; }
 .new.kb-dragging .kbs-canvas { cursor: grabbing !important; }
+/* the Move button: under the key the camera is on, and only once it is on one */
+.kbs-move { position: fixed; z-index: 4; left: 64%; bottom: calc(78px + max(12px, env(safe-area-inset-bottom))); translate: -50% 0; display: grid; justify-items: center; gap: 8px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 220ms var(--md-ease), visibility 0s 220ms, bottom 260ms var(--md-ease); }
+body.kb-can-drag.kb-at-home:not(.kb-panel):not(.kb-flat) .kbs-move { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease), bottom 260ms var(--md-ease); }
+.kbs-move-btn { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 18px 0 14px; border: 1px solid var(--rule-2); border-radius: 25px; background: var(--panel); color: var(--paper); font: 500 .95rem var(--f-body); cursor: grab; transition: background-color var(--md-short) var(--md-ease), translate 260ms var(--md-ease); }
+.kbs-move-btn img { pointer-events: none; }
+.kbs-move-btn:hover { background: var(--panel-2); }
+.kb-dragging .kbs-move-btn { cursor: grabbing; transition: none; }
+.kb-moving .kbs-move-btn { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.kb-moving .kbs-move-btn img { filter: brightness(0) saturate(100%); opacity: .8; }
+html[data-theme="light"] .kb-moving .kbs-move-btn img { filter: brightness(0) invert(1); opacity: 1; }
+.kbs-move-tip { display: none; margin: 0; padding: 6px 12px; border-radius: 8px; background: rgba(12, 11, 10, .82); color: #f1ebe1; font-size: .92rem; white-space: nowrap; }
+.kb-moving:not(.kb-dragging) .kbs-move-tip { display: block; }
+@media (max-width: 760px) { .kbs-move { left: 50%; bottom: calc(92px + max(12px, env(safe-area-inset-bottom)) + var(--card-h, 230px)); } }
+@media (prefers-reduced-motion: reduce) { .kbs-move, .kbs-move-btn { transition: none !important; } }
 /* the card steps aside while the board moves, so nothing hides the keys */
 .new.kb-dragging .kb-card.on { opacity: 0; visibility: hidden; pointer-events: none; }
 
@@ -119,6 +135,7 @@ html[data-theme="light"] .new .kbt-mode, html[data-theme="light"] .new .kbt-btn,
   .new .kbs-tools .kbt-mode { flex: 1 0 100%; justify-content: center; box-sizing: border-box; }
   .new .kbs-tools .kbt-txt { display: none; }
   .new .kbs-progress { top: 118px; right: 14px; width: 190px; box-sizing: border-box; }
+  .kbs-move { left: auto; right: 14px; bottom: 74px; translate: none; justify-items: end; }
   .new .kbs-progress .kbp-mid { flex: 1 1 0; width: auto; min-width: 0; }
   .new .board-hint { left: 20px; top: 14px; transform: none; max-width: calc(100vw - 250px); font-size: .95rem; text-align: left; }
   .new .kb-card { left: 14px; top: 10px; width: min(400px, calc(100vw - 230px)); max-height: calc(100vh - 86px); padding: 14px 18px; }

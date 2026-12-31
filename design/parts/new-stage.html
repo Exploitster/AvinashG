@@ -20,7 +20,12 @@
   <!-- like a phone's lock screen: words with a light passing over them -->
   <button type="button" class="kbs-cue" id="kbCue"><i aria-hidden="true"></i><span class="for-mouse">Scroll to explore</span><span class="for-touch">Swipe up to explore</span></button>
   <!-- over the whole board: how it works -->
-  <p class="board-hint" id="boardHint"><span class="for-mouse">Every lit key opens a part of my work. Drag the board to look around, click a key, or keep scrolling.</span><span class="for-touch">Tap a lit key to open it. Drag sideways to look around, or swipe up.</span></p>
+  <p class="board-hint" id="boardHint">Every lit key opens a part of my work. <span class="for-mouse">Click one, press it on your own keyboard, or keep scrolling.</span><span class="for-touch">Tap one, or swipe up to go key by key.</span></p>
+</div>
+<!-- zoomed in on a key: drag this and the keyboard comes with it, or tap it and drag anywhere -->
+<div class="kbs-move">
+  <p class="kbs-move-tip" aria-hidden="true">Drag the keyboard any way you like</p>
+  <button type="button" class="kbs-move-btn" id="kbMove" aria-label="Move the keyboard: drag this button, or press it and drag anywhere"><img class="ico" src="images/icons/move.svg" alt="" width="24" height="24" decoding="async"><span>Move</span></button>
 </div>
 <div class="kbs-veil" aria-hidden="true"></div>
 <!-- an open page's header: which key it came from, and the way back -->
