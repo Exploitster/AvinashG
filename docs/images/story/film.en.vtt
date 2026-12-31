@@ -10,11 +10,11 @@ The air is thin. Twenty-odd kilos
 on my back, four days of trail,
 
 3
-00:00:06.932 --> 00:00:08.352
+00:00:06.932 --> 00:00:08.372
 and the only way through is up.
 
 4
-00:00:08.372 --> 00:00:09.912
+00:00:08.392 --> 00:00:09.912
 I planned it out, step by step.
 
 5
@@ -22,7 +22,7 @@ I planned it out, step by step.
 That's how I like to work.
 
 6
-00:00:11.802 --> 00:00:14.042
+00:00:11.802 --> 00:00:14.022
 Something heavy to carry,
 and a plan for every step.
 
@@ -35,7 +35,7 @@ Let me take you back to where it started.
 Pune, twenty seventeen.
 
 9
-00:00:18.546 --> 00:00:21.386
+00:00:18.546 --> 00:00:21.406
 I'm a computer science student,
 trained to ask one question:
 
@@ -49,7 +49,7 @@ It took me years to learn that
 it's the wrong first question.
 
 12
-00:00:26.112 --> 00:00:29.292
+00:00:26.112 --> 00:00:29.272
 My first real test was our
 university's first engineering fest.
 
@@ -92,7 +92,7 @@ So I stopped knocking and
 started reading the data:
 
 21
-00:00:52.706 --> 00:00:54.586
+00:00:52.706 --> 00:00:54.606
 who was likely to say yes, and why.
 
 22
@@ -136,7 +136,7 @@ And in May twenty twenty-three,
 Design for the twenty-first century,
 
 31
-00:01:17.556 --> 00:01:18.816
+00:01:17.556 --> 00:01:18.796
 with Don Norman himself.
 
 32
@@ -194,7 +194,7 @@ and an app that needed
 rethinking from the ground up.
 
 44
-00:01:46.418 --> 00:01:49.538
+00:01:46.418 --> 00:01:49.518
 With engineering and design, we
 revamped it from zero to one.
 
@@ -223,11 +223,11 @@ once and reach the app,
 the web and marketing together.
 
 50
-00:02:02.430 --> 00:02:04.330
+00:02:02.430 --> 00:02:04.310
 Then we brought Voice AI into support.
 
 51
-00:02:04.350 --> 00:02:06.370
+00:02:04.330 --> 00:02:06.370
 It took the routine, high-volume calls.
 
 52
@@ -262,7 +262,7 @@ Listening to all those calls,
 one question stayed with me.
 
 59
-00:02:23.940 --> 00:02:26.440
+00:02:23.920 --> 00:02:26.440
 What if the machine on the other
 end could actually sound human?
 
@@ -286,7 +286,7 @@ Our brief: launch a Voice
 AI platform from zero.
 
 64
-00:02:38.378 --> 00:02:41.198
+00:02:38.358 --> 00:02:41.198
 Eight to ten of us, across
 engineering, design and QA,
 
@@ -309,12 +309,12 @@ the whole call as one latency budget.
 The easy move was to swap vendors.
 
 69
-00:02:50.994 --> 00:02:52.794
+00:02:50.994 --> 00:02:52.754
 We went hunting for the
 real bottleneck instead,
 
 70
-00:02:52.814 --> 00:02:55.874
+00:02:52.774 --> 00:02:55.874
 tuned the workflow, added noise
 suppression, and cut voice latency in half.
 
@@ -329,16 +329,16 @@ without code, and billing that never
 charges a customer for an AI call that
 
 73
-00:03:02.664 --> 00:03:03.514
+00:03:02.664 --> 00:03:03.464
 failed.
 
 74
-00:03:03.570 --> 00:03:05.630
+00:03:03.570 --> 00:03:05.650
 Then we took the platform from
 voice alone to five channels:
 
 75
-00:03:05.650 --> 00:03:08.450
+00:03:05.670 --> 00:03:08.450
 voice, WhatsApp, SMS, email and RCS.
 
 76
@@ -368,7 +368,7 @@ café, Nosh House, in Mumbai.
 No more dashboards someone else owns.
 
 82
-00:03:24.128 --> 00:03:27.528
+00:03:24.148 --> 00:03:27.528
 Every order, every margin, every
 minute of service is ours now.
 
@@ -387,12 +387,12 @@ QR ordering and payments,
 wired into the point of sale.
 
 86
-00:03:35.438 --> 00:03:37.868
+00:03:35.438 --> 00:03:37.828
 WhatsApp campaigns that run
 on their own through Reelo,
 
 87
-00:03:37.908 --> 00:03:39.528
+00:03:37.848 --> 00:03:39.528
 tied to loyalty instead of discounts.
 
 88
@@ -414,7 +414,7 @@ up fifty percent.
 Break-even in nine months.
 
 92
-00:03:47.716 --> 00:03:50.216
+00:03:47.716 --> 00:03:50.196
 Owning the numbers changed
 how I prioritise everything.
 
@@ -424,7 +424,7 @@ Alongside the café, I
 took on Events Fusion.
 
 94
-00:03:54.332 --> 00:03:56.172
+00:03:54.352 --> 00:03:56.172
 Generic decks were stalling
 their enterprise deals.
 
@@ -439,11 +439,11 @@ tailored to each industry and ordered
 around how executives actually skim and
 
 97
-00:04:02.770 --> 00:04:03.620
+00:04:02.770 --> 00:04:03.570
 decide.
 
 98
-00:04:03.760 --> 00:04:06.300
+00:04:03.760 --> 00:04:06.280
 Engagement went up, and
 time to close came down.
 
@@ -462,11 +462,11 @@ alone, the long way round.
 No bike, no flights.
 
 102
-00:04:15.430 --> 00:04:16.710
+00:04:15.430 --> 00:04:16.730
 A train to Udaipur.
 
 103
-00:04:16.730 --> 00:04:18.550
+00:04:16.750 --> 00:04:18.550
 Then I hitchhiked in a truck to Jaipur.
 
 104
@@ -496,72 +496,72 @@ Resilience is easy to claim.
 It's a lot harder to carry uphill.
 
 110
-00:04:39.536 --> 00:04:41.036
+00:04:39.536 --> 00:04:40.916
 Which brings me to now.
 
 111
-00:04:41.136 --> 00:04:45.116
-Gurugram, twenty twenty-six, and an MBA
-in Technology and Business Management
+00:04:41.056 --> 00:04:44.796
+Gurugram, twenty twenty-six, and the
+Post Graduate Program in Technology and
 
 112
-00:04:45.136 --> 00:04:46.236
-at Masters' Union.
+00:04:44.816 --> 00:04:46.636
+Business Management at Masters' Union.
 
 113
-00:04:46.654 --> 00:04:49.154
+00:04:47.086 --> 00:04:49.586
 Technology on one side,
 business on the other.
 
 114
-00:04:49.174 --> 00:04:51.114
+00:04:49.606 --> 00:04:51.546
 The two halves of every
 product call I've made.
 
 115
-00:04:51.396 --> 00:04:54.156
+00:04:51.828 --> 00:04:54.588
 And on the side, I've
 already shipped Tragenie.
 
 116
-00:04:54.176 --> 00:04:56.856
+00:04:54.608 --> 00:04:57.288
 Travel discovery that pulls
 honest signal out of Instagram,
 
 117
-00:04:56.876 --> 00:04:58.196
+00:04:57.308 --> 00:04:58.628
 Reddit and Google Reviews.
 
 118
-00:04:58.296 --> 00:04:59.916
+00:04:58.728 --> 00:05:00.348
 A traveller, building for travellers.
 
 119
-00:05:01.212 --> 00:05:02.632
+00:05:01.644 --> 00:05:03.064
 Leadership, then business.
 
 120
-00:05:02.732 --> 00:05:04.252
+00:05:03.184 --> 00:05:04.684
 Design, product, AI.
 
 121
-00:05:04.472 --> 00:05:06.052
+00:05:04.904 --> 00:05:06.484
 And finally, owning all of it.
 
 122
-00:05:06.314 --> 00:05:08.134
+00:05:06.746 --> 00:05:08.566
 Every chapter made the next one possible.
 
 123
-00:05:08.560 --> 00:05:11.020
+00:05:08.992 --> 00:05:11.452
 And in every one of them,
 I had a team beside me.
 
 124
-00:05:11.040 --> 00:05:12.840
+00:05:11.472 --> 00:05:13.272
 The work was shared, and so were the wins.
 
 125
-00:05:13.726 --> 00:05:15.406
+00:05:14.158 --> 00:05:15.838
 That's my story, so far.
 

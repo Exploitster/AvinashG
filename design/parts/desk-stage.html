@@ -1,0 +1,167 @@
+<!-- The drawn desk. desk/opening.mjs moves its layers. -->
+<div class="stage" id="stage">
+  <div class="stage-inner" id="stageInner">
+    <svg class="scene" viewBox="0 0 1200 700" role="img" aria-labelledby="sceneTitle sceneDesc">
+      <title id="sceneTitle">Avinash, a metacognist and philomath</title>
+      <desc id="sceneDesc">A desk at night seen from behind: a person sits at a PC setup, and the monitor reads “Avinash - a Metacognist &amp; Philomath”.</desc>
+
+      <defs>
+        <radialGradient id="gGlow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#B3D7C4" stop-opacity=".34"/>
+          <stop offset="60%" stop-color="#49691F" stop-opacity=".10"/>
+          <stop offset="100%" stop-color="#B3D7C4" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="gSpill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#B3D7C4" stop-opacity=".16"/>
+          <stop offset="100%" stop-color="#B3D7C4" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="gLamp" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#79B397" stop-opacity=".30"/>
+          <stop offset="100%" stop-color="#79B397" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="gRgb" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#B3D7C4" stop-opacity=".55"/>
+          <stop offset="50%" stop-color="#B08CFF" stop-opacity=".45"/>
+          <stop offset="100%" stop-color="#79B397" stop-opacity=".55"/>
+        </linearGradient>
+        <linearGradient id="gDesk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1E1F1C"/>
+          <stop offset="100%" stop-color="#121311"/>
+        </linearGradient>
+        <filter id="fBlur" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="16"/>
+        </filter>
+        <filter id="fBlurSm" x="-60%" y="-60%" width="220%" height="220%">
+          <feGaussianBlur stdDeviation="6"/>
+        </filter>
+        <clipPath id="clipScreen">
+          <rect x="344" y="126" width="512" height="272" rx="4"/>
+        </clipPath>
+      </defs>
+
+      <g id="layBack">
+      <!-- ambient glow behind the monitor -->
+      <ellipse class="scr-glow" cx="600" cy="270" rx="430" ry="250" fill="url(#gGlow)" filter="url(#fBlur)"/>
+
+      <!-- light spill from screen onto desk -->
+      <polygon points="352,398 848,398 1000,470 200,470" fill="url(#gSpill)"/>
+      </g>
+
+      <g id="layMid">
+      <!-- desk lamp, right -->
+      <g stroke="#1B1D1A" stroke-width="4" fill="none" stroke-linecap="round">
+        <path d="M1006 468 L1006 392 L952 316"/>
+      </g>
+      <ellipse cx="1006" cy="468" rx="34" ry="8" fill="#0D0E0C"/>
+      <path d="M916 296 L992 330 L968 360 L900 322 Z" fill="#161715" stroke="#1B1D21" stroke-width="2"/>
+      <polygon points="912,330 972,358 1090,470 830,470" fill="url(#gLamp)"/>
+
+      <!-- plant, far left -->
+      <path d="M148 424 C120 396 122 356 148 340 C160 366 162 400 152 424 Z" fill="#1B2709"/>
+      <path d="M156 426 C188 402 196 366 178 344 C160 366 150 400 152 426 Z" fill="#22300F"/>
+      <path d="M126 430 h60 l-8 40 h-44 Z" fill="#191A17" stroke="#1D2023" stroke-width="1.5"/>
+
+      <!-- laptop, left -->
+      <path d="M232 372 L346 388 L346 452 L232 440 Z" fill="#000000" stroke="#1B1D21" stroke-width="2"/>
+      <path d="M240 380 L338 394 L338 444 L240 434 Z" fill="#10110F"/>
+      <path d="M240 388 L330 400" stroke="#405E1C" stroke-width="2"/>
+      <path d="M240 400 L306 410" stroke="#3A5618" stroke-width="2"/>
+      <path d="M226 448 L354 460 L344 470 L216 458 Z" fill="#111310" stroke="#1B1D21" stroke-width="1.5"/>
+
+      <!-- desk speaker, left of keyboard -->
+      <rect x="350" y="394" width="42" height="68" rx="4" fill="#0A0B09" stroke="#202226" stroke-width="2"/>
+      <circle cx="371" cy="414" r="10" fill="#10110F" stroke="#1B1D21" stroke-width="1.5"/>
+      <circle cx="371" cy="442" r="6" fill="#10110F" stroke="#1B1D21" stroke-width="1.5"/>
+
+      <!-- mug, right of keyboard -->
+      <path d="M792 424 h44 v34 a10 10 0 0 1 -10 10 h-24 a10 10 0 0 1 -10 -10 Z" fill="#161715" stroke="#212327" stroke-width="2"/>
+      <path d="M836 432 a12 12 0 0 1 0 22" fill="none" stroke="#212327" stroke-width="3"/>
+      <ellipse cx="814" cy="424" rx="22" ry="6" fill="#1E201D"/>
+
+      <!-- monitor -->
+      <rect x="586" y="418" width="28" height="50" fill="#111310"/>
+      <rect x="516" y="462" width="168" height="12" rx="6" fill="#161715"/>
+      <rect x="330" y="112" width="540" height="312" rx="9" fill="#121311" stroke="#1B1D21" stroke-width="3"/>
+      <rect id="scrArea" x="344" y="126" width="512" height="272" rx="4" fill="#000000"/>
+
+      <g clip-path="url(#clipScreen)" id="scrText">
+        <!-- window chrome -->
+        <rect x="344" y="126" width="512" height="28" fill="#131512"/>
+        <circle cx="362" cy="140" r="4" fill="#FF6B4A"/>
+        <circle cx="378" cy="140" r="4" fill="#79B397"/>
+        <circle cx="394" cy="140" r="4" fill="#79B397"/>
+        <text x="416" y="144" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="10.5" fill="#3C3E41">avinash - session 01</text>
+
+        <!-- screen content -->
+        <text x="378" y="200" font-family="ui-monospace, 'SF Mono', Menlo, monospace" font-size="13" fill="#79B397">&gt; whoami</text>
+        <text id="scName" x="376" y="266" font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif" font-weight="700" font-size="62" fill="#FFFFFF" letter-spacing="-1"></text>
+        <text id="scTag" x="379" y="308" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-weight="400" font-size="18" fill="#79B397"></text>
+        <rect id="scCaret" x="379" y="290" width="10" height="22" fill="#79B397"/>
+
+        <!-- scanlines -->
+        <rect x="344" y="126" width="512" height="272" fill="url(#gSpill)" opacity=".25"/>
+      </g>
+
+      </g>
+
+      <g id="layDesk">
+      <!-- desk -->
+      <rect x="70" y="458" width="1060" height="30" rx="3" fill="url(#gDesk)"/>
+      <rect x="70" y="458" width="1060" height="2" fill="#B3D7C4" opacity=".22"/>
+      <rect x="70" y="488" width="1060" height="15" fill="#111210"/>
+      <rect x="130" y="506" width="940" height="9" rx="4" fill="url(#gRgb)" class="rgb-strip" filter="url(#fBlurSm)"/>
+
+      <!-- keyboard -->
+      <rect x="452" y="466" width="298" height="28" rx="5" fill="#000000" stroke="#1E201D" stroke-width="2"/>
+      <g fill="#151714">
+        <rect x="462" y="473" width="24" height="6" rx="2"/><rect x="492" y="473" width="24" height="6" rx="2"/>
+        <rect x="522" y="473" width="24" height="6" rx="2"/><rect x="552" y="473" width="24" height="6" rx="2"/>
+        <rect x="582" y="473" width="24" height="6" rx="2"/><rect x="612" y="473" width="24" height="6" rx="2"/>
+        <rect x="642" y="473" width="24" height="6" rx="2"/><rect x="672" y="473" width="24" height="6" rx="2"/>
+        <rect x="702" y="473" width="34" height="6" rx="2"/>
+        <rect x="500" y="483" width="180" height="6" rx="2"/>
+      </g>
+
+      <!-- mouse -->
+      <ellipse cx="786" cy="480" rx="16" ry="22" fill="#0D0E0C" stroke="#1E201D" stroke-width="2"/>
+      <path d="M786 462 v14" stroke="#1E201D" stroke-width="2"/>
+      </g>
+
+      <g id="layFore">
+      <!-- person, seen from behind -->
+      <!-- The figure keeps a solid mid-tone fill: inverted to paper white it
+           read as a hole in the page rather than a person sitting there. -->
+      <!-- chair back, peeking out either side of the shoulders -->
+      <rect x="444" y="628" width="312" height="74" rx="22" fill="#16181B" stroke="#282C30" stroke-width="2"/>
+      <!-- torso -->
+      <path d="M462 700 C 466 636, 514 600, 600 600 C 686 600, 734 636, 738 700 Z"
+            fill="#1F2226" stroke="#303438" stroke-width="2"/>
+      <!-- head -->
+      <ellipse cx="600" cy="552" rx="53" ry="58" fill="#1F2226" stroke="#303438" stroke-width="2"/>
+      <!-- neck: hides the seam where head meets shoulders -->
+      <rect x="574" y="592" width="52" height="26" fill="#1F2226"/>
+      <!-- headphones -->
+      <path d="M548 534 a52 50 0 0 1 104 0" fill="none" stroke="#373A3F" stroke-width="7" stroke-linecap="round"/>
+      <rect x="536" y="536" width="18" height="34" rx="8" fill="#2B2E32" stroke="#373A3F" stroke-width="2"/>
+      <rect x="646" y="536" width="18" height="34" rx="8" fill="#2B2E32" stroke="#373A3F" stroke-width="2"/>
+      <!-- rim light thrown by the screen -->
+      <path d="M462 700 C 466 636, 514 600, 600 600 C 686 600, 734 636, 738 700"
+            fill="none" stroke="#000000" stroke-opacity=".62" stroke-width="2.5"/>
+      <path d="M556 522 a53 58 0 0 1 88 0" fill="none" stroke="#000000" stroke-opacity=".55" stroke-width="2.5"/>
+      </g>
+    </svg>
+  </div>
+
+  <div class="intro-actions">
+  <button class="scroll-cue" id="scrollCue" type="button" aria-label="Scroll to know more">
+    <span class="cue-label">Scroll to know more</span>
+    <span class="cue-icon" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+           stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4.5v14"/><path d="M5.5 12l6.5 6.5 6.5-6.5"/>
+      </svg>
+    </span>
+  </button>
+  <a class="intro-resume" target="_blank" rel="noopener noreferrer" href="{{resumeUrl}}" aria-label="Download résumé">Download résumé →</a>
+  </div>
+</div>

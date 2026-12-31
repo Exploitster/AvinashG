@@ -1,13 +1,14 @@
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
+const { PAGES, isLibrary } = require("./lib/site.cjs");
 const assert = require('node:assert/strict');
 (async () => {
-  const { server, base } = await serveDocs();
+  const { server, base: root } = await serveDocs();
+  const base = root + PAGES.NORMAL;
   const browser = await launchBrowser();
   try {
     for (const width of [393, 768, 1440]) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       await page.goto(base + '#/contact', { waitUntil: 'domcontentloaded' });
-      await page.locator('#vload').waitFor({ state: 'hidden' });
       for (const route of ['#/about', '#/work', '#/contact']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
         await page.waitForTimeout(50);
@@ -36,16 +37,15 @@ const assert = require('node:assert/strict');
     }
     const reduced = await browser.newPage({ reducedMotion: 'reduce' });
     await reduced.goto(base + '#/contact', { waitUntil: 'domcontentloaded' });
-    await reduced.locator('#vload').waitFor({ state: 'hidden' });
     assert.equal(await reduced.locator('[data-typed]').count(), 0, 'reduced motion shows complete headings immediately');
     assert(await reduced.locator('#view h1').isVisible());
     await reduced.close();
     const fallback = await browser.newPage();
-    await fallback.route('**/vendor/ScrambleTextPlugin.min.js', route => route.abort());
+    await fallback.route(isLibrary, route => route.abort());
     await fallback.goto(base + '#/contact', { waitUntil: 'domcontentloaded' });
-    await fallback.locator('#vload').waitFor({ state: 'hidden' });
-    assert(await fallback.locator('[data-typed]').count() > 0, 'typing does not depend on the scramble plugin');
+    assert(await fallback.locator('#view h1').isVisible());
+    assert.equal(await fallback.locator('#view h1 span[aria-hidden]').count(), 0, 'without GSAP a heading is whole from the start, never left half typed');
     await fallback.close();
-    console.log('PASS reduced motion and missing scramble-plugin fallback');
+    console.log('PASS reduced motion and missing-library fallback');
   } finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

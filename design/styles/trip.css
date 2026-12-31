@@ -1,0 +1,156 @@
+/* ---------- the trip ("What I've been up to") ---------- */
+.rec-kind {
+  display: inline-block;
+  font-size: .78rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+/* The trip as a journey: the page scrolls down, the route moves sideways.
+   Stops are full cards with a photo; the legs between them are smaller
+   sub-parts on the dashed route line, and the two legs that changed how I
+   work (the truck, the trail) open into cards of their own. */
+/* Full-bleed out of the centred column (the band's 50vw trick), so cards
+   slide in from the screen edge instead of being cut at the column. The
+   bleed sits on a wrapper: a pinned element hands its margins to the pin
+   spacer and would shrink back to the column. */
+.jr-bleed { margin-left: calc(50% - 50vw); margin-right: calc(50% - 50vw); }
+.jr-viewport {
+  position: relative;
+  overflow: hidden;
+  /* pinned at the very top, so the cards centre below the top rail */
+  min-height: 100vh;
+  padding-top: var(--topbar-h);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.jr-track {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.6vw, 36px);
+  padding: 64px clamp(20px, 6vw, 96px) 24px;
+  width: max-content;
+  will-change: transform;
+}
+/* the road itself, travelling with the track */
+.jr-track::before {
+  content: "";
+  position: absolute;
+  left: 0; right: 0; top: calc(50% + 20px);
+  border-top: 2px dashed rgba(var(--signal-rgb), .38);
+}
+.jr-panel { position: relative; flex: 0 0 auto; }
+
+.jr-intro { width: min(84vw, 440px); }
+.trip-draft { margin-top: 10px; display: inline-block; font-family: var(--f-mono); font-size: .78rem; letter-spacing: .04em; color: var(--signal); border: 1px dashed var(--signal-deep); padding: 5px 10px; }
+.jr-intro h3 { margin: 10px 0 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); line-height: 1.15; font-weight: 700; }
+.jr-intro p { margin: 12px 0 0; color: var(--dim); line-height: 1.6; }
+.jr-facts { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.jr-facts li { display: inline-flex; align-items: center; gap: 8px; font-size: .86rem; color: var(--paper); background: var(--panel); border: 1px solid var(--rule); border-radius: 999px; padding: 6px 12px 6px 8px; }
+.jr-facts svg { width: 18px; height: 18px; color: var(--signal); flex: none; }
+.jr-cue { margin-top: 20px; font-family: var(--f-mono); font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); }
+.jr-cue span { display: inline-block; animation: jrNudge 1.6s ease-in-out infinite; }
+@keyframes jrNudge { 50% { transform: translateX(6px); } }
+
+.jr-stop {
+  width: min(86vw, 900px);
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-radius: var(--md-r-m);
+  overflow: hidden;
+}
+.jr-photo { position: relative; overflow: hidden; min-height: clamp(300px, 60vh, 580px); background: var(--ground-2); }
+.jr-skip { position: absolute; right: clamp(20px, 6vw, 96px); bottom: 22px; z-index: 3; min-height: 44px; padding: 0 18px; border-radius: 999px; border: 1px solid var(--rule-2); background: var(--panel); color: var(--paper); font: inherit; font-size: .86rem; cursor: pointer; }
+.jr-skip:hover { border-color: var(--signal); color: var(--signal); }
+/* wider than its frame, so the parallax has room to drift */
+.jr-photo img { position: absolute; top: 0; left: -8%; width: 116%; height: 100%; object-fit: cover; will-change: transform; }
+.jr-text { padding: clamp(20px, 2.4vw, 32px); display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+.jr-k { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .12em; text-transform: uppercase; color: var(--signal); }
+.jr-place { margin: 0; font-size: clamp(1.7rem, 3.2vw, 2.7rem); line-height: 1.05; font-weight: 700; }
+.jr-sub { display: block; margin-top: 4px; font-size: .95rem; font-weight: 500; color: var(--dim); }
+.jr-note { margin: 0; color: var(--dim); line-height: 1.6; }
+.jr-lesson { margin: 4px 0 0; padding: 12px 14px; border-left: 2px solid var(--signal); background: rgba(var(--signal-rgb), .06); border-radius: 0 var(--md-r-xs, 8px) var(--md-r-xs, 8px) 0; }
+.jr-lesson strong { display: block; color: var(--paper); font-weight: 600; }
+.jr-lesson span { display: block; margin-top: 4px; color: var(--dim); font-size: .92rem; line-height: 1.55; }
+.jr-lesson span b { font-family: var(--f-mono); font-weight: 500; font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--signal); margin-right: 6px; }
+
+/* a leg: an icon on the road, with how and where */
+.jr-leg { width: clamp(132px, 15vw, 176px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding-top: 40px; }
+.jr-icon { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--ground); border: 1.5px solid var(--signal-deep); color: var(--signal); }
+.jr-icon svg { width: 26px; height: 26px; }
+.jr-how { font-family: var(--f-mono); font-size: .76rem; letter-spacing: .08em; text-transform: uppercase; color: var(--paper); }
+.jr-ft { font-size: .82rem; color: var(--dim); }
+
+/* a leg that opens into its own card: smaller than a stop, dashed like
+   the road, and labelled as a part of the stretch it belongs to */
+.jr-feature { width: min(80vw, 420px); padding: 18px; border: 1.5px dashed var(--signal-deep); border-radius: var(--md-r-m); background: var(--ground); display: flex; flex-direction: column; gap: 10px; }
+.jr-feature .jr-icon { width: 64px; height: 64px; background: rgba(var(--signal-rgb), .1); }
+.jr-feature .jr-icon svg { width: 32px; height: 32px; }
+.jr-feature h4 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+.jr-feature .jr-photo { min-height: 0; aspect-ratio: 16 / 9; border-radius: var(--md-r-xs, 8px); }
+
+/* passing through: a waypoint, not a stop */
+.jr-way { display: flex; flex-direction: column; align-items: center; gap: 8px; padding-top: 40px; }
+.jr-way i { width: 14px; height: 14px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 6px rgba(var(--signal-rgb), .18); }
+.jr-way span { font-weight: 600; }
+
+.jr-end { width: min(88vw, 760px); }
+.jr-end h4 { margin: 8px 0 14px; font-size: clamp(1.3rem, 2.2vw, 1.7rem); font-weight: 700; }
+.jr-end ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.jr-end li { padding: 14px; background: var(--panel); border: 1px solid var(--rule); border-radius: var(--md-r-xs, 8px); }
+.jr-end li strong { display: block; font-weight: 600; }
+.jr-end li em { display: block; margin-top: 2px; font-style: normal; font-family: var(--f-mono); font-size: .76rem; letter-spacing: .06em; text-transform: uppercase; color: var(--signal); }
+.jr-end li span { display: block; margin-top: 6px; color: var(--dim); font-size: .9rem; line-height: 1.5; }
+
+/* where you are on the route: fixed in the pinned frame while the road moves */
+.jr-hud { position: absolute; top: calc(var(--topbar-h) + 14px); left: clamp(20px, 6vw, 96px); right: clamp(20px, 6vw, 96px); z-index: 2; display: flex; align-items: center; gap: 14px; pointer-events: none; }
+.jr-bar { position: relative; flex: 1; height: 2px; background: var(--rule); }
+.jr-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0); background: var(--signal); }
+.jr-now { font-family: var(--f-mono); font-size: .8rem; letter-spacing: .1em; text-transform: uppercase; color: var(--signal); min-width: 9ch; text-align: right; }
+
+@media (max-width: 760px) {
+  .jr-stop { grid-template-columns: minmax(0, 1fr); width: 84vw; }
+  .jr-photo { min-height: 0; aspect-ratio: 16 / 10; }
+  .jr-text { padding: 16px 16px 18px; gap: 10px; }
+  .jr-note, .jr-lesson span { font-size: .9rem; line-height: 1.5; }
+  .jr-lesson { padding: 10px 12px; }
+  .jr-feature { padding: 14px; gap: 8px; }
+  .jr-end ol { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .jr-end li { padding: 10px 12px; }
+  .jr-end li span { font-size: .86rem; }
+  .jr-track { padding-top: 56px; }
+}
+
+/* a tall tablet: the photo sits over the words, so a stop fills the screen */
+@media (min-width: 761px) and (max-aspect-ratio: 1/1) {
+  .jr-stop { grid-template-columns: minmax(0, 1fr); width: min(72vw, 600px); }
+  .jr-photo { min-height: 0; aspect-ratio: 5 / 4; }
+}
+
+/* a phone: the road runs down the page, a stop at a time */
+.jr-viewport.stacked { display: block; min-height: 0; padding-top: 0; overflow: visible; }
+.jr-viewport.stacked .jr-hud, .jr-viewport.stacked .jr-cue { display: none; }
+.jr-viewport.stacked .jr-skip { position: static; display: block; margin: 0 16px 14px auto; }
+.jr-viewport.stacked .jr-track { flex-direction: column; align-items: stretch; width: auto; gap: 14px; padding: 4px 16px 8px 44px; will-change: auto; }
+.jr-viewport.stacked .jr-track::before { left: 25px; right: auto; top: 8px; bottom: 8px; border-top: 0; border-left: 2px dashed rgba(var(--signal-rgb), .38); }
+.jr-viewport.stacked .jr-panel { width: auto; min-width: 0; }
+.jr-viewport.stacked .jr-stop::before, .jr-viewport.stacked .jr-feature::before, .jr-viewport.stacked .jr-end::before { content: ""; position: absolute; left: -25px; top: 22px; width: 12px; height: 12px; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 4px var(--ground); }
+.jr-viewport.stacked .jr-stop { overflow: visible; }
+.jr-viewport.stacked .jr-stop .jr-photo { border-radius: var(--md-r-m) var(--md-r-m) 0 0; }
+.jr-viewport.stacked .jr-leg, .jr-viewport.stacked .jr-way { flex-direction: row; flex-wrap: wrap; justify-content: flex-start; align-items: center; text-align: left; padding: 2px 0; gap: 4px 10px; }
+.jr-viewport.stacked .jr-leg .jr-icon { margin-left: -36px; width: 34px; height: 34px; }
+.jr-viewport.stacked .jr-leg .jr-icon svg { width: 18px; height: 18px; }
+.jr-viewport.stacked .jr-way i { margin-left: -26px; margin-right: 12px; }
+.jr-viewport.stacked .jr-photo img { left: 0; width: 100%; }
+
+/* Without the scroll engine, or under reduced motion, the road is an
+   ordinary swipeable row that snaps from card to card. */
+.jr-viewport.no-pin { overflow-x: auto; scroll-snap-type: x mandatory; }
+.jr-viewport.no-pin .jr-panel { scroll-snap-align: center; }
+.jr-viewport.no-pin .jr-hud { display: none; }
+@media (prefers-reduced-motion: reduce) { .jr-cue span { animation: none; } }

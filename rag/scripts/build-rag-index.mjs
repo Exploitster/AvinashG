@@ -4,7 +4,7 @@
  * (plus anything dropped in rag/sources/*.txt — extracted PDF text) with a
  * Gemini embedding attached to each chunk.
  *
- * Site text is captured by actually rendering docs/index.html with
+ * Site text is captured by actually rendering the normal version (docs/normal.html) with
  * Playwright and reading #view per route, so the index can never drift from
  * what a visitor actually sees (no re-implementing the SPA's templates).
  *
@@ -26,7 +26,7 @@ const OUT = resolve(root, "rag/worker/src/index-data.json");
 
 const DRY_RUN = process.argv.includes("--dry-run");
 const EMBED_MODEL = "gemini-embedding-001";
-const EMBED_DIM = 768; // Matryoshka truncation: keeps index small; must match worker.js's request
+const EMBED_DIM = 768; // Matryoshka truncation: keeps index small; must match EMBED_DIM in ../worker/src/passages.mjs
 const API_KEY = process.env.GEMINI_API_KEY;
 
 if (!DRY_RUN && !API_KEY) {
@@ -49,7 +49,8 @@ const ROUTES = [
   { path: "/work/cordelia-cruises", title: "Case study: Cordelia Cruises" },
   { path: "/work/nosh-house", title: "Case study: Nosh House" },
   { path: "/work/yapita-health", title: "Case study: Yapita Health" },
-  { path: "/work/events-fusion", title: "Case study: Events Fusion" }
+  { path: "/work/events-fusion", title: "Case study: Events Fusion" },
+  { path: "/masters-union", title: "Masters' Union: programme and projects" }
 ];
 
 const CHUNK_SIZE = 1100;
@@ -62,13 +63,19 @@ async function renderRoutes() {
   const pages = [];
 
   for (const r of ROUTES) {
-    await page.goto(`${base}#${r.path}`, { waitUntil: "load" });
+    await page.goto(`${base}normal.html#${r.path}`, { waitUntil: "load" });
     await page.waitForFunction(
       () => (document.getElementById("view")?.innerText || "").trim().length > 40,
       null, { timeout: 5000 }
     );
     await page.waitForTimeout(250);
-    const text = await page.evaluate(() => document.getElementById("view")?.innerText || "");
+    const text = await page.evaluate(() => {
+      const view = document.getElementById("view");
+      // links to other pages, in those pages' words: a passage about one company
+      // must not carry the names of the rest
+      view?.querySelectorAll(".rel, .breadcrumbs, .chat-log").forEach((n) => n.remove());
+      return view?.innerText || "";
+    });
     pages.push({ source: "#" + r.path, title: r.title, text: normalize(text) });
     console.log(`  rendered ${r.path} (${text.length} chars)`);
   }
@@ -98,11 +105,16 @@ function chunkPage(pageObj) {
   if (text.length <= CHUNK_SIZE) return [{ source, title, text }];
   const chunks = [];
   let i = 0;
+  // cut between words, at a line's end when one is near
+  const cutBefore = (at, reach) => {
+    const line = text.lastIndexOf("\n", at), word = text.lastIndexOf(" ", at);
+    return line > at - reach ? line : word > at - reach ? word : at;
+  };
   while (i < text.length) {
-    const end = Math.min(i + CHUNK_SIZE, text.length);
-    chunks.push({ source, title, text: text.slice(i, end) });
+    const end = i + CHUNK_SIZE >= text.length ? text.length : cutBefore(i + CHUNK_SIZE, 200);
+    chunks.push({ source, title, text: text.slice(i, end).trim() });
     if (end === text.length) break;
-    i = end - CHUNK_OVERLAP;
+    i = Math.max(i + 1, cutBefore(end - CHUNK_OVERLAP, 60) + 1);
   }
   return chunks;
 }

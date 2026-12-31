@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 /**
  * Lighthouse, the engine behind Google PageSpeed Insights, on the built
- * homepage, mobile and desktop, with Playwright's own Chromium.
+ * start page, mobile and desktop, with Playwright's own Chromium.
  *
  *   node scripts/qa-lighthouse.cjs [--strict]
+ *   QA_PAGE=normal.html node scripts/qa-lighthouse.cjs   (the normal version)
  *
  * Prints the four category scores, the Core Web Vitals and the audits that
  * cost the most. With --strict it fails below the targets: Performance 90 on
@@ -47,7 +48,7 @@ async function lighthouse(url, preset, out) {
   let failed = false;
   try {
     for (const preset of ["mobile", "desktop"]) {
-      const r = await lighthouse(base, preset, path.join(dir, preset + ".json"));
+      const r = await lighthouse(base + (process.env.QA_PAGE || ""), preset, path.join(dir, preset + ".json"));
       const scores = Object.fromEntries(Object.entries(r.categories).map(([k, c]) => [k, Math.round(c.score * 100)]));
       console.log(`\n${preset}: ` + Object.entries(scores).map(([k, v]) => `${k} ${v}`).join(", "));
       console.log("  " + VITALS.map(id => `${r.audits[id].title}: ${r.audits[id].displayValue}`).join("; "));

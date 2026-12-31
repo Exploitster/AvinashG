@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!-- include ../parts/head.html -->
+<!-- Old links: ?view=normal was the normal version before it had its own page. -->
+<script>if (/[?&]view=normal(&|$)/.test(location.search)) location.replace("normal.html" + location.hash);</script>
+<link rel="stylesheet" href="../styles/document.css">
+<link rel="stylesheet" href="../styles/base.css">
+<link rel="stylesheet" href="../styles/bands.css">
+<link rel="stylesheet" href="../styles/layout.css">
+<link rel="stylesheet" href="../styles/hero.css">
+<link rel="stylesheet" href="../styles/latency-lab.css">
+<link rel="stylesheet" href="../styles/capability-map.css">
+<link rel="stylesheet" href="../styles/case-study.css">
+<link rel="stylesheet" href="../styles/road.css">
+<link rel="stylesheet" href="../styles/ride.css">
+<link rel="stylesheet" href="../styles/footer.css">
+<link rel="stylesheet" href="../styles/cards.css">
+<link rel="stylesheet" href="../styles/trip.css">
+<link rel="stylesheet" href="../styles/pages.css">
+<link rel="stylesheet" href="../styles/motion.css">
+<link rel="stylesheet" href="../styles/resume.css">
+<link rel="stylesheet" href="../styles/surfaces.css">
+<link rel="stylesheet" href="../styles/ask.css">
+<link rel="stylesheet" href="../styles/responsive.css">
+<link rel="stylesheet" href="../styles/journeys.css">
+<link rel="stylesheet" href="../styles/story-player.css">
+<link rel="stylesheet" href="../styles/keyboard.css">
+<link rel="stylesheet" href="../styles/light.css">
+<link rel="stylesheet" href="../styles/light-keyboard.css">
+<link rel="stylesheet" href="../styles/touch.css">
+<script type="module" src="../keyboard/main.mjs"></script>
+<!-- The keyboard is the page, so its scene starts downloading at once, but
+     only where it can run: with reduced motion or no WebGL the flat keyboard
+     needs none of it. core/webgl.mjs reads the answer instead of asking again. -->
+<script>
+if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  try {
+    var gl = document.createElement("canvas"); gl = gl.getContext("webgl2") || gl.getContext("webgl");
+    window.__webgl = !!gl;
+    gl && (gl = gl.getExtension("WEBGL_lose_context")) && gl.loseContext();
+  } catch (e) { window.__webgl = false; }
+  if (window.__webgl) {{sceneChunks}}.forEach(function (href) {
+    document.head.appendChild(Object.assign(document.createElement("link"), { rel: "modulepreload", href: href, fetchPriority: "low" }));
+  });
+}
+</script>
+</head>
+<body>
+<div class="backdrop" aria-hidden="true"></div>
+<div class="rail" id="rail" aria-hidden="true"></div>
+<a class="skip-link" href="#view" id="skipContent">Skip to main content</a>
+<!-- include ../parts/keyboard-stage.html -->
+<!-- include ../parts/view.html -->
+<!-- include ../parts/dialogs.html -->
+<!-- include ../parts/noscript.html -->
+</body>
+</html>

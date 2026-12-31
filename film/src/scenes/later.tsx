@@ -1,4 +1,4 @@
-/* The café, the executive decks, the MBA and Tragenie, and the close. */
+/* The café, the executive decks, the Post Graduate Program and Tragenie, and the close. */
 import React from "react";
 import { C, Sky, Sun, Clouds, Ground, Skyline, Room, Desk, Chair, Campus, Grade } from "../kit/world";
 import { Phone, Laptop, Monitor, Bubble, QR, Cup, Icon } from "../kit/things";
@@ -220,10 +220,10 @@ export function Now({ t, c }: SceneProps) {
         <Clouds t={t} y={160} n={4} seed={13} />
         <Campus x={1250} y={800} s={0.75} color="#dfe3ea" trim="#9aa7bd" />
         <Ground y={800} color="#c9d3b0" />
-        <Person x={keys(t, [[lineStart("now-1"), 240], [cue("now-1", "MBA"), 720]], (x) => x)} y={920} s={0.72} pose={t < cue("now-1", "MBA") ? walk(stride(keys(t, [[lineStart("now-1"), 0], [cue("now-1", "MBA"), 480]], (x) => x), 0.72)) : STAND} look={{ ...ME, satchel: true }} t={t} />
+        <Person x={keys(t, [[lineStart("now-1"), 240], [cue("now-1", "Post Graduate Program"), 720]], (x) => x)} y={920} s={0.72} pose={t < cue("now-1", "Post Graduate Program") ? walk(stride(keys(t, [[lineStart("now-1"), 0], [cue("now-1", "Post Graduate Program"), 480]], (x) => x), 0.72)) : STAND} look={{ ...ME, satchel: true }} t={t} />
         <Rise t={t} at={cue("now-1", "Gurugram")} x={1250} y={150} size={36} font="Inter" weight={800}>GURUGRAM</Rise>
         <Rise t={t} at={cue("now-1", "twenty twenty-six")} x={1250} y={270} size={110} color={C.marigold}>2026</Rise>
-        <Chip t={t} at={cue("now-1", "MBA")} x={1250} y={330} text="MBA · Technology and Business Management" icon="book" color={C.teal} size={26} />
+        <Chip t={t} at={cue("now-1", "Post Graduate Program")} x={1250} y={330} text="Post Graduate Program · Technology & Business" icon="book" color={C.teal} size={26} />
         <Rise t={t} at={cue("now-1", "Masters' Union")} x={1250} y={430} size={48} color={C.ink}>Masters' Union</Rise>
       </Shot>
       <Shot t={t} from={s2} to={s3 + 0.5}>

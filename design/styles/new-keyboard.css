@@ -1,0 +1,144 @@
+/* The redesign's keyboard: the same scene, with the first screen saying what
+   matters and the glass over it turned into plain warm surfaces. */
+.kbs, .kbs-poster { background-color: #000; }
+/* its own opening pictures: this board is laid out differently (scripts/render-kb-poster.cjs) */
+.new .kbs-poster { background-image: url("images/desk/new-wide-dark.webp"); }
+html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/new-wide-light.webp"); }
+@media (max-aspect-ratio: 7/5) {
+  .new .kbs-poster { background-image: url("images/desk/new-mid-dark.webp"); }
+  html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/new-mid-light.webp"); }
+}
+@media (max-aspect-ratio: 19/20) {
+  .new .kbs-poster { background-image: url("images/desk/new-tall-dark.webp"); }
+  html[data-theme="light"] .new .kbs-poster { background-image: url("images/desk/new-tall-light.webp"); }
+}
+.new .kb-card, .new .kbs-progress, .new .dock-btn, .new .kbs-dock .ask-field, .new .kbt-mode, .new .kbt-btn, .new .kbs-wait {
+  background: var(--panel); border-color: var(--rule-2); box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.new .kbt-mode { border-radius: 12px; }
+.new .kbt-seg { border-radius: 9px; font-weight: 500; font-size: .9rem; }
+.new .kbt-seg.is-on { background: var(--panel-2); color: var(--paper); }
+.new .kbt-btn { border-radius: 12px; font-weight: 500; font-size: .9rem; }
+.new .dock-btn { font-weight: 500; font-size: .95rem; }
+.new .kbs-progress { border-radius: 12px; font-size: .88rem; max-width: calc(100vw - 32px); box-sizing: border-box; }
+.new .kbp-mid { min-width: 0; }
+.new .kbp-mid span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.new .kbp-step { border-radius: 9px; }
+.new.kb-party .kbs-dock .ask-field { border-color: transparent; }
+
+/* ---------- the first screen: plain words on the scene, no boxes ---------- */
+.open-cta { position: absolute; z-index: 3; left: clamp(20px, 4vw, 64px); top: 50%; transform: translateY(-50%); width: min(300px, calc(50vw - 36vh - clamp(20px, 4vw, 64px) - 16px)); display: grid; gap: 12px; justify-items: start; opacity: 0; visibility: hidden; transition: opacity 220ms var(--md-ease), visibility 0s 220ms; }
+body:not(.kb-panel):not(.kb-flat) .kbs:not(:has(.kbs-cue.off)):not(:has(.kb-card.on)) .open-cta { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
+.open-line { font-size: 1.2rem; line-height: 1.4; font-weight: 500; color: var(--paper); }
+.open-role { margin-bottom: 12px; font-size: 1rem; line-height: 1.45; color: var(--dim); }
+
+/* the way on, as a phone's lock screen says it: words with a light passing over */
+.new .kbs-cue, body.new.kb-ready.kb-at-home:not(.kb-flat):not(.kb-panel) .kbs-cue {
+  display: inline-flex; flex-direction: column; align-items: center; gap: 6px; bottom: calc(74px + max(12px, env(safe-area-inset-bottom))); min-height: 44px; padding: 4px 16px; border: 0; border-radius: 10px; background: none;
+  font: 500 1.2rem/1.3 var(--f-body); letter-spacing: 0; text-transform: none; color: #f1ebe1; }
+.new .kbs-cue span { color: #f1ebe1; background: linear-gradient(100deg, rgba(241, 235, 225, .58) 40%, #fff 50%, rgba(241, 235, 225, .58) 60%) 0 0 / 300% 100%; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: cueLight 3s linear infinite; }
+body.new .kbs:has(.kb-card.on) .kbs-cue { opacity: 0; visibility: hidden; }
+@keyframes cueLight { from { background-position: 100% 0; } to { background-position: 0 0; } }
+.new .kbs-cue i { width: 10px; height: 10px; margin: 0; border: solid rgba(241, 235, 225, .8); border-width: 2px 0 0 2px; transform: rotate(45deg); animation: cueRise 3s var(--md-ease) infinite; }
+@keyframes cueRise { 0%, 60%, 100% { translate: 0 3px; opacity: .5; } 30% { translate: 0 -2px; opacity: 1; } }
+@media (hover: hover) and (min-width: 761px) { .new .kbs-cue { flex-direction: column-reverse; } .new .kbs-cue i { rotate: 180deg; } }
+@media (prefers-reduced-motion: reduce) { .new .kbs-cue span { animation: none; background: none; -webkit-text-fill-color: currentColor; } .new .kbs-cue i { animation: none; } }
+
+.board-hint { position: absolute; z-index: 3; left: 50%; top: clamp(84px, 13vh, 120px); transform: translateX(-50%); width: max-content; max-width: min(34rem, calc(100vw - 32px)); padding: 0 8px; color: #f1ebe1; font-size: 1.05rem; line-height: 1.45; text-align: center; text-shadow: 0 1px 12px rgba(0, 0, 0, .9); opacity: 0; visibility: hidden; transition: opacity 220ms var(--md-ease), visibility 0s 220ms; }
+body.kb-ready.kb-at-home:not(.kb-panel) .kbs:has(.kbs-cue.off):has(.kbs-progress:not(.on)):not(:has(.kb-card.on)) .board-hint { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease); }
+
+/* where the monitor leaves no room beside it, the words go under the desk, on
+   a shade that rises from the bottom of the screen */
+@media (max-aspect-ratio: 8/5), (max-width: 1099px) {
+  .kbs::after { content: ""; position: absolute; z-index: 2; left: 0; right: 0; bottom: 0; height: 46%; background: linear-gradient(to top, #0b0a09 30%, rgba(11, 10, 9, .84) 60%, transparent); opacity: 0; transition: opacity 220ms var(--md-ease); pointer-events: none; }
+  body:not(.kb-panel):not(.kb-flat) .kbs:not(:has(.kbs-cue.off))::after { opacity: 1; }
+  .open-cta { left: 20px; right: 20px; top: auto; bottom: calc(136px + max(12px, env(safe-area-inset-bottom))); transform: none; width: auto; max-width: 520px; margin: 0 auto; gap: 8px; justify-items: center; text-align: center; }
+  .open-line, html[data-theme="light"] .new .open-line { font-size: 1.12rem; color: #f1ebe1; text-wrap: balance; }
+  .open-role, html[data-theme="light"] .new .open-role { margin-bottom: 8px; font-size: .98rem; color: #c9c1b5; }
+}
+@media (max-width: 760px) { .board-hint { top: 76px; font-size: 1rem; } }
+@media (hover: none), (max-width: 760px) { .new .sheet-x .kb-kbd { display: none; } }
+@media (max-height: 560px) { .open-line, .open-role { display: none; } .open-cta { bottom: 150px; } }
+
+/* ---------- the loader, in this page's own type ---------- */
+.new .vload.on { background: #0b0a09; gap: 24px; --paper: #f1ebe1; --dim: #b7afa3; --signal: #8ccbac; --panel: #1e1b18; --rule-2: rgba(239, 233, 222, .2); }
+.new .vload-fact { font-size: clamp(1.2rem, 2.4vw, 1.6rem); line-height: 1.4; max-width: 30ch; min-height: 4.2em; font-weight: 500; }
+.new .vload-name { order: -1; font-weight: 500; }
+.new .vload-actions a { display: inline-flex; align-items: center; border-radius: 10px; font-weight: 500; text-decoration: none; color: var(--paper); border-color: var(--rule-2); }
+
+/* ---------- moving the board by hand ---------- */
+.new .kbs-canvas { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.new.kb-can-drag .kbs-canvas { cursor: grab; }
+.new.kb-dragging .kbs-canvas { cursor: grabbing !important; }
+/* the Move button: under the key the camera is on, and only once it is on one */
+.kbs-move { position: fixed; z-index: 4; left: 64%; bottom: calc(78px + max(12px, env(safe-area-inset-bottom))); translate: -50% 0; display: grid; justify-items: center; gap: 8px; opacity: 0; visibility: hidden; pointer-events: none; transition: opacity 220ms var(--md-ease), visibility 0s 220ms, bottom 260ms var(--md-ease); }
+body.kb-can-drag.kb-at-home:not(.kb-panel):not(.kb-flat) .kbs-move { opacity: 1; visibility: visible; transition: opacity 220ms var(--md-ease), bottom 260ms var(--md-ease); }
+.kbs-move-btn { pointer-events: auto; touch-action: none; -webkit-user-select: none; user-select: none; display: inline-flex; align-items: center; gap: 8px; min-height: 50px; padding: 0 18px 0 14px; border: 1px solid var(--rule-2); border-radius: 25px; background: var(--panel); color: var(--paper); font: 500 .95rem var(--f-body); cursor: grab; transition: background-color var(--md-short) var(--md-ease), translate 260ms var(--md-ease); }
+.kbs-move-btn img { pointer-events: none; }
+.kbs-move-btn:hover { background: var(--panel-2); }
+.kb-dragging .kbs-move-btn { cursor: grabbing; transition: none; }
+.kb-moving .kbs-move-btn { background: var(--signal); border-color: var(--signal); color: var(--on-signal); }
+.kb-moving .kbs-move-btn img { filter: brightness(0) saturate(100%); opacity: .8; }
+html[data-theme="light"] .kb-moving .kbs-move-btn img { filter: brightness(0) invert(1); opacity: 1; }
+.kbs-move-tip { display: none; margin: 0; padding: 6px 12px; border-radius: 8px; background: rgba(12, 11, 10, .82); color: #f1ebe1; font-size: .92rem; white-space: nowrap; }
+.kb-moving:not(.kb-dragging) .kbs-move-tip { display: block; }
+@media (max-width: 760px) { .kbs-move { left: 50%; bottom: calc(92px + max(12px, env(safe-area-inset-bottom)) + var(--card-h, 230px)); } }
+@media (prefers-reduced-motion: reduce) { .kbs-move, .kbs-move-btn { transition: none !important; } }
+/* the card steps aside while the board moves, so nothing hides the keys */
+.new.kb-dragging .kb-card.on { opacity: 0; visibility: hidden; pointer-events: none; }
+
+/* ---------- a key's card ---------- */
+.new .kb-card { border-radius: 16px; padding: 20px; }
+/* a hair short of solid: Chrome takes a solid box that scrolls for taller than
+   it is, and leaves the scene undrawn, black, under its bottom edge */
+.new .kb-card.on { opacity: .999; }
+/* a short laptop screen: the button stays in sight, the peek inside waits for the page */
+@media (max-height: 720px) and (min-width: 761px) { .new .kb-card-peek { display: none; } }
+.new .kb-card-k { font-size: .9rem; color: var(--dim); }
+.new .kb-card h3 { font-size: 1.25rem; font-weight: 500; }
+.new .kb-card-sub { font-size: .92rem; }
+.new .kb-card-hook { font-weight: 500; color: var(--paper); }
+.new .kb-card-stats { gap: 16px; }
+.new .kb-card-stats div { padding: 0; border: 0; background: none; }
+.new .kb-card-stats dt { font-size: 1.5rem; font-weight: 500; letter-spacing: -.01em; }
+.new .kb-card-stats dd { font-size: .82rem; }
+.new .kb-card-more > ul { color: var(--dim); font-size: .94rem; }
+.new .kb-card-peek p { font-size: .86rem; color: var(--dim-2); }
+.new .kb-card-peek li { border-radius: 6px; border-color: var(--rule); background: var(--panel-2); color: var(--paper); font-size: .84rem; }
+.new .kb-card-go, .new .kb-card-more-btn { font-weight: 500; font-size: .98rem; }
+.new .kb-card-key { font-size: .88rem; color: var(--dim); }
+.new .kbd-key { background: var(--panel); border-color: var(--rule-2); }
+.new .kbd-key:hover, .new .kbd-key:focus-visible { box-shadow: none; }
+
+/* ---------- a page over the board ---------- */
+.new .kbs-veil { background: rgba(12, 11, 10, .72); -webkit-backdrop-filter: none; backdrop-filter: none; }
+body.new.kb-panel #view, body.new.kb-panel .site-footer { background: var(--ground); border-color: var(--rule-2); box-shadow: none; }
+.new .sheet-bar { background: var(--ground); border-color: var(--rule-2); border-bottom-color: var(--rule); border-radius: 16px 16px 0 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.new .sheet-x { background: var(--panel-2); border-color: var(--rule); font-weight: 500; }
+.new .sheet-crumb-t > span { font-size: .84rem; color: var(--dim); }
+.new .kbs-dock-fade { background: linear-gradient(to top, var(--ground-2) 0, var(--ground-2) 58%, transparent); }
+html[data-theme="light"] .new .kbs-dock-fade { background: linear-gradient(to top, #ece7de 0, #ece7de 58%, transparent); }
+html[data-theme="light"] .new .kbs-veil { background: rgba(31, 27, 22, .45); }
+html[data-theme="light"] .new .kbt-seg.is-on { color: var(--paper); }
+/* by day: solid surfaces, and full-strength words over the pale wall */
+html[data-theme="light"] .new .kb-card, html[data-theme="light"] .new .kbs-progress, html[data-theme="light"] .new .dock-btn, html[data-theme="light"] .new .kbs-dock .ask-field,
+html[data-theme="light"] .new .kbt-mode, html[data-theme="light"] .new .kbt-btn, html[data-theme="light"] .new .sheet-bar { background: var(--panel); border-color: var(--rule-2); }
+@media (min-width: 1100px) and (min-aspect-ratio: 8/5) { html[data-theme="light"] .new .open-role { color: var(--paper); } }
+
+/* ---------- where the card and the view options would meet ---------- */
+/* an upright tablet, or a narrow window: the card starts under the options */
+@media (min-width: 761px) and (max-width: 1010px) and (min-height: 501px) { .new .kb-card { top: 92px; max-height: calc(100vh - 92px - 112px); } }
+/* a phone on its side: the options stack in the corner, clear of the monitor,
+   the hint takes the space beside them, and the card keeps to its figures and
+   its button; the rest is on the page it opens */
+@media (max-height: 500px) and (min-width: 561px) {
+  .new .kbs-tools { left: auto; top: 10px; right: 14px; width: 190px; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+  .new .kbs-tools .kbt-mode { flex: 1 0 100%; justify-content: center; box-sizing: border-box; }
+  .new .kbs-tools .kbt-txt { display: none; }
+  .new .kbs-progress { top: 118px; right: 14px; width: 190px; box-sizing: border-box; }
+  .kbs-move { left: auto; right: 14px; bottom: 74px; translate: none; justify-items: end; }
+  .new .kbs-progress .kbp-mid { flex: 1 1 0; width: auto; min-width: 0; }
+  .new .board-hint { left: 20px; top: 14px; transform: none; max-width: calc(100vw - 250px); font-size: .95rem; text-align: left; }
+  .new .kb-card { left: 14px; top: 10px; width: min(400px, calc(100vw - 230px)); max-height: calc(100vh - 86px); padding: 14px 18px; }
+  .new .kb-card .kb-card-more, .new .kb-card .kb-card-more-btn, .new .kb-card .kb-card-hook, .new .kb-card .kb-card-key { display: none; }
+  .new .kb-card:is([data-id="cordelia"], [data-id="chat360"]) .kb-card-top { margin: -14px -18px 12px; padding: 12px 18px; }
+}

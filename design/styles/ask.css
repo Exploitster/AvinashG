@@ -1,0 +1,84 @@
+/* ---------- ask bar + chat ---------- */
+/* First thing under a sticky 64px topbar, so it has to clear it outright -
+   at the scroll position the intro lands on, less clearance puts the field
+   under the bar. */
+.ask { padding: calc(var(--topbar-h) + clamp(16px, 3vh, 36px)) 0 0; }
+/* the ask bar opens the page, so the hero below it keeps its seamless edge */
+.ask + .hero { border-top: 0; padding-top: clamp(30px, 5vh, 52px); }
+.ask-label {
+  font-family: var(--f-mono);
+  font-size: .78rem;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--dim-2);
+}
+.ask-form {
+  margin-top: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: stretch;
+}
+.ask-field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 0 16px;
+  min-height: 58px;
+  background: var(--panel);
+  /* Green, so the one place to type stands out from the page around it. */
+  border: 2px solid var(--signal);
+  box-shadow: 0 0 0 4px rgba(var(--signal-rgb), .16), 0 0 24px rgba(var(--signal-rgb), .18);
+  transition: border-color .22s, background-color .22s, box-shadow .22s;
+}
+.ask-field:focus-within { background: var(--panel-2); box-shadow: 0 0 0 4px rgba(var(--signal-rgb), .3), 0 0 28px rgba(var(--signal-rgb), .24); }
+.ask-spark { flex: none; width: 17px; height: 17px; color: var(--signal); }
+.ask-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--paper);
+  font: inherit;
+  font-size: .98rem;
+  /* The send button beside it has always been 58px; the input itself was
+     only as tall as its text, so the primary interaction on the page was a
+     27px tap target - under the audit's 40px floor and well under
+     Material's 48dp. It escaped notice for a long time because the intro's
+     preview clone matched .ask-input first and the audit de-duplicates by
+     selector, so it was the clone's dimensions being reported. */
+  min-height: var(--md-target);
+  align-self: stretch;
+}
+.ask-input::placeholder { color: var(--dim-2); }
+.ask-send {
+  flex: none;
+  min-height: 58px;
+  padding: 0 22px;
+  font: inherit;
+  font-size: .92rem;
+  font-weight: 600;
+  color: var(--ground);
+  background: var(--signal);
+  border: 1px solid var(--signal);
+  cursor: pointer;
+  transition: opacity .2s;
+}
+.ask-send:hover { opacity: .88; }
+.ask-send:disabled { opacity: .45; cursor: default; }
+.ask-hint { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ask-chip {
+  padding: 8px 13px;
+  min-height: 38px;
+  font: inherit;
+  font-size: .83rem;
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid var(--rule);
+  cursor: pointer;
+  transition: color .2s, border-color .2s;
+}
+.ask-chip:hover { color: var(--signal); border-color: var(--signal-deep); }
+.ask-resume { color: var(--signal); border-color: var(--signal-deep); background: rgba(var(--signal-rgb), .09); }

@@ -4,7 +4,7 @@
      node render.mjs --stills 12,95  PNG frames at those seconds, into out/
      node render.mjs --from 250 --to 290   a clip of that span, into out/
      node render.mjs --thumb         only the thumbnail, film-thumbnail.jpg
-     node render.mjs --meta          only update STORY_FILM in the site source
+     node render.mjs --meta          only update storyFilm in the site's facts
 
    The narration and the word timeline must be current first: see README.md.
    Writes to ../assets/images/story/. */
@@ -24,7 +24,7 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.a
 const browserExecutable = process.env.CHROMIUM_EXECUTABLE_PATH ||
   ["/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"].find((p) => fs.existsSync(p));
 
-/* STORY_FILM in the site source: the film's length, where each chapter's
+/* storyFilm in the site's facts (design/content/facts.json): the film's length, where each chapter's
    picture arrives (the player's chapter marks and jumps), and a version
    from the media's bytes so the files can be cached for a year. */
 function writeMeta() {
@@ -32,12 +32,12 @@ function writeMeta() {
   const ch = T.chapters.map((c, i) => (i === 0 ? 0 : +(T.chapters[i - 1].end + 0.15).toFixed(2)));
   const h = crypto.createHash("sha256");
   for (const f of ["film.mp4", "film.en.vtt", "film-poster.webp"]) h.update(fs.readFileSync(path.join(story, f)));
-  const meta = JSON.stringify({ dur: +T.total.toFixed(2), ch, v: h.digest("hex").slice(0, 10) });
-  const src = path.join(here, "..", "design", "avinash-console.html");
-  const html = fs.readFileSync(src, "utf8");
-  if (!/var STORY_FILM = \{[^\n]*\};/.test(html)) throw new Error("STORY_FILM not found in the source");
-  fs.writeFileSync(src, html.replace(/var STORY_FILM = \{[^\n]*\};/, `var STORY_FILM = ${meta};`));
-  console.log("STORY_FILM", meta);
+  const meta = { dur: +T.total.toFixed(2), ch, v: h.digest("hex").slice(0, 10) };
+  const file = path.join(here, "..", "design", "content", "facts.json");
+  const facts = JSON.parse(fs.readFileSync(file, "utf8"));
+  facts.storyFilm = meta;
+  fs.writeFileSync(file, JSON.stringify(facts, null, 2) + "\n");
+  console.log("storyFilm", meta);
 }
 if (process.argv.includes("--meta")) {
   writeMeta();

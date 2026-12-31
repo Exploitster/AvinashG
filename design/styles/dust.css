@@ -1,0 +1,33 @@
+/* ---------- ambient particle field ----------
+   A canvas rather than DOM nodes: ~70 elements each getting a transform
+   every frame is layout and compositing work the browser does not need to
+   do, and on a phone it is the difference between smooth and not.
+
+   Fixed, so it costs one layer for the whole document instead of repainting
+   as the page scrolls. pointer-events: none throughout - it must never
+   intercept a click meant for the content behind it. */
+#dust {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  display: block;
+}
+/* Everything real sits above the field. The topbar, drawer and desk stage
+   already carry their own higher stacking, so only the page body needs
+   lifting.
+
+   Only .wrap. An earlier version listed #stage here too, and because an ID
+   outranks a class it replaced the stage's position: fixed with relative -
+   so the desk stopped being pinned to the viewport and scrolled away up the
+   page instead of zooming in place. The intro looked like the page simply
+   sliding down. The stage already sits at z-index 55 and needs nothing from
+   this rule. */
+.wrap { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { #dust { display: none; } }
+
+@media (pointer: coarse) {
+  .topbar { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(0, 0, 0, .94); }
+}

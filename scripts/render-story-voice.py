@@ -7,7 +7,7 @@ Setup, once (Python 3.11; ffmpeg on the PATH):
     uv venv -p 3.11 .tts && uv pip install -p .tts "chatterbox-tts==0.1.7" "setuptools<81" faster-whisper
 
 Render:
-    node -e '<see AGENTS.md>' > story.json        # the STORY lines, as JSON
+    node film/scripts/export-story.mjs > story.json   # the STORY lines, as JSON
     .tts/bin/python scripts/render-story-voice.py story.json assets/images/story [line-prefix]
 
 The model downloads from Hugging Face on first run. Every line is checked

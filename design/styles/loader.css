@@ -1,0 +1,61 @@
+/* A short voice-wave introduction on each full page load. It leaves by itself
+   once the page is ready, so it offers the résumé and no way to skip. */
+.vload { display: none; }
+.vload.on {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 26px;
+  padding: 0 16px;
+  background: #000;
+  transition: opacity .42s var(--md-ease);
+  will-change:opacity;
+}
+.vload.out { opacity: 0; pointer-events: none; }
+.vload-fact { margin: 0; max-width: 40ch; min-height: 3.2em; text-align: center; text-wrap: balance; font-size: clamp(1rem, 2vw, 1.2rem); line-height: 1.6; color: var(--paper); }
+.vload-wave { display: flex; align-items: center; gap: 6px; height: 56px; }
+.vload-wave i {
+  display: block;
+  width: 5px;
+  height: 56px;
+  border-radius: 3px;
+  background: var(--signal);
+  transform: scaleY(.06);
+  transform-origin: 50% 50%;
+  will-change: transform;
+}
+.vload.waving .vload-wave i { animation: vwave 1s ease-in-out infinite alternate; }
+@keyframes vwave {
+  0% { transform: scaleY(.08); }
+  100% { transform: scaleY(var(--peak, .8)); }
+}
+.vload-fact { transition: opacity .3s var(--md-ease); }
+.vload-name {
+  margin: 0;
+  text-align: center;
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--paper);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity .45s var(--md-ease), transform .45s var(--md-ease);
+}
+.vload-name span { display: block; margin-top: 4px; font-weight: 400; color: var(--dim); }
+.vload.named .vload-name { opacity: 1; transform: none; }
+
+.vload-actions { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.vload-actions a { padding: 12px 18px; min-height: 44px; border: 1px solid var(--rule-2); border-radius: 999px; font: inherit; color: var(--signal); background: var(--panel); cursor: pointer; }
+.vload.on { transition: clip-path .5s cubic-bezier(.77, 0, .175, 1), opacity .5s ease-in; clip-path: inset(0 0 0 0); }
+.vload.on.out { opacity: .4; clip-path: inset(0 0 100% 0); }
+.vload-progress { width: 160px; height: 2px; border-radius: 2px; background: rgba(121, 179, 151, .22); overflow: hidden; }
+.vload-progress i { display: block; width: 100%; height: 100%; background: var(--signal); transform-origin: left; animation: vfill 1.7s cubic-bezier(.3, .6, .4, 1) both; }
+.vload.out .vload-progress i { animation: none; transform: scaleX(1); }
+@media (prefers-reduced-motion: reduce) { .vload.on { transition: opacity .2s; } }
+@media (prefers-reduced-motion: reduce) { .vload.on.out { clip-path: none; opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .vload-progress i { animation: none; transform: scaleX(.86); } }
+@media print { .vload { display: none !important; } }
+@keyframes vfill { from { transform: scaleX(0); } to { transform: scaleX(.86); } }

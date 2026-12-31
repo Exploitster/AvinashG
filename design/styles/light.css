@@ -1,0 +1,47 @@
+/* ---------- light theme ----------
+   The same site by day, on every page, through one stored choice
+   (site-theme), applied before first paint. The tokens flip, so everything
+   follows; the mint bands keep their own tokens. Surfaces are a soft warm
+   stone, never white, so nothing glares. The accent darkens to a deep green
+   so text in it clears WCAG AA on every surface, and anything filled with it
+   takes white text. The story film's player and the drawn desk are scenes of
+   their own and stay dark. What only one page has sits in light-normal.css
+   and light-keyboard.css. */
+html[data-theme="light"] {
+  color-scheme: light;
+  --ground: #E6E3DC;
+  --ground-2: #DDD9D1;
+  --panel: #F1EEE8;
+  --panel-2: #E8E4DC;
+  --rule: #CBC5BA;
+  --rule-2: #ADA699;
+  --paper: #17201B;
+  --dim: #3F4A44;
+  --dim-2: #4F5953;
+  --signal: #24654A;
+  --signal-deep: #1B4E38;
+  --data: #255F47;
+  --data-deep: #24654A;
+  --good: #24654A;
+  --signal-rgb: 36, 101, 74;
+  --data-rgb: 37, 95, 71;
+  --md-e1: 0 1px 2px rgba(16, 24, 20, .08), 0 1px 3px 1px rgba(16, 24, 20, .05);
+  --md-e2: 0 1px 2px rgba(16, 24, 20, .08), 0 2px 6px 2px rgba(16, 24, 20, .06);
+  --md-e3: 0 4px 8px 3px rgba(16, 24, 20, .07), 0 1px 3px rgba(16, 24, 20, .1);
+}
+html[data-theme="light"], html[data-theme="light"] body { background: var(--ground); color: var(--paper); }
+html[data-theme="light"] .story-scrim {
+  color-scheme: dark;
+  --ground: #000000; --ground-2: #0A0C0B; --panel: #0E1110; --panel-2: #151917; --rule: #232927; --rule-2: #38413D;
+  --paper: #F5F5F7; --dim: #A9B1AD; --dim-2: #8E9793; --signal: #79B397; --signal-deep: #4E8A6B; --data: #B3D7C4; --data-deep: #5F9E83;
+  --signal-rgb: 121, 179, 151; --data-rgb: 169, 227, 200;
+}
+html[data-theme="light"] .hero-act.primary, html[data-theme="light"] .skip-link, html[data-theme="light"] .sl-orb { color: #fff; }
+html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
+html[data-theme="light"] .sysnode, html[data-theme="light"] .syscap { background: var(--panel); border-color: var(--rule); }
+html[data-theme="light"] .sysmap-wires .wire { stroke: var(--rule-2); }
+html[data-theme="light"] .hs-tag { background: var(--panel); }
+html[data-theme="light"] .seg { border-right-color: rgba(230, 227, 220, .85); }
+html[data-theme="light"] .seg.s-net, html[data-theme="light"] .budget-legend i.s-net { background: #5d6661; }
+html[data-theme="light"] .ro { box-shadow: 0 10px 24px -14px rgba(16, 24, 20, .28), 0 1px 3px rgba(16, 24, 20, .1); }
+html[data-theme="light"] .ro.hot { box-shadow: 0 14px 30px -14px rgba(16, 24, 20, .32), 0 0 0 1px rgba(var(--signal-rgb), .2); }

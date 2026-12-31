@@ -32,7 +32,7 @@ Everything hangs off one word-level timeline:
 | `src/kit/graphics.tsx` | stat cards, chips, kinetic words, lesson cards, trend lines |
 | `src/lib/clock.ts` | the timeline: `cue`, easing, springs |
 | `scripts/timeline.py` | the word timeline and the captions |
-| `render.mjs` | renders the film, poster and captioned copy, and updates `STORY_FILM` in the site source |
+| `render.mjs` | renders the film, poster and captioned copy, and updates `storyFilm` in `design/content/facts.json` |
 
 ## After changing the story
 
@@ -42,7 +42,7 @@ From the repository root, in this order:
 2. Export the story with its chapter titles:
 
    ```
-   node -e 'const s=require("fs").readFileSync("design/avinash-console.html","utf8");const S=eval(s.match(/var STORY = (\[[\s\S]*?\n\s*\]);/)[1]);console.log(JSON.stringify(S.map(c=>({id:c.id,title:c.title||"",head:c.head||"",sub:c.sub||"",org:c.org||"",when:c.when||"",lines:c.lines.map(l=>typeof l=="string"?{t:l,m:""}:{t:l.t,m:l.m||""})}))))' > story.json
+   node film/scripts/export-story.mjs > story.json
    ```
 
 3. Rebuild the timeline and captions, with the Python that has faster-whisper:
@@ -52,7 +52,7 @@ From the repository root, in this order:
 5. `cd film && npm ci && node render.mjs` (about 40 minutes on four cores).
    It writes `film.mp4`, `film-poster.webp`, the captioned copy
    `film-captioned.mp4` (captions burned in, for sharing; not published on
-   the site) and updates `STORY_FILM`.
+   the site) and updates `storyFilm` in `design/content/facts.json`.
 6. Check the captions against the finished film:
    `python scripts/story-captions.py check assets/images/story/film.mp4 assets/images/story/film.en.vtt`
 7. `node scripts/build-site.mjs && node scripts/qa-story.cjs`.

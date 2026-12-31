@@ -5,8 +5,8 @@ number lands on screen as it is spoken and the captions follow the voice.
 
     <python with faster-whisper> film/scripts/timeline.py story.json assets/images/story
 
-story.json is the STORY array exported from design/avinash-console.html with
-its chapter titles (see film/README.md). Writes film/src/timeline.json and assets/images/story/film.en.vtt.
+story.json is exported from design/content/story.mjs by
+film/scripts/export-story.mjs. Writes film/src/timeline.json and assets/images/story/film.en.vtt.
 
 Whisper is given each line's own text as a prompt, so it spells the words the
 way the script does; its word times are then matched back onto the script's

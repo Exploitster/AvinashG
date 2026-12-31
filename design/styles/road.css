@@ -1,0 +1,49 @@
+/* ---------- my development: the road ---------- */
+.journey { position: relative; margin-top: 30px; }
+.jroad { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.jroad path { fill: none; stroke-linecap: round; }
+.jroad-base { stroke: var(--ground-2); stroke-width: 26; }
+.jroad-lit { stroke: rgba(var(--signal-rgb), .2); stroke-width: 26; }
+.jroad-dash { stroke: rgba(255, 255, 255, .22); stroke-width: 2; stroke-dasharray: 10 14; }
+.jrider-halo { fill: rgba(var(--signal-rgb), .18); stroke: var(--signal); stroke-width: 1.5; }
+.jrider .jw { fill: none; stroke: var(--paper); stroke-width: 2; }
+.jrider .jframe { fill: none; stroke: var(--signal); stroke-width: 2.2; stroke-linejoin: round; }
+.jstops { list-style: none; margin: 0; padding: 0; position: relative; display: grid; gap: 64px; }
+.jstop { position: relative; display: grid; grid-template-columns: 1fr 72px 1fr; align-items: center; }
+.jpin { grid-column: 2; justify-self: center; position: relative; z-index: 1; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--f-mono); font-size: .9rem; color: var(--dim); background: var(--ground); border: 2px solid var(--rule-2); transition: background-color .4s, color .4s, border-color .4s, transform .4s var(--md-ease); }
+.jstop.passed .jpin { background: var(--signal); color: var(--ground); border-color: var(--signal); transform: scale(1.08); }
+.jcard { grid-row: 1; position: relative; z-index: 1; padding: 22px; border: 1px solid var(--rule-2); border-radius: 18px; background: var(--panel);
+  box-shadow: 0 14px 32px -14px rgba(0,0,0,.7); opacity: .55; transform: translateY(10px); transition: opacity .5s, transform .5s var(--md-ease), border-color .5s; }
+.jstop.left .jcard { grid-column: 1; }
+.jstop.right .jcard { grid-column: 3; }
+.jstop.passed .jcard { opacity: 1; transform: none; border-color: rgba(var(--signal-rgb), .35); }
+.jcard h3 { margin: 8px 0 12px; font-size: 1.12rem; }
+.jcard p { margin: 12px 0 0; color: var(--dim); line-height: 1.65; font-size: .95rem; }
+.jcard p b { color: var(--paper); font-weight: 600; }
+.jpov { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: .86rem; }
+.jfrom { color: var(--dim-2); text-decoration: line-through; text-decoration-color: rgba(255,255,255,.25); }
+.jarrow { color: var(--signal); }
+.jto { color: var(--signal); font-weight: 600; }
+.jfinal { grid-template-columns: 1fr; justify-items: center; }
+.jfinal .jpin { grid-column: 1; grid-row: 1; margin-bottom: 18px; }
+.jfinal .jcard { grid-column: 1; grid-row: 2; max-width: 820px; }
+.jcase-note { font-size: .88rem !important; color: var(--dim-2) !important; }
+.jwalk { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.jwalk li { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 14px; border-radius: 14px; background: var(--ground-2); border: 1px solid var(--rule); }
+.jwalk h4 { margin: 0 0 4px; font-size: .95rem; }
+.jwalk p { margin: 0; font-size: .9rem; }
+.jw-n { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-family: var(--f-mono); font-size: .8rem; background: var(--signal); color: var(--ground); }
+.jland { margin-top: 18px !important; padding: 16px; border-left: 3px solid var(--signal); background: rgba(var(--signal-rgb), .06); color: var(--paper) !important; border-radius: 0 12px 12px 0; }
+@media (max-width: 719px) {
+  .jstops { gap: 34px; }
+  .jstop, .jstop.left, .jstop.right { grid-template-columns: 44px 1fr; gap: 14px; align-items: start; }
+  .jpin { grid-column: 1; grid-row: 1; margin-top: 18px; width: 34px; height: 34px; }
+  .jstop.left .jcard, .jstop.right .jcard { grid-column: 2; }
+  .jfinal { grid-template-columns: 44px 1fr; justify-items: stretch; }
+  .jfinal .jpin { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+  .jfinal .jcard { grid-column: 2; grid-row: 1; }
+  .jwalk { grid-template-columns: 1fr; }
+  .jroad-base, .jroad-lit { stroke-width: 16; }
+}
+@media (prefers-reduced-motion: reduce) { .jcard, .jpin { transition: none; } }

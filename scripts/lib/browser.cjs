@@ -23,11 +23,13 @@ const TYPES = {
   ".html": "text/html; charset=utf-8",
   ".js": "text/javascript; charset=utf-8",
   ".webp": "image/webp",
+  ".svg": "image/svg+xml",
   ".gif": "image/gif",
   ".pdf": "application/pdf",
   ".mp4": "video/mp4",
   ".mp3": "audio/mpeg",
   ".vtt": "text/vtt; charset=utf-8",
+  ".glb": "model/gltf-binary",
 };
 
 /* Serves docs/ the way Pages does, on a free port. Resolves to
