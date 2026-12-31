@@ -358,7 +358,7 @@ const part = name => !only || only === name;
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), "light");
       assert.equal(await page.locator("#kbTools #kbTheme").getAttribute("aria-checked"), "true", "the theme switch reads on");
       assert.equal(await page.evaluate(() => localStorage.getItem("site-theme")), "light", "the theme is remembered for both versions");
-      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(230, 227, 220)", "light mode is a soft paper, not white");
+      assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor), "rgb(244, 240, 233)", "light mode is a soft paper, not white");
       await page.locator("#kbTools #kbTheme").click();
       assert.equal(await page.evaluate(() => document.documentElement.getAttribute("data-theme")), null);
       console.log("PASS Quick read opens in this tab; party mode and the light theme switch on and off");
