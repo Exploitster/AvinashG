@@ -1,25 +1,3 @@
-/* ---------- edge rail: a vertical label pinned to the right margin ---------- */
-.edge-rail {
-  position: fixed;
-  right: 0;
-  top: 50%;
-  z-index: 30;
-  transform: translateY(-50%);
-  padding: 14px 5px;
-  background: var(--signal);
-  pointer-events: none;
-}
-.edge-rail-text {
-  display: block;
-  /* sideways-rl keeps the glyphs upright-rotated rather than stacked */
-  writing-mode: vertical-rl;
-  font-family: var(--f-mono);
-  font-size: 12px;
-  letter-spacing: .22em;
-  color: #000;
-}
-@media (max-width: 900px) { .edge-rail { display: none; } }
-
 .topbar {
   position: sticky;
   top: 0;
@@ -63,24 +41,6 @@
   animation: pulse 2.6s ease-in-out infinite;
 }
 @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:.35 } }
-
-.cta-top {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-family: var(--f-body);
-  font-size: .9rem;
-  font-weight: 600;
-  letter-spacing: -.01em;
-  color: #04150E;
-  text-decoration: none;
-  border: 1px solid var(--signal);
-  background: var(--signal);
-  padding: 8px 18px;
-  white-space: nowrap;
-  transition: background-color .16s, border-color .16s;
-}
-.cta-top:hover { background: var(--data); border-color: var(--data); }
 
 /* ---------- menu drawer (all sizes) ---------- */
 .nav-toggle {
@@ -188,6 +148,3 @@
   background: rgba(var(--signal-rgb), .09);
 }
 .drawer-cta:hover { background: rgba(var(--signal-rgb), .16); }
-/* in the normal view the header has the version switch, so the story lives here */
-.drawer-story { display: none; width: calc(100% - 36px); cursor: pointer; }
-body.normal-view .drawer-story { display: block; }

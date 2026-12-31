@@ -32,7 +32,7 @@ export var MENU = [
 
 /* A place on this site that can be linked to: a page in the menu, the
    on-site résumé, or a case study. Anything else is not a page here. */
-var PAGES = ["#/resume", "#/masters-union", "#/role/college-fest", "#/role/aiesec"];
+var PAGES = ["#/resume", "#/trip", "#/masters-union", "#/role/college-fest", "#/role/aiesec"];
 MENU.forEach(function (group) {
   group.items.forEach(function (item) { if (item.path.indexOf("#/") === 0) PAGES.push(item.path); });
 });

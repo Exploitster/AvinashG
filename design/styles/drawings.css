@@ -1,0 +1,64 @@
+/* The drawings of the work (views/drawings.mjs): small drawn objects,
+   joined by a line, in the site's coloured icons. */
+.drawing { margin: 0; display: grid; gap: 20px; }
+.drawing figcaption { font-size: .9rem; color: var(--dim-2); }
+.d-part { padding: 28px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel); }
+.d-part h3 { margin: 0 0 24px; font-size: 1.15rem; font-weight: 500; }
+.d-art { display: grid; place-items: center; width: 72px; height: 72px; box-sizing: border-box; border-radius: 16px; background: var(--ground); border: 1px solid var(--rule-2); }
+.drawing ol, .drawing ul { list-style: none; margin: 0; padding: 0; }
+.drawing li b { font-weight: 500 !important; font-size: .98rem; line-height: 1.3; }
+
+.d-flow { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+.d-flow li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 0 6px; text-align: center; }
+.d-flow li + li::before { content: ""; position: absolute; top: 36px; right: calc(50% + 36px); left: calc(-50% + 36px); border-top: 2px dashed var(--rule-2); }
+.d-back { margin: 16px 0 0; padding: 8px 0 0; text-align: center; font-size: .92rem; color: var(--dim); border: 2px dashed var(--rule-2); border-top: 0; border-radius: 0 0 14px 14px; padding: 12px; margin-inline: calc(50% / 5 * 1); }
+
+.d-fan { display: grid; grid-template-columns: auto minmax(28px, 1fr) auto; align-items: center; gap: 0 16px; }
+.d-fan ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.d-fan li { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 9rem; }
+.d-link { border-top: 2px dashed var(--rule-2); }
+
+.d-dots { display: grid; grid-template-columns: repeat(var(--c), minmax(0, 18px)); gap: 8px; }
+.d-dots i { aspect-ratio: 1; border-radius: 50%; background: var(--panel-2); border: 1px solid var(--rule-2); }
+.d-dots i.on { background: var(--signal); border-color: var(--signal); }
+.d-note { margin-top: 16px; color: var(--dim); font-size: .98rem; }
+
+.d-bars { margin: 0; display: grid; gap: 12px; }
+.d-bars div { display: grid; grid-template-columns: 4rem minmax(0, 1fr); align-items: center; gap: 12px; }
+.d-bars dt { font-size: .95rem; }
+.d-bars dd { margin: 0; }
+.d-bars i { display: block; height: 28px; border-radius: 6px; background: var(--panel-2); border: 1px solid var(--rule-2); }
+.d-bars i.on { background: var(--signal); border-color: var(--signal); }
+
+.d-months { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+.d-months li { display: grid; place-items: center; aspect-ratio: 1; max-height: 72px; width: 100%; border-radius: 10px; background: var(--ground); border: 1px solid var(--rule-2); color: var(--dim); font-variant-numeric: tabular-nums; }
+.d-months li.on { background: var(--signal); border-color: var(--signal); color: var(--on-signal); font-weight: 500; }
+
+/* on a phone, the steps run down the page beside their names */
+@media (max-width: 760px) {
+  .d-part { padding: 20px; }
+  .d-flow { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .d-flow li { display: grid; grid-template-columns: 60px minmax(0, 1fr); align-items: center; gap: 16px; padding: 0; text-align: left; }
+  .d-flow li + li::before { top: -20px; left: 29px; right: auto; height: 20px; border-top: 0; border-left: 2px dashed var(--rule-2); }
+  .d-art { width: 60px; height: 60px; padding: 8px; }
+  .d-back { margin: 16px 0 0; }
+  .d-fan { grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 0; }
+  .d-link { width: 0; height: 28px; border-top: 0; border-left: 2px dashed var(--rule-2); margin: 8px 0; }
+  .d-fan ul { gap: 16px; }
+  .d-dots { gap: 5px; }
+  .d-months { gap: 4px; font-size: .9rem; }
+}
+
+/* ---------- Masters' Union: a project beside its drawing ---------- */
+.mu-list { display: grid; gap: 20px; }
+.mu-project { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); overflow: hidden; border-radius: 16px; border: 1px solid var(--rule); background: var(--panel); }
+.mu-project .drawing { align-content: center; padding: 32px 20px; background: var(--ground-2); }
+.mu-project .d-art { background: var(--panel); }
+.mu-text { padding: 28px; }
+.mu-text h3 { margin: 4px 0 10px; }
+.mu-text > p { color: var(--dim); }
+.mu-status { font-size: .92rem; color: var(--signal) !important; }
+.mu-text .chips { margin-top: 16px; }
+.mu-text .visit, .mu-text .xp-link { margin-top: 16px; }
+@media (max-width: 860px) { .mu-project { grid-template-columns: minmax(0, 1fr); } .mu-text { padding: 20px; } .mu-project .drawing { padding: 24px 20px; } }
+.role-points { margin: 0; padding: 0; list-style: none; display: grid; gap: 16px; font-size: 1.15rem; line-height: 1.5; max-width: 44rem; }

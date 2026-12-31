@@ -24,17 +24,3 @@ export function brandMark(site, size) {
     '<span class="mark-word">' + esc(site.name.slice(0, 1)) + '</span>' +
     '</span>';
 }
-
-export function liveCards() {
-  return '<div class="live-grid">' + SITES.map(function (st, i) {
-    return '<a class="live-card rv" style="--i:' + i + '" href="' + st.url + '" ' +
-      'target="_blank" rel="noreferrer">' +
-      '<div class="live-head">' + brandMark(st) +
-        '<div><div class="live-name">' + esc(st.name) + '</div>' +
-        '<div class="live-kind">' + esc(st.kind) + '</div></div></div>' +
-      '<p class="live-blurb">' + esc(st.blurb) + '</p>' +
-      '<span class="live-go">Open the site' +
-      '<span class="sr-only"> (opens in a new tab)</span></span>' +
-    '</a>';
-  }).join("") + '</div>';
-}

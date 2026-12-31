@@ -4,7 +4,7 @@
  * start page, mobile and desktop, with Playwright's own Chromium.
  *
  *   node scripts/qa-lighthouse.cjs [--strict]
- *   QA_PAGE=normal.html node scripts/qa-lighthouse.cjs   (the normal version)
+ *   QA_PAGE=quick-read.html node scripts/qa-lighthouse.cjs   (the quick read)
  *
  * Prints the four category scores, the Core Web Vitals and the audits that
  * cost the most. With --strict it fails below the targets: Performance 90 on

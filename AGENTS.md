@@ -15,15 +15,13 @@ node scripts/build-site.mjs
 
 | Address | Template | Program | Built to |
 | --- | --- | --- | --- |
-| `/`, the start page for everyone: the keyboard | `design/pages/keyboard.html` | `design/keyboard/main.mjs` | `docs/index.html` |
-| `/normal.html`, the normal version, behind the "Normal" switch | `design/pages/normal.html` | `design/normal/main.mjs` | `docs/normal.html` |
-| `/desk.html`, the normal version with its older opening; nothing links to it | `design/pages/desk.html` | `design/desk/main.mjs` | `docs/desk.html` |
-| `/new.html`, the redesign's keyboard, being compared with the current one (`noindex`) | `design/pages/new.html` | `design/new/main.mjs` | `docs/new.html` |
-| `/new-read.html`, the redesign's quick read | `design/pages/new-read.html` | `design/new/read.mjs` | `docs/new-read.html` |
+| `/`, the start page: the whole site on one keyboard | `design/pages/keyboard.html` | `design/keyboard/main.mjs` | `docs/index.html` |
+| `/quick-read.html`, the same content as pages, behind the "Quick read" switch | `design/pages/quick-read.html` | `design/read/main.mjs` | `docs/quick-read.html` |
 
-Old addresses still work: `/v2.html` opens the start page, `/?view=normal` the
-normal version, and `/normal.html?view=desk` the older opening, on the same
-section.
+Addresses the site had before still work, on the same section: `/v2.html` and
+`/new.html` open the keyboard; `/normal.html`, `/desk.html`, `/new-read.html`
+and `/?view=normal` the quick read (`MOVED` in the build script). The site
+before December 2026 is in the git history, at `d066d52`.
 
 ## Where things are
 
@@ -33,31 +31,33 @@ of them itself.
 | Path | What it holds |
 | --- | --- |
 | `design/content/` | every word, number and link on the site, as data. `facts.json` has the résumé link and the film's times, which scripts read too |
-| `design/views/` | each section's HTML, from the content |
+| `design/views/` | each section's HTML, from the content; `drawings.mjs`, `featured.mjs` and `icons.mjs` are the parts they share |
 | `design/features/` | parts that do something on their own: the assistant, the story player, the rating ride, the capability map, the latency lab |
-| `design/core/` | what a page runs on: the router, dialogs, the light or dark theme, the assistant's address |
+| `design/core/` | what a page runs on: the router, dialogs, the light or dark theme, the loader, the assistant's address |
 | `design/motion/` | the scroll engine, reveals, counters, the trip's sideways track |
-| `design/normal/`, `design/keyboard/`, `design/desk/` | what only that page has |
+| `design/keyboard/`, `design/read/` | what only that page has |
 | `design/scenes/` | the three.js scenes: the keyboard and the ride |
-| `design/styles/` | the CSS, one file per subject. A page lists the ones it uses, in cascade order |
+| `design/styles/` | the CSS, one file per subject. A page lists the ones it uses, in cascade order. `look.css` comes last over the shared ones: it sets the colours, the type and the surfaces |
 | `design/pages/`, `design/parts/` | the page templates, and the HTML they share |
 
 How the parts meet, and the places to add to:
 
 - **A page and the router.** `startRouter(page)` in `core/router.mjs` draws
   every route. What differs between the versions is the adapter each passes
-  in: `normal/site.mjs` and `keyboard/pages.mjs`.
+  in: `read/main.mjs` and `keyboard/pages.mjs`.
 - **A dialog** calls `addDialog` (`core/dialogs.mjs`) and gets Esc and the tab
   trap. **A theme switch** is any button with `data-theme-switch`. Anything
   with `data-story` opens the story.
 - **The keyboard** is one stage (`keyboard/stage.mjs`) that keeps the scene,
   the scroll and the card in step. The rules it follows are pure modules, with
-  no page in them: `journey.mjs` (where the stops are, one gesture one stop)
-  and `keys.mjs` (the key map).
+  no page in them: `journey.mjs` (where the stops are, one gesture one stop),
+  `drag.mjs` (a tap or a drag) and `keys.mjs` (the key map).
 - **A rating** is `features/rating.mjs`, pure as well; the 3D and the drawn
   ride both draw the frames it gives.
 - Code behind an `import()` is a separate file, fetched when first needed: the
-  scenes, confetti, the hand-drawn underline and, on the keyboard, GSAP.
+  scenes, confetti and, on the keyboard, GSAP.
+- The site's own links stay in the tab; every other one opens a new tab
+  (`core/links.mjs`).
 
 The modules keep to ES5-style code inside (`var`, `function`), with `import`
 and `export` between them.
@@ -68,17 +68,20 @@ and `export` between them.
 | `scripts/build-site.mjs` | builds the pages |
 | `tests/` | fast tests of the pure modules; `npm test` runs them and the assistant's, in about a second |
 | `scripts/render-kb-poster.cjs` | takes the keyboard page's opening pictures (`assets/images/desk/`) |
-| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports; 21 routes on the keyboard, 17 on the normal version |
-| `scripts/qa-*.cjs` | journey, motion and performance checks; each serves `docs/` itself |
-| `scripts/qa-v2.cjs` | the keyboard's checkpoints, key map, hand, panels, ride and fallbacks, checked in a real browser |
+| `scripts/qa-responsive.cjs` | device-matrix audit, 13 viewports; 21 routes on the keyboard, 19 on the quick read |
+| `scripts/qa-keyboard.cjs` | the keyboard's checkpoints, key map, hand, panels, ride, old addresses and fallbacks, in a real browser |
+| `scripts/qa-drag.cjs` | moving the board by hand, swipes, and that nothing on screen overlaps |
+| `scripts/qa-look.cjs` | the first screens, the loader, the keys on the quick read, the company colours |
+| `scripts/qa-journeys.cjs` | a visitor's journeys: pages and links, the loader, the assistant, the ride, no script or storage |
+| `scripts/qa-reveals.cjs`, `qa-story.cjs`, `qa-performance.cjs` | motion, the film's player, what loads when. Every script serves `docs/` itself |
 | `scripts/lib/` | shared browser launcher, static server and site facts for the scripts |
 | `scripts/render-story-voice.py` | re-records story mode's narration with a free, local neural voice (Chatterbox) |
 | `film/` | story mode's film, made with Remotion; see `film/README.md` |
 | `scripts/story-captions.py` | checks the film's captions against the finished film |
-| `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the start page, mobile and desktop; `QA_PAGE=normal.html` for the normal version |
+| `scripts/qa-lighthouse.cjs` | Lighthouse (PageSpeed's engine) on the start page, mobile and desktop; `QA_PAGE=quick-read.html` for the quick read |
 | `rag/` | the assistant's backend — see `rag/README.md` |
 | `planning/` | plans and reports for each round of work; `planning/reports/*-content-gaps.md` lists what only the owner can supply |
-| `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
+| `assets/` | source documents not published by the site, except `assets/images/` (portrait, `logos/`, `places/`, `icons/`), which the build copies to `docs/images/`; see `assets/images/places/CREDITS.md` for sources and licences |
 
 ## Before calling a change done
 
@@ -87,27 +90,75 @@ horizontal overflow, tap targets under 40px, type under 11.5px, content stuck
 mid-transition, rendered `undefined`, and leaked CSS escape sequences.
 
 ```
-npm test && node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_PAGE=normal.html node scripts/qa-responsive.cjs
+npm test && node scripts/build-site.mjs && node scripts/qa-responsive.cjs && QA_PAGE=quick-read.html node scripts/qa-responsive.cjs
 ```
 
-Green means 13 devices x 21 routes (keyboard) and 13 x 17 (normal version)
-with 0 failures and 0 warnings. Then the keyboard's own checks, and that everything which moves in on scroll
-comes to rest in place:
+Green means 13 devices x 21 routes (keyboard) and 13 x 19 (quick read) with 0
+failures and 0 warnings. `QA_THEME=light` runs either in light mode. Then the
+keyboard's own checks, and that everything which moves in on scroll comes to
+rest in place:
 
 ```
-node scripts/qa-v2.cjs && node scripts/qa-reveals.cjs
+node scripts/qa-keyboard.cjs && node scripts/qa-drag.cjs && node scripts/qa-look.cjs && node scripts/qa-reveals.cjs && node scripts/qa-journeys.cjs
 ```
 
-Both long ones split into independent parts that can run side by side:
-`QA_SHARD=1/3` for the audit, and `QA_PART=opening` (or `desktop`, `phone`,
-`choices`) for `qa-v2`.
+The long ones split into independent parts that can run side by side:
+`QA_SHARD=1/3` for the audit, and `QA_PART` for `qa-keyboard` (`opening`,
+`desktop`, `phone`, `choices`), `qa-drag` (`mouse`, `touch`, `tablet`) and
+`qa-journeys` (`pages`, `loader`, `chat`, `parts`).
 
-### The keyboard opens on the desk
+Run any colour change through a contrast check in both themes.
 
-There is no loader and no page of text before the keyboard. The page paints a
+## The look
+
+Made with the unslop skill.
+
+- **Its world is the desk:** warm neutrals, the green as the only accent,
+  Instrument Sans (bundled, OFL), sentence case, no glows or shadows. A
+  company is shown by its own logo; pictures of the keyboard belong to the
+  keyboard alone (the owner's rule), so never use one to stand for a job.
+- **The strongest work comes first:** `ORDER` in `keyboard/keys.mjs` is the
+  board's order. The trip is one card on the quick read, with its own page.
+- **Icons are one filled, coloured family**, Microsoft's Fluent (MIT), in
+  `assets/images/icons/` (`LICENSE.md` there says which were painted to match).
+  Use them for every key, button and drawing (`views/icons.mjs`); never an
+  outlined icon, and never in place of a company's logo.
+- **Cordelia and Chat360 wear their company's colours** on the keyboard
+  alone: the card, the page and the key's light (`styles/brands.css`,
+  `data-brand`). The quick read keeps the portfolio's own.
+- **The loader** is the voice wave with a line from the owner's work
+  (`core/loader.js`, `styles/loader.css`). It stays until the board is up
+  (`data-min`, `data-max`), only over the front (`data-home`), and the monitor
+  lights up as it lifts (`startStage(curtain)`). View résumé is all it offers:
+  no Skip.
+- **The first screen has no boxes:** plain words, and "Swipe up to explore"
+  with a light passing over it, like a phone's lock screen.
+- **The drawings** (`views/drawings.mjs`, `styles/drawings.css`) picture each
+  case study and project from facts already on its page. They are diagrams and
+  say so; never add a step or a figure the page does not have.
+- **Headings are whole and layers still** while a page scrolls.
+- **Light / Dark:** `html[data-theme="light"]` flips the design tokens, so
+  every page follows. The mint bands keep their own tokens, and the story
+  player stays dark. The choice is one `localStorage` key, `site-theme`, read
+  before the first paint by the script in `design/parts/head.html` (it carries
+  over an old `v2-theme` once). Light mode is a soft paper, not white, with
+  dark green text that passes AA.
+
+A grid drawn as cells on a coloured ground (`gap: 1px`) shows that ground as a
+grey block wherever a row is not full. Give the last cell the whole row, as
+`.spec` does; the audit fails on empty cells.
+
+The build fails on a CSS rule nested inside another rule's braces
+(`checkCss`).
+
+## The keyboard
+
+### It opens on the desk
+
+Under the loader the page paints a
 picture of the desk at once (`.kbs-poster`, `assets/images/desk/`), and the live
 scene fades in over it in the same place, then the monitor lights up. The two
-must match, and `qa-v2` compares them. After any change to the desk, its
+must match, and `qa-keyboard` compares them. After any change to the desk, its
 lights or the opening camera, take the pictures again:
 
 ```
@@ -116,15 +167,22 @@ node scripts/build-site.mjs && node scripts/render-kb-poster.cjs && node scripts
 
 Lighthouse and PageSpeed draw WebGL on the CPU, so the start page scores about
 55 for performance there however fast it is on a real graphics card. Judge it by
-first and largest paint, and hold the normal version to the 90 / 95 targets.
+first and largest paint, and hold the quick read to the 90 / 95 targets.
 
 The scene compiles its shaders in the background before its first frame
 (`compileAsync`, in both scenes). A material added later than that stops the
 page while it compiles, so create materials while mounting.
 
+### The keys
+
 The keys are a table, `KEYS`, and the scroll order is `ORDER`, both in
 `design/keyboard/keys.mjs`. A new section needs a key there; `npm test` checks
-that every key leads somewhere.
+that every key leads somewhere. They sit where the owner drew them: the career
+on keys 1 to 8, oldest first, the projects on the arrow keys (which still step
+along the board when pressed), the pages on the number pad, Ask on the space
+bar, Let's connect on both Enters, the story's screen four keys wide. Letters
+are plain. The quick read takes the same numbers.
+
 Content keys show only a logo or icon. The company logos are SVGs in
 `assets/images/logos/` (`*-mark.svg`, `yapita-word.svg`, `aiesec.svg`): the
 official files where the company publishes one, otherwise traced or drawn
@@ -137,44 +195,46 @@ so the desk lamp and the bloom never push their whites into a glare; they
 keep their own colours in both themes. White tiles (`tile: true`) use the
 slightly lower `TILE_LEVEL`.
 
-v2's home scroll glides from stop to stop with Lenis and its Snap add-on
+The checkpoint key is marked by its backlight alone (the ring under it, the
+light on its sides and what it spills). Its logo stays at the resting
+brightness every key has: a brighter face plus the bloom washes logos out.
+Party mode (`kbApi.party(on)`) runs a rainbow across the backlights, the
+underglow and the mouse's light strip, never the logos; it is still under
+reduced motion.
+
+### Moving about
+
+The scroll glides from stop to stop with Lenis and its Snap add-on
 (MIT, `keyboard/glide.mjs`), not CSS scroll snap. One wheel gesture or
 one swipe moves exactly one stop: `glide.mjs` hands every wheel and touch event
 to the journey (`journey.mjs`), which says whether to step and spends the rest
 of the gesture (a coasting trackpad flick, a burst of wheel notches) until the
-glide has landed. `tests/journey.test.mjs` and `qa-v2` check both. Pages open in a sheet
-(`#panelBar` header with Close, then `#view`); its CSS classes are `sheet-*`
-because the pages already use `panel-*`. The résumé is
+glide has landed. `tests/journey.test.mjs` and `qa-keyboard` check both.
+
+**The board can be moved by hand** (`dragsBoard` in `stage.mjs`, `drag.mjs`), only once the camera is zoomed in on a key: never on the
+desk or in the top view (the owner's rule). A mouse drags the board itself. A
+finger on the board always swipes from key to key, at any angle, so on touch the
+board moves by the Move button (`#kbMove`): dragged, the board comes with it;
+tapped, a finger drags anywhere until Done. The camera only slides: its height
+and angle never change, and it stays where it is left (`grab`/`drag`/`release` in
+`kb-scene.mjs`, `roam` in `stage.mjs`). The nearest key lights up and shows its
+card, and scrolling goes on from it. `scripts/qa-drag.cjs` checks it
+(`QA_PART=mouse`, `touch` or `tablet`).
+
+Every new shape is checked by eye and by rule: `qa-drag` also fails when the
+card, the view options, the counter, the Move button and the dock overlap or
+leave the screen, from 320 to 1920 px.
+
+Pages open in a sheet (`#panelBar` header with Close, then `#view`); its CSS
+classes are `sheet-*` because the pages already use `panel-*`. The résumé is
 not a key: the bottom dock holds View résumé (left), the Ask bar (middle) and
-Top view (right) on every page.
+Top view (right) on every page. Top right (`#kbTools`) are the view options:
+Explore / Quick read, party mode, and light or dark, the last two switches
+(`role="switch"`, `aria-checked`). On phones the card shows the title, stats
+and link; the highlights sit behind See more (`.kb-card-more`), so the card
+stays under 40% of the screen.
 
-Top right on the keyboard (`#kbTools`) are the view options:
-- **Interactive / Normal**: Normal links to `normal.html`, which has no loader
-  and no desk intro (`body.normal-view`): it opens on the hero. Its header has a
-  Normal / Interactive switch (`.mode-switch`; Interactive goes back to the start
-  page in the same tab), and "Hear my story" sits in the menu drawer
-  (`#drawerStory`). `desk.html` still shows the homepage's older
-  opening, a loader and then a zoom into a drawn desk. Nothing links to it, but
-  the journey, performance and refinement checks cover it.
-- **Party** and **Light** are switches (`role="switch"`, `aria-checked`), each
-  with its own icon: a party popper, and a moon or sun in the thumb.
-- **Party mode**: `kbApi.party(on)` runs a rainbow across the key backlights,
-  the underglow and the mouse's light strip; the logos keep their colour. It
-  is still under reduced motion.
-- **Light / Dark mode**: `html[data-theme="light"]` flips the design tokens,
-  so every page follows. The mint bands keep their own tokens, and the story
-  player stays dark. The choice is shared by both versions: one
-  `localStorage` key, `site-theme`, read before the first paint by the script in
-  `design/parts/head.html` (it carries over an old `v2-theme` once). The normal
-  view has the same switch in its header (`#themeToggle`, in the menu drawer
-  as `#drawerTheme` under 420px). Light mode is a soft paper (`#E6E3DC`), not
-  white, with dark green text that passes AA. `kbApi.theme(light)` changes
-  only the room: the air, wall, floor, daylight and a lower bloom. The walnut,
-  the felt mat, the keycaps, the monitor and the mouse keep their own
-  materials, as real ones would in a brighter room. Audit either page in
-  light mode with `QA_THEME=light`.
-
-Run any colour change through a contrast check in both themes.
+### The scene
 
 The desk scene aims to look photographed, not drawn: tapered keycaps with a
 grain in their roughness, a walnut desk top on steel legs (with a floor and a
@@ -189,132 +249,45 @@ typed letter by letter, then the name, the role and "Metacognist &
 Philomath" (`setScreen` and `drawHero` in
 `kb-scene.mjs`, text from `HERO` in `keyboard/stage.mjs`). It has no buttons or small
 text, since nothing on it can be clicked. Phones and tablets get a larger
-layout (`HERO_LAYOUT.compact`); `qa-v2` keeps its smallest type at 11.5 CSS
+layout (`HERO_LAYOUT.compact`); `qa-keyboard` keeps its smallest type at 11.5 CSS
 px or more on screen. A checkpoint's screen replaces it while the camera is
 on that key.
 
-The checkpoint key is marked by its backlight alone (the ring under it, the
-green on its sides and the light it spills). Its logo stays at the resting
-brightness every key has: a brighter face plus the bloom washes logos out.
-The small light that follows the active key sits at plate height for the
-same reason. Party mode colours the backlight, never the logos.
-
-On phones the checkpoint card shows the title, stats and link; the
-highlights sit behind a See more button (`.kb-card-more`), so the card stays
-under 40% of the screen and the visitor has room to scroll. Desktop shows
-everything.
+`kbApi.theme(light)` changes only the room: the air, wall, floor, daylight and
+a lower bloom. The walnut, the felt mat, the keycaps, the monitor and the mouse
+keep their own materials, as real ones would in a brighter room.
 
 The mouse is modelled in code (`buildMouse`): an ergonomic right-handed
 shell about 120 mm long, button seams, rubber side grips, a ribbed wheel that
 turns a notch each time the page steps a checkpoint, and a thin light strip
 at the back. No free model was realistic enough and unbranded.
 
-The header holds the name (left) and, on the right, Hear my story (or the
-version switch), Let's connect, the theme switch and Menu. Every section
-(Home, Work, Experience, About, résumé, Contact) is in the menu drawer
-(`MENU` in `content/sections.mjs`, built by `normal/menu.mjs`), at every width. There is no location or clock
-HUD. The footer still lists the main pages from `NAV`, beside it.
+## The quick read
 
-The rating ride's far valley is a CC0 photograph
-(`assets/images/places/himalaya-trek-backdrop.webp`, see its CREDITS) on a
-ring round the rider. While the 3D ride loads, the stage shows that photo
-and "Starting the engine…", never the drawn bike. The bike is a generic
-390-class adventure bike: no maker's name, logo or livery, and no images from
-a maker's website.
-
-## The redesign (`/new.html`, `/new-read.html`)
-
-A second look for the same site, made with the unslop skill and kept beside
-the current pages until the owner picks one. It adds nothing to the current
-pages: it has its own templates and entry modules in `design/new/`, and lays
-`design/styles/new.css` (both), `new-read.css` and `new-keyboard.css` over the
-shared styles. Content, sections and features are the shared ones.
-
-- **Its world is the desk:** warm neutrals, the green as the only accent,
-  Instrument Sans (bundled, OFL), sentence case, no glows or shadows. A
-  company is shown by its own logo; pictures of the keyboard belong to the
-  keyboard alone (the owner's rule), so never use one to stand for a job.
-- **The strongest work comes first:** `design/new/order.mjs` is the board's
-  order there. The trip is one card on the quick read, with its own page.
-- **The board** (`new/board.mjs`) moves the shared keys to where the owner drew
-  them: the career on keys 1 to 8, oldest first, the projects on the arrow keys
-  (which still step along the board when pressed), Ask on the space bar, Let's
-  connect on both Enters, the story's screen four keys wide, plain keys in
-  graphite. Letters are plain. The quick read takes the same numbers. After a
-  change to it, take its opening pictures again:
-  `QA_PAGE=new.html node scripts/render-kb-poster.cjs`.
-- **The board can be moved by hand** (`dragsBoard` in `stage.mjs`, `drag.mjs`, on by
-  `drag` in `NEW_LOOK`), only once the camera is zoomed in on a key: never on the
-  desk or in the top view (the owner's rule). A mouse drags the board itself. A
-  finger on the board always swipes from key to key, at any angle, so on touch the
-  board moves by the Move button (`#kbMove`): dragged, the board comes with it;
-  tapped, a finger drags anywhere until Done. The camera only slides: its height
-  and angle never change, and it stays where it is left (`grab`/`drag`/`release` in
-  `kb-scene.mjs`, `roam` in `stage.mjs`). The nearest key lights up and shows its
-  card, and scrolling goes on from it. `scripts/qa-drag.cjs` checks it
-  (`QA_PART=mouse`, `touch` or `tablet`).
-- **Icons are one filled, coloured family**, Microsoft's Fluent (MIT), in
-  `assets/images/icons/` (`LICENSE.md` there says which were painted to match).
-  Use them for every key, button and drawing (`new/icons.mjs`); never an
-  outlined icon, and never in place of a company's logo.
-- **Cordelia and Chat360 wear their company's colours** on the keyboard version
-  alone: the card, the page and the key's light (`styles/brands.css`,
-  `data-brand`). The quick read keeps the portfolio's own.
-- **The loader** is the voice wave with a line from the owner's work
-  (`core/loader.js`, `styles/loader.css`), the one `desk.html` uses. On
-  `new.html` it stays until the board is up (`data-min`, `data-max`), only
-  over the front (`data-home`), and the monitor lights up as it lifts
-  (`startStage(curtain)`). View résumé is all it offers: no Skip, on either page.
-- **The first screen has no boxes:** plain words, and "Swipe up to explore"
-  with a light passing over it, like a phone's lock screen.
-- **The drawings** (`new/drawings.mjs`, `styles/new-drawings.css`) picture each
-  case study and project from facts already on its page. They are diagrams and
-  say so; never add a step or a figure the page does not have.
-- **`data-calm`** on the body keeps headings whole and layers still while
-  scrolling. **`data-one-tab`** keeps the site's own links in the same tab.
-- **Every new shape is checked by eye and by rule:** `qa-drag` also fails when the
-  card, the view options, the counter, the Move button and the dock overlap or
-  leave the screen, from 320 to 1920 px.
-- `scripts/qa-new.cjs` checks what only it does; `QA_PAGE=new.html` and
-  `QA_PAGE=new-read.html` run the audit on it, and `qa-reveals` covers it.
+The home page (`read/home.mjs`) answers a hiring manager in order: who this is,
+the three jobs that matter, what can be opened, the whole path, the person, and
+how to get in touch. The header has the main pages, the Explore / Quick read
+switch and the theme; Menu lists every section (`MENU` in
+`content/sections.mjs`, built by `read/menu.mjs`). The keys the page names
+really work. The experience page shows its roles as a route strip
+(`routeStrip`). The solo trip pins and scrolls sideways above 760 px and stacks
+below it.
 
 ## Masters' Union, and the early roles
 
-The M key opens `#/masters-union` (`views/masters.mjs`): the programme and the
+The 8 key opens `#/masters-union` (`views/masters.mjs`): the programme and the
 projects made during it, nothing else. College Fest and AIESEC, which have no
 case study, open `#/role/...` (`views/role.mjs`). The owner is in Gurugram and
 the programme ends in September 2027 (`PROFILE.base`, `career.mjs`). The market
-research agent is named but not described: its page says so until he writes it.
-
-A grid drawn as cells on a coloured ground (`gap: 1px`) shows that ground as a
-grey block wherever a row is not full. Give the last cell the whole row, as
-`.spec` does; the audit fails on empty cells.
-
-## Finding your way (normal view)
-
-The homepage has a section map built from its sections at render time
-(`normal/page-map.mjs`; `.pagemap` at 1180 px and up, `.mappill` below). The
-capability map (`features/capability-map.mjs`) is a different thing. Search
-(`normal/search.mjs`) opens
-with Cmd/Ctrl+K, `/`, the header button or the menu's "Search this site". The
-experience page shows its roles as a route strip (`routeStrip`). The solo trip
-pins and scrolls sideways above 760 px and stacks below it.
-
-The build fails on a CSS rule nested inside another rule's braces
-(`checkCss`).
-
-The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
-use a different browser binary.
-
-On `desk.html`, the overview renders the page scaled down *inside* the monitor for
-the length of the intro, so anything measured before the spacer is spent
-reports the preview's dimensions rather than the layout's. The audit already
-scrolls past it; new checks must too.
+research agent is named but not described: its page says so until the owner writes it.
 
 ## What the host answers with
 
 `scripts/build-site.mjs` also writes `docs/404.html` and `docs/robots.txt`.
 `vercel.json` sets the caching and the safety headers for every response.
+
+The scripts use Playwright's own Chromium; set `CHROMIUM_EXECUTABLE_PATH` to
+use a different browser binary.
 
 ## Content
 
@@ -342,10 +315,10 @@ Whenever creating or updating a PR:
 
 ## Footer ride (ratings)
 
-The normal version's footer, and the keyboard's `#/rate`, have a rev-to-rate
+The quick read's footer, and the keyboard's `#/rate`, have a rev-to-rate
 motorbike (`features/ride.mjs`). It is drawn in 3D by `scenes/ride-scene.mjs`,
-fetched only when the ride nears the screen, so three.js stays off the normal
-version's first load. The drawn SVG ride (`features/ride-drawing.mjs`) is the
+fetched only when the ride nears the screen, so three.js stays off the quick
+read's first load. The drawn SVG ride (`features/ride-drawing.mjs`) is the
 fallback for reduced motion or no WebGL. Ratings are POSTed as `text/plain` JSON to the assistant
 Worker's `/api/feedback` route (`rag/worker/src/ratings.mjs`). That route keeps
 them in the `portfolio-feedback` KV namespace, which the deploy workflow
@@ -358,6 +331,13 @@ The owner reads ratings in either of two places:
 
 When nothing is stored yet, the site keeps unsent ratings in localStorage and
 retries them (`features/rating-outbox.mjs`).
+
+The rating ride's far valley is a CC0 photograph
+(`assets/images/places/himalaya-trek-backdrop.webp`, see its CREDITS) on a
+ring round the rider. While the 3D ride loads, the stage shows that photo
+and "Starting the engine…", never the drawn bike. The bike is a generic
+390-class adventure bike: no maker's name, logo or livery, and no images from
+a maker's website.
 
 ## Story mode
 

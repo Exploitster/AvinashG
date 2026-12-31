@@ -31,7 +31,7 @@ export function viewAbout() {
     '<p class="lede rv">I am Avinash. My curiosity takes me across design, technology, business and human behaviour. ' +
     'Each role has added another lens to how I understand people and make decisions. What connects those experiences ' +
     'is a desire to understand the customer, listen to the team and keep questioning my own assumptions.</p>' +
-    '</div>' + portraitMarkup(false) + '</section>' +
+    '</div>' + portraitMarkup() + '</section>' +
     '<section class="journey-sec">' + secHead("my development", "What each experience changed in how I think",
       "A road, not a ladder. Scroll and ride it: each checkpoint is what I learnt there and how my point of view moved.") +
     chaptersHtml + '</section>' +

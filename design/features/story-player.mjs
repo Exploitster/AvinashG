@@ -424,7 +424,11 @@ export function startStory() {
   document.addEventListener("webkitfullscreenchange", svFullChange);
   svScrubBind();
 
-  Array.prototype.forEach.call(document.querySelectorAll("[data-story]"), function (b) { b.addEventListener("click", storyOpen); });
+  // heard on the document: the pages that hold these buttons are drawn later
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-story]");
+    if (b) { b.focus({ preventScroll: true }); storyOpen(); }
+  });
   el("storyClose").addEventListener("click", storyClose);
   el("storyScript").addEventListener("click", function (e) {
     var b = e.target.closest("[data-jump]");

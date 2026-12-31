@@ -15,7 +15,7 @@ function switches() { return Array.prototype.slice.call(document.querySelectorAl
 function paint() {
   switches().forEach(function (b) { b.setAttribute("aria-checked", isLight() ? "true" : "false"); });
   var meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute("content", isLight() ? "#e6e3dc" : "#000000");
+  if (meta) meta.setAttribute("content", isLight() ? "#f4f0e9" : "#161412");
 }
 switches().forEach(function (b) { b.addEventListener("click", function () { setTheme(!isLight()); }); });
 paint();

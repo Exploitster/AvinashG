@@ -3,10 +3,10 @@
 A portfolio built as a connected narrative rather than a list of unrelated
 pages: an opening desk scene the site grows out of, then Story → Experience →
 case studies → Thinking → Lab → Beyond, with each case study linking forward
-into related work and back into a shared capability map. An assistant on the
-overview answers questions using only what the site already publishes.
+into related work and back into a shared capability map. An assistant on
+every page answers questions using only what the site already publishes.
 
-Live at **https://expoitster.github.io/AvinashG/**
+Live at **https://www.avinashg.tech/**
 
 ## How it is built
 
@@ -14,10 +14,10 @@ Plain JavaScript modules, CSS and HTML templates in `design/`, no framework.
 One script bundles them into static pages:
 
 - **`/`** — the start page: the whole site on one 3D keyboard.
-- **`/normal.html`** — the normal version, as pages.
+- **`/quick-read.html`** — the quick read: the same content as pages.
 
 Both draw the same sections from the same content, so a change is made once.
-What only one of them has is in `design/keyboard/` or `design/normal/`.
+What only one of them has is in `design/keyboard/` or `design/read/`.
 [`AGENTS.md`](AGENTS.md) says where everything is.
 
 ```bash

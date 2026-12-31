@@ -1,12 +1,13 @@
 import { WORK } from "../content/work.mjs";
+import { buildMap } from "../features/capability-map.mjs";
+import { contactGrid } from "./contact.mjs";
+import { featuredWork, liveRows } from "./featured.mjs";
 import { secHead } from "./parts.mjs";
 import { esc } from "../core/dom.mjs";
-import { contactGrid } from "./contact.mjs";
 
-/* every case study as a card, then the way to talk about them; the head
-   above them is the page's own */
-export function workIndex(head) {
-  return '<section>' + head +
+/* every case study as a card, then the way to talk about them */
+function workIndex() {
+  return '<section>' + secHead("All work", "Every case study") +
     '<div class="results work-index">' + WORK.map(function (w) {
       return '<a class="rcard rv" href="#/work/' + w.slug + '"><span class="rcard-label">' + esc(w.org + " · " + w.role) +
         '</span><h3>' + esc(w.title) + '</h3><p>' + esc(w.line) + '</p><div class="rcard-figs">' + w.metrics.slice(0, 3).map(function (m) {
@@ -16,6 +17,8 @@ export function workIndex(head) {
 }
 
 export function viewWork() {
-  return workIndex(secHead("Work", "Selected work. Real decisions and outcomes.",
-    "Enterprise Voice AI, digital customer experiences and end-to-end business ownership."));
+  return '<section>' + secHead("Work", "Three jobs, and what changed") + featuredWork() + '</section>' +
+    '<section>' + secHead("Live", "Products you can open", "Live on the web, not screenshots.") + liveRows() + '</section>' +
+    '<section>' + secHead("Capability", "What each project used", "Pick a project to see the skills it put to work.") + '<div>' + buildMap() + '</div></section>' +
+    workIndex();
 }

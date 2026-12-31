@@ -7,7 +7,7 @@ import { fetchGsap } from "../motion/gsap.mjs";
 import { startAsk, askBar, askBind } from "../features/ask.mjs";
 import { startStory } from "../features/story-player.mjs";
 import "../features/page-links.mjs";
-import "../features/spotlight.mjs";
+import "../features/copy-email.mjs";
 import { renderFooter } from "../views/footer.mjs";
 import { atHome, startStage, setParty } from "./stage.mjs";
 import { startInput } from "./input.mjs";
@@ -18,9 +18,8 @@ startStory();
 startMotion();
 renderFooter("3D hands:");
 
-// the Ask bar, fixed at the bottom; not a scroll scene, so nothing moves it
 el("kbAsk").innerHTML = askBar().replace(" data-scene", "").replace('<div class="rv">', "<div>");
-askBind();
+askBind("Ask about my work");
 el("kbTopBtn").addEventListener("click", topView);
 el("panelClose").addEventListener("click", closePage);
 el("kbParty").addEventListener("click", function () {
@@ -30,9 +29,15 @@ el("kbParty").addEventListener("click", function () {
 });
 
 startInput(closePage);
-startStage();
-// GSAP moves the pages, not the board: a visitor who lands on the board gets
-// it in the background, one who lands on a page waits the moment it takes
+/* the voice-wave loader (core/loader.js) stays until the board is up; the
+   monitor lights up as it lifts */
+var loader = window.__vload;
+(function wait() {
+  if (/\bkb-(ready|flat|panel)\b/.test(document.body.className)) loader.ready = true;
+  else setTimeout(wait, 100);
+})();
+startStage(loader.done ? null : function (lift) { loader.cbs.push(lift); });
+// the board first, GSAP behind it; a visitor who lands on a page waits the moment it takes
 if (reduceMotion) startRouter(pages);
 else if (atHome()) {
   startRouter(pages);

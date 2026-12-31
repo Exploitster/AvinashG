@@ -4,7 +4,7 @@
  * (plus anything dropped in rag/sources/*.txt — extracted PDF text) with a
  * Gemini embedding attached to each chunk.
  *
- * Site text is captured by actually rendering the normal version (docs/normal.html) with
+ * Site text is captured by actually rendering the quick read (docs/quick-read.html) with
  * Playwright and reading #view per route, so the index can never drift from
  * what a visitor actually sees (no re-implementing the SPA's templates).
  *
@@ -50,7 +50,10 @@ const ROUTES = [
   { path: "/work/nosh-house", title: "Case study: Nosh House" },
   { path: "/work/yapita-health", title: "Case study: Yapita Health" },
   { path: "/work/events-fusion", title: "Case study: Events Fusion" },
-  { path: "/masters-union", title: "Masters' Union: programme and projects" }
+  { path: "/masters-union", title: "Masters' Union: programme and projects" },
+  { path: "/trip", title: "Solo trip: Mumbai to Kasol" },
+  { path: "/role/aiesec", title: "Early role: AIESEC" },
+  { path: "/role/college-fest", title: "Early role: college fest" }
 ];
 
 const CHUNK_SIZE = 1100;
@@ -63,7 +66,7 @@ async function renderRoutes() {
   const pages = [];
 
   for (const r of ROUTES) {
-    await page.goto(`${base}normal.html#${r.path}`, { waitUntil: "load" });
+    await page.goto(`${base}quick-read.html#${r.path}`, { waitUntil: "load" });
     await page.waitForFunction(
       () => (document.getElementById("view")?.innerText || "").trim().length > 40,
       null, { timeout: 5000 }

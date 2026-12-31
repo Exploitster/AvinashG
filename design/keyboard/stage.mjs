@@ -4,7 +4,7 @@ import { isLight, onTheme } from "../core/theme.mjs";
 import { PROFILE } from "../content/profile.mjs";
 import { EXPERIMENTS } from "../content/lab.mjs";
 import { storyOpen } from "../features/story-player.mjs";
-import { ICONS, KEYS, ORDER, keyById, keyCap, keyName, roleInfo } from "./keys.mjs";
+import { KEYS, ORDER, keyById, keyCap, keyName, roleInfo } from "./keys.mjs";
 import { cardHtml } from "./cards.mjs";
 import { createJourney } from "./journey.mjs";
 import { createDrag } from "./drag.mjs";
@@ -28,7 +28,6 @@ var unit = { w: 0, h: 0 };
 var dark = false;         // the monitor waits for a loader to lift
 var drag = createDrag();  // a press on the board or its Move button, until it is a tap or a drag
 var roam = null;          // the view dragged off the path: { y: the scroll it belongs to, held }
-var look = null;          // how the 3D board is made, where it is not the usual one
 
 export function atHome() { return (window.location.hash || "#/") === "#/"; }
 export function openedWith() { return opened; }
@@ -101,8 +100,8 @@ export function goTo(stop) {
 export function gliding() { return !!glide; }
 
 /* ---------- what is on show: the card, the monitor, the progress line ---------- */
-/* the monitor's first screen is the normal version's hero, in its words, cut
-   to what reads on a monitor across the desk: no buttons, no paragraph */
+/* the monitor's first screen is who he is, cut to
+   what reads on a monitor across the desk: no buttons, no paragraph */
 var HERO = { home: true, headline: "I take AI products from zero to one.", name: "Avinash Garudapalli", role: "AI Product Manager", tag: "Metacognist & Philomath" };
 function screenAt(i) {
   if (i < 0) return HERO;
@@ -155,7 +154,7 @@ function letGoIn(ms) {
    board comes with it; tapped, a finger drags the board anywhere until Done. */
 var moving = false;       // Move was tapped: fingers drag, and do not swipe
 var MOVE_LABEL = "Move the keyboard: drag this button, or press it and drag anywhere";
-function canDrag() { return !!(look && look.drag && scene && atHome() && journey.pathAt(window.scrollY) > 1.6); }
+function canDrag() { return !!(scene && atHome() && journey.pathAt(window.scrollY) > 1.6); }
 function endRoam() {
   if (!roam) return;
   roam = null;
@@ -344,12 +343,12 @@ function mount3d() {
   Promise.all([import("../scenes/kb-scene.mjs"), import("./glide.mjs")]).then(function (loaded) {
     startGlide = loaded[1].startGlide;
     return loaded[0].mount({
-      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: dark ? { off: true } : screenAt(-1), light: isLight(), party: party, look: look,
+      canvas: el("kbCanvas"), base: "images/", checkpoints: ORDER, screen: dark ? { off: true } : screenAt(-1), light: isLight(), party: party,
       maxDpr: window.innerWidth <= 760 ? 1.5 : 1.75,
       keys: KEYS.map(function (k) {
         return { id: k.id, code: k.code, kind: k.kind, logo: (k.pic || k.logo || "").replace(/^images\//, "") || null, tile: k.tile, mark: k.mark, glow: k.glow, pic: !!k.pic,
           // on the number row and the arrows, what is printed stays in the corner
-          corner: /^(Digit|Arrow)/.test(k.code) ? keyCap(k) : null, icon: k.icon ? ICONS[k.icon] : null, label: k.kind === "nav" || k.kind === "action" ? k.label : null };
+          corner: /^(Digit|Arrow)/.test(k.code) ? keyCap(k) : null, label: k.kind === "nav" || k.kind === "action" ? k.label : null };
       }),
       onHover: function (id) { hovered = id; refreshCard(); },
       // touch has no hover: a tap shows the card and opens the key together
@@ -360,7 +359,7 @@ function mount3d() {
   }).then(function (api) {
     if (flat) { api.destroy(); return; }
     scene = api;
-    if (look && look.drag) startDrag();
+    startDrag();
     window.__kb = api; // for the QA scripts
     document.body.classList.add("kb-ready");
     show();
@@ -384,11 +383,8 @@ function resize() {
 }
 
 /* once, at start: the stage outlives every page. curtain, if there is one,
-   takes a function to call when it has lifted: the monitor lights up then.
-   made: how the 3D board is made (new/board.mjs), if not the usual way;
-   its drag lets the visitor drag it */
-export function startStage(curtain, made) {
-  look = made || null;
+   takes a function to call when it has lifted: the monitor lights up then. */
+export function startStage(curtain) {
   if (curtain) {
     dark = true;
     curtain(function () { dark = false; if (scene && at < 0) scene.setScreen(screenAt(-1)); });

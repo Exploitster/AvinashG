@@ -1,16 +1,16 @@
 import { EXPERIMENTS } from "../content/lab.mjs";
 import { siteById } from "../content/products.mjs";
 import { brandMark, orgLogo } from "./products.mjs";
+import { projectDrawing } from "./drawings.mjs";
 import { secHead } from "./parts.mjs";
 import { esc } from "../core/dom.mjs";
 
 /* Masters' Union: the programme, and what he has built during it. Only
-   that; the whole career has a page of its own. picture: draws a project,
-   on a page that has drawings. */
-export function viewMasters(picture) {
+   that; the whole career has a page of its own. */
+export function viewMasters() {
   var projects = EXPERIMENTS.map(function (e, i) {
     var site = e.site && siteById(e.site);
-    return '<article class="mu-project rv">' + (picture ? picture(e.title) : "") +
+    return '<article class="mu-project rv">' + projectDrawing(e.title) +
       '<div class="mu-text"><p class="mu-status">' + esc(e.status.charAt(0).toUpperCase() + e.status.slice(1)) + '</p><h3>' + esc(e.title) + '</h3>' +
       '<p>' + esc(e.approach) + '</p>' +
       (e.parts.length ? '<div class="chips">' + e.parts.map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join("") + '</div>' : "") +

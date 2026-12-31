@@ -1,11 +1,11 @@
 /* =========================================================
-   v2: THE KEYBOARD - the whole site on one desktop keyboard.
+   THE KEYBOARD - the whole site on one desktop keyboard.
    The keyboard is fixed behind everything; the home route is a
    runway the page scrolls over, and every other route opens as a
    glass panel above the dimmed keyboard.
    ========================================================= */
 html, body { background: #000; }
-/* v2 has no top bar, so the space the pages kept for it closes up */
+/* the keyboard has no top bar, so the space the pages kept for it closes up */
 body { --topbar-h: 8px; }
 html.kb-snap { scroll-snap-type: y mandatory; }
 html.lenis, html.lenis body { height: auto; }

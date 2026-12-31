@@ -10,7 +10,7 @@ contact section instead of guessing.
 Two parts:
 
 - **`scripts/build-rag-index.mjs`** — offline builder. Renders every route of
-  `docs/normal.html` with Playwright (so the index matches what a visitor
+  `docs/quick-read.html` with Playwright (so the index matches what a visitor
   actually sees, not a hand-copied version of it), chunks the text, embeds
   each chunk with Gemini, and writes `worker/src/index-data.json`.
 - **`worker/`** — a Cloudflare Worker that embeds the visitor's question,

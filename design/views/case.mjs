@@ -6,10 +6,10 @@ import { secHead } from "./parts.mjs";
 import { esc } from "../core/dom.mjs";
 import { labMarkup } from "../features/latency-lab.mjs";
 import { caseSummary, caseDepth, CASE_SITE } from "../content/case-notes.mjs";
+import { caseDrawing } from "./drawings.mjs";
 import { viewMissing } from "./missing.mjs";
 
-/* picture: draws the work under the head, on a page that has drawings */
-export function viewCase(slug, picture) {
+export function viewCase(slug) {
   var w = byWork(slug);
   if (!w) return viewMissing();
   var liveSite = CASE_SITE[slug] ? siteById(CASE_SITE[slug]) : null;
@@ -63,7 +63,7 @@ export function viewCase(slug, picture) {
         '<div><dt>location</dt><dd>' + esc(w.where) + '</dd></div>' +
         '<div><dt>team</dt><dd>' + esc(w.team) + '</dd></div>' +
       '</dl>' +
-    '</div>' + (picture ? picture(slug) : '') +
+    '</div>' + caseDrawing(slug) +
     '<section class="case-overview" aria-label="Case study at a glance">' + caseSummary(w) + caseDepth(w) + '</section>' +
 
     '<section>' +

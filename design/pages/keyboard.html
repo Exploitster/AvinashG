@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <!-- include ../parts/head.html -->
-<!-- Old links: ?view=normal was the normal version before it had its own page. -->
-<script>if (/[?&]view=normal(&|$)/.test(location.search)) location.replace("normal.html" + location.hash);</script>
+<!-- Old links: ?view=normal was the quick read before it had its own page. -->
+<script>if (/[?&]view=normal(&|$)/.test(location.search)) location.replace("quick-read.html" + location.hash);</script>
 <link rel="stylesheet" href="../styles/document.css">
 <link rel="stylesheet" href="../styles/base.css">
 <link rel="stylesheet" href="../styles/bands.css">
@@ -29,6 +29,11 @@
 <link rel="stylesheet" href="../styles/light.css">
 <link rel="stylesheet" href="../styles/light-keyboard.css">
 <link rel="stylesheet" href="../styles/touch.css">
+<link rel="stylesheet" href="../styles/look.css">
+<link rel="stylesheet" href="../styles/drawings.css">
+<link rel="stylesheet" href="../styles/loader.css">
+<link rel="stylesheet" href="../styles/look-keyboard.css">
+<link rel="stylesheet" href="../styles/brands.css">
 <script type="module" src="../keyboard/main.mjs"></script>
 <!-- The keyboard is the page, so its scene starts downloading at once, but
      only where it can run: with reduced motion or no WebGL the flat keyboard
@@ -46,7 +51,15 @@ if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
 }
 </script>
 </head>
-<body>
+<body class="look">
+<!-- The voice wave, with a line from his own work to read while the 3D loads. -->
+<div class="vload" id="vload" data-home data-min="2600" data-max="15000" aria-label="Loading">
+  <div class="vload-wave" id="vloadWave" aria-hidden="true"></div>
+  <p class="vload-fact" id="vloadFact" aria-live="polite" aria-atomic="true"></p>
+  <p class="vload-name">Avinash Garudapalli<span>AI Product Manager</span></p>
+  <div class="vload-actions"><a target="_blank" rel="noopener noreferrer" href="{{resumeUrl}}">View résumé</a></div>
+</div>
+<script src="../core/loader.js"></script>
 <div class="backdrop" aria-hidden="true"></div>
 <div class="rail" id="rail" aria-hidden="true"></div>
 <a class="skip-link" href="#view" id="skipContent">Skip to main content</a>

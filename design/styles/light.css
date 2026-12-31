@@ -36,11 +36,11 @@ html[data-theme="light"] .story-scrim {
   --paper: #F5F5F7; --dim: #A9B1AD; --dim-2: #8E9793; --signal: #79B397; --signal-deep: #4E8A6B; --data: #B3D7C4; --data-deep: #5F9E83;
   --signal-rgb: 121, 179, 151; --data-rgb: 169, 227, 200;
 }
-html[data-theme="light"] .hero-act.primary, html[data-theme="light"] .skip-link, html[data-theme="light"] .sl-orb { color: #fff; }
+html[data-theme="light"] .hero-act.primary, html[data-theme="light"] .skip-link { color: #fff; }
 html[data-theme="light"] .band .hero-act.primary { color: var(--ground); }
 html[data-theme="light"] .sysnode, html[data-theme="light"] .syscap { background: var(--panel); border-color: var(--rule); }
 html[data-theme="light"] .sysmap-wires .wire { stroke: var(--rule-2); }
-html[data-theme="light"] .hs-tag { background: var(--panel); }
+
 html[data-theme="light"] .seg { border-right-color: rgba(230, 227, 220, .85); }
 html[data-theme="light"] .seg.s-net, html[data-theme="light"] .budget-legend i.s-net { background: #5d6661; }
 html[data-theme="light"] .ro { box-shadow: 0 10px 24px -14px rgba(16, 24, 20, .28), 0 1px 3px rgba(16, 24, 20, .1); }

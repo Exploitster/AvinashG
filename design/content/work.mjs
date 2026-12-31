@@ -349,12 +349,7 @@ export var WORK = [
 export var RESULT_CARDS = [
   {
     slug: "chat360",
-    label: "Associate PM \u00b7 Chat360",
     head: "Enterprise Voice AI, zero to one, at half the latency",
-    figures: [
-      { v: "-50%", k: "Voice latency" },
-      { v: "5", k: "Channels shipped" }
-    ],
     snapshot: [
       "Led the 0-to-1 launch and its go-to-market with a 10-member cross-functional team.",
       "Found the real latency bottleneck across STT, the model and TTS instead of blaming a vendor.",
@@ -364,12 +359,7 @@ export var RESULT_CARDS = [
   },
   {
     slug: "cordelia-cruises",
-    label: "Product Analyst \u00b7 Cordelia Cruises",
     head: "A cruise line\u2019s app, rebuilt, and AI across support and sales",
-    figures: [
-      { v: "-50%", k: "Churn" },
-      { v: "-20%", k: "Support tickets" }
-    ],
     snapshot: [
       "Redesigned the app and web UI/UX end to end: churn down 50%, top line up 10–12%.",
       "Built a centralized CMS so content is published once and distributed everywhere.",
@@ -379,13 +369,7 @@ export var RESULT_CARDS = [
   },
   {
     slug: "nosh-house",
-    site: "noshhouse",
-    label: "Founder \u00b7 Nosh House Cafe",
     head: "A family cafe, taken to break-even in nine months",
-    figures: [
-      { v: "+50%", k: "MRR growth" },
-      { v: "9 mo", k: "To operational break-even" }
-    ],
     snapshot: [
       "Took over a family cafe and owned the whole P&L, not just a product surface.",
       "Rebuilt the customer journey end to end: QR ordering, cart, payments, Petpooja at the back.",

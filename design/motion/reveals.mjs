@@ -45,47 +45,6 @@ export function setupReveals() {
   });
 }
 
-/* Keep the complete heading in layout; reveal real letters using opacity
-   so typing never changes line wrapping or moves surrounding sections.
-   The letters wait as a faint ghost, so a heading reads at once; typing
-   takes about half a second and happens once per visit to a page. */
-var typedHeadings = {};
-function typeHeadingIn(node, delay) {
-  if (!hasGsap() || reduceMotion || node.getAttribute('data-typed') === 'true') return null;
-  if (document.body.hasAttribute('data-calm')) return null; // a page that wants its headings whole
-  var text = (node.textContent || '').trim();
-  if (!text || text.length > 90) return null;
-  node.setAttribute('data-typed', 'true');
-  var seenKey = (window.location.hash || '#/') + '|' + text;
-  if (typedHeadings[seenKey]) return null;
-  typedHeadings[seenKey] = true;
-  if (!node.hasAttribute('aria-label')) node.setAttribute('aria-label', text);
-  var walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
-  var textNodes = [], current, letters = [];
-  while ((current = walker.nextNode())) textNodes.push(current);
-  textNodes.forEach(function (textNode) {
-    var fragment = document.createDocumentFragment();
-    Array.from(textNode.nodeValue).forEach(function (character) {
-      if (/\s/.test(character)) { fragment.appendChild(document.createTextNode(character)); return; }
-      var letter = document.createElement('span');
-      letter.textContent = character;
-      letter.setAttribute('aria-hidden', 'true');
-      letter.style.opacity = '.18';
-      letters.push(letter);
-      fragment.appendChild(letter);
-    });
-    textNode.parentNode.replaceChild(fragment, textNode);
-  });
-  return window.gsap.to(letters, {
-    opacity: 1,
-    duration: 0.1,
-    stagger: Math.min(0.018, 0.45 / Math.max(1, letters.length)),
-    delay: delay || 0,
-    ease: 'power1.out',
-    overwrite: 'auto'
-  });
-}
-
 /* The GSAP form of the same behaviour. Two things it buys over the observer:
    the offsets live in one place instead of being split between a CSS rule
    and a rootMargin, and ScrollTrigger recomputes them on resize, which the
@@ -133,27 +92,16 @@ function setupRevealsGsap(items) {
     else if (n.classList.contains("rv-scale")) { from.y = 26; from.scale = 0.975; }
     else from.y = 30;
 
-    // A heading inside this block types in as the block rises. Queried once
-    // here rather than given its own observer, so the two stay in step.
-    var head = n.matches("h1, h2, h3, .sec-title") ? n : n.querySelector("h1, h2, h3, .sec-title");
-
     // Already on screen: show it now, with no scroll trigger at all. The
     // first frame is never blank.
     if (n.getBoundingClientRect().top < window.innerHeight * 0.96) {
       n.classList.add("in");
       revealTweens.push(window.gsap.from(n, from));
-      if (head) { var t0 = typeHeadingIn(head, delay + 0.1); if (t0) revealTweens.push(t0); }
       return;
     }
 
     n.classList.add("in");
     from.scrollTrigger = { id: "rv", trigger: n, start: "top 94%", once: true };
-    if (head) {
-      from.onStart = function () {
-        var t = typeHeadingIn(head, 0.08);
-        if (t) revealTweens.push(t);
-      };
-    }
     revealTweens.push(window.gsap.from(n, from));
   });
 }

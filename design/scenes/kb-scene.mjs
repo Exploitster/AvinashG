@@ -130,7 +130,7 @@ function drawFace(ctx, x, y, w, h, edge, face = "#060707") {
 /* ---------- the module ---------- */
 export async function mount(opts) {
   // look: storyWidth, the story screen's width in keys; cap and face, the plain keys' colours; content, the other keys' faces
-  const look = Object.assign({ storyWidth: 2, cap: 0x070808, face: "#060707", content: "#060707" }, opts.look);
+  const look = { storyWidth: 4, cap: 0x0f1112, face: "#131516", content: "#0d0f10" };
   const { canvas: el, keys: special = [], checkpoints = [], base = "", onHover = () => {}, onPick = () => {}, onLost = () => {}, onRest = () => {} } = opts;
   const renderer = new WebGLRenderer({ canvas: el, antialias: true, alpha: false, powerPreference: "high-performance" });
   // the pixel ratio steps down on a machine that cannot keep up (see the frame loop)

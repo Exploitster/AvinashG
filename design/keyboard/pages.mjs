@@ -1,58 +1,25 @@
-import { EXPERIMENTS } from "../content/lab.mjs";
-import { RECENT } from "../content/trip.mjs";
 import { el, esc } from "../core/dom.mjs";
 import { rideShow } from "../features/ride.mjs";
-import { resultCards } from "../features/result-cards.mjs";
 import { storyVideo } from "../features/story-video.mjs";
-import { buildMap } from "../features/capability-map.mjs";
-import { secHead, bentoCells } from "../views/parts.mjs";
-import { liveCards } from "../views/products.mjs";
-import { workIndex } from "../views/work.mjs";
-import { viewLab } from "../views/lab.mjs";
-import { tripJourney } from "../views/trip.mjs";
 import { homeHtml, logoHtml } from "./cards.mjs";
 import { keyOfPage, keyName, keyCap } from "./keys.mjs";
 import { atHome, forget, goTo, hold, jumpTo, openedWith, refocus, show } from "./stage.mjs";
 
-/* The pages of the keyboard version, each in a sheet over the board: the
-   router's adapter. The sections are the site's own, plus the ones that have
-   a key of their own here: one experiment, the trip, the video, the ride.
-   There is no overview page, so the work it carries on the normal version
-   (the case studies, the figures, the live products and the capability map)
-   is on #/work. */
-function viewWork() {
-  return '<section>' + secHead("Case studies", "Three businesses. The numbers that moved.",
-      "Enterprise Voice AI, a cruise line’s app rebuilt, and a family cafe taken to break-even. " +
-      "Read the responsibility, result and full case study for each project.") +
-      '<div class="results" id="selectedResults">' + resultCards() + '</div>' +
-      '<button class="hero-act work-more" type="button" id="workMore" aria-expanded="false" aria-controls="selectedResults">View more case studies</button>' +
-    '</section>' +
-    '<section class="band">' + bentoCells() + '</section>' +
-    '<section>' + secHead("Live", "Don’t take my word for it. Open them.",
-      "Working products, not screenshots. Open them.") + liveCards() + '</section>' +
-    '<section>' + secHead("Capability", "One thread runs through every project",
-      "Optional: pick a project to trace the skills it put to work, " +
-      "then open its case study with the button underneath.") +
-      '<div class="rv rv-scale">' + buildMap() + '</div></section>' +
-    workIndex(secHead("Work", "Every case study",
-      "Enterprise Voice AI, digital customer experiences and end-to-end business ownership."));
-}
-function viewTrip() {
-  return '<section>' + secHead("Lately", "What I’ve been up to",
-    "One trip, stop by stop: how each stretch went, and what it changed in how I work.") + tripJourney(RECENT[0]) + '</section>';
-}
+/* The pages of the keyboard, each in a sheet over the board: the router's
+   adapter. The sections are the site's own, plus the two that only have a
+   place here: the video and the ride. */
+// the two main jobs open in their company's own colours (styles/brands.css)
+var BRANDS = { "#/work/cordelia-cruises": "cordelia", "#/work/chat360": "chat360" };
 function view(route) {
+  document.body.setAttribute("data-brand", BRANDS[route] || "");
   if (route === "#/") return homeHtml();
-  if (route === "#/work") return viewWork();
-  if (route === "#/trip") return viewTrip();
   if (route === "#/youtube") return storyVideo();
   if (route === "#/rate") return ""; // the ride itself: see drawn()
-  var one = /^#\/lab\/(\d+)$/.exec(route), experiment = one && EXPERIMENTS[+one[1]];
-  return experiment ? viewLab(experiment) : null;
+  return null;
 }
 
 /* the sheet's header names the key the page belongs to */
-var KEYLESS = { "#/resume": ["Résumé", { icon: "doc" }] };
+var KEYLESS = { "#/resume": ["Résumé", { pic: "images/icons/document.svg" }] };
 function crumbHtml(route) {
   var k = keyOfPage(route, openedWith()), other = KEYLESS[route];
   var name = k ? keyName(k) : other ? other[0] : "Portfolio", mark = k || (other && other[1]);
