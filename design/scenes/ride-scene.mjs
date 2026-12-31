@@ -1,5 +1,5 @@
 /*
- * The v2 footer ride: the visitor's seat on an adventure bike, on a gravel
+ * The rating ride: the visitor's seat on an adventure bike, on a gravel
  * trail through a mountain valley at golden hour. The page owns the rating
  * (revs, the lock, the wheelie clock) and calls render(state) once a frame;
  * this module only draws.

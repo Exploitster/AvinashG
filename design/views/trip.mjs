@@ -1,4 +1,6 @@
-import { depictionIcon } from "./parts.mjs";
+import { RECENT } from "../content/trip.mjs";
+import { depictionIcon } from "./icons.mjs";
+import { secHead } from "./parts.mjs";
 import { esc } from "../core/dom.mjs";
 
 /* Photographs of the real places, where a card is about a place. These are
@@ -58,7 +60,7 @@ export function photoPlate(key, caption, cls) {
 
 /* The trip, as the route it took: an intro, then each stop and each leg in
    order on one horizontal road, ending with what it changed at work. */
-export function tripJourney(trip) {
+function tripJourney(trip) {
   var stops = trip.journey.filter(function (j) { return j.stop; }).length, n = 0;
   function lesson(i) {
     var l = trip.now[i];
@@ -104,4 +106,9 @@ export function tripJourney(trip) {
         '<div class="jr-cue">Keep scrolling <span>→</span></div></div>' +
       panels + end +
     '</div></div></div>';
+}
+
+export function viewTrip() {
+  return '<section>' + secHead("Lately", "What I’ve been up to",
+    "One trip, stop by stop: how each stretch went, and what it changed in how I work.") + tripJourney(RECENT[0]) + '</section>';
 }

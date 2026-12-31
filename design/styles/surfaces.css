@@ -4,9 +4,6 @@
 @media (min-width: 1041px) {
   .nav-toggle { padding: 8px 14px; }
 }
-@media (max-width: 880px) {
-  .cta-top { display: none; }
-}
 
 @media (max-width: 780px) {
   .step { grid-template-columns: 1fr; gap: 12px; }
@@ -25,13 +22,11 @@
    Applied broadly rather than per component so every card, field and
    control shares one shape scale, one elevation ramp and one easing curve.
    That consistency is most of what "clean" means in Material. */
-.rcard, .door, .rec, .live-card, .cap, .chat, .panel, .exp, .xp, .ro, .init, .tg {
+.rcard, .cap, .chat, .panel, .exp, .xp, .ro, .init, .tg {
   border-radius: var(--md-r-m);
 }
 /* Apple's controls are capsules: every button and field is a pill. */
-.ask-field, .ask-send, .chat-input, .chat-send, .chat-btn,
-.cta-top, .btn-ghost, .ask-chip, .reach, .visit, .drawer-cta,
-.hero-act {
+.ask-field, .ask-send, .chat-input, .chat-send, .chat-btn, .btn-ghost, .ask-chip, .reach, .visit, .drawer-cta, .hero-act {
   border-radius: 999px;
 }
 .sysmap-shell, .budget, .spec { border-radius: var(--md-r-l); }
@@ -46,11 +41,11 @@
 
 /* Material's state layer: a tinted veil over the surface on hover/press,
    rather than each control inventing its own hover colour. */
-.ask-chip, .chat-btn, .btn-ghost, .cta-top, .reach, .drawer-link {
+.ask-chip, .chat-btn, .btn-ghost, .reach, .drawer-link {
   position: relative;
   isolation: isolate;
 }
-.ask-chip::before, .chat-btn::before, .btn-ghost::before, .cta-top::before, .reach::before, .drawer-link::before {
+.ask-chip::before, .chat-btn::before, .btn-ghost::before, .reach::before, .drawer-link::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -60,10 +55,8 @@
   opacity: 0;
   transition: opacity var(--md-short) var(--md-ease);
 }
-.ask-chip:hover::before, .chat-btn:hover::before, .btn-ghost:hover::before, .cta-top:hover::before, .reach:hover::before, .drawer-link:hover::before { opacity: var(--md-hover); }
-.ask-chip:active::before, .chat-btn:active::before,
-.btn-ghost:active::before, .cta-top:active::before,
-.reach:active::before, .drawer-link:active::before { opacity: var(--md-press); }
+.ask-chip:hover::before, .chat-btn:hover::before, .btn-ghost:hover::before, .reach:hover::before, .drawer-link:hover::before { opacity: var(--md-hover); }
+.ask-chip:active::before, .chat-btn:active::before, .btn-ghost:active::before, .reach:active::before, .drawer-link:active::before { opacity: var(--md-press); }
 
 /* one visible focus treatment for keyboard users, everywhere */
 a:focus-visible, button:focus-visible, input:focus-visible,
@@ -74,10 +67,7 @@ a:focus-visible, button:focus-visible, input:focus-visible,
 }
 
 /* Material's 48dp minimum, above the 44px this already met */
-.ask-send, .chat-send, .chat-btn, .cta-top, .btn-ghost, .visit, .drawer-cta { min-height: var(--md-target); }
-
-/* the preview living inside the monitor screen */
-/* the preview is a picture of the page, never a live control */
+.ask-send, .chat-send, .chat-btn, .btn-ghost, .visit, .drawer-cta { min-height: var(--md-target); }
 
 /* ---------- elevation and hover interaction ----------
    On paper a border alone does not separate a card from the page, so the
@@ -85,11 +75,11 @@ a:focus-visible, button:focus-visible, input:focus-visible,
    element and only its OPACITY animates: transitioning box-shadow itself
    repaints the card on every frame of every hover, which is exactly the
    paint-heavy continuous animation to avoid. */
-.rcard, .door, .rec, .live-card, .cap, .xp {
+.rcard, .cap, .xp {
   position: relative;
   box-shadow: var(--md-e1);
 }
-.rcard::after, .door::after, .rec::after, .live-card::after {
+.rcard::after {
   content: "";
   position: absolute;
   inset: 0;
@@ -98,13 +88,13 @@ a:focus-visible, button:focus-visible, input:focus-visible,
   opacity: 0;
   transition: opacity var(--md-medium) var(--md-ease);
 }
-.rcard:hover::after, .rcard:focus-visible::after, .door:hover::after, .door:focus-visible::after, .rec:hover::after, .rec:focus-visible::after, .live-card:hover::after, .live-card:focus-visible::after { opacity: 1; }
+.rcard:hover::after, .rcard:focus-visible::after { opacity: 1; }
 
 /* the "go" line leans toward the destination on hover */
-.rcard-go, .door-go, .live-go, .xp-link {
+.rcard-go, .xp-link {
   transition: color .2s, transform .26s var(--md-ease);
 }
-.rcard:hover .rcard-go, .door:hover .door-go, .live-card:hover .live-go { transform: translate3d(3px, 0, 0); }
+.rcard:hover .rcard-go { transform: translate3d(3px, 0, 0); }
 .xp-link:hover { transform: translate3d(3px, 0, 0); }
 
 /* section eyebrows draw their rule as the section arrives */
@@ -123,6 +113,6 @@ body.anim .sec-head .idx::after {
 body.anim [data-scene].seen .sec-head .idx::after { transform: scaleX(1); }
 
 @media (prefers-reduced-motion: reduce) {
-  .rcard::after, .door::after, .rec::after, .live-card::after { transition: none; }
+  .rcard::after { transition: none; }
   body.anim .sec-head .idx::after { transition: none; transform: scaleX(1); }
 }

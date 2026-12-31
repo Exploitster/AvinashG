@@ -1,5 +1,8 @@
-/* Browser regression checks for navigation, résumé access and assistant recovery.
- * CHROMIUM_EXECUTABLE_PATH=/usr/bin/chromium node scripts/qa-journeys.cjs
+/* Browser regression checks for a visitor's journeys: navigation, résumé
+ * access, the voice-wave loader, the assistant's recovery, the trip, the ride
+ * and the ways the site must still work without motion, storage or scripts.
+ *
+ *   node scripts/qa-journeys.cjs     QA_PART=pages, loader, chat or parts for one
  */
 const { launchBrowser, serveDocs } = require('./lib/browser.cjs');
 const assert = require('node:assert/strict');
@@ -24,23 +27,22 @@ async function assertDriveClick(page, selector) {
     await popup.close();
   } finally { clearTimeout(timer); }
 }
-/* the desk page's own program, which the loader has to do without for a while */
-const PROGRAM = '**/vendor/desk-*.js';
-(async () => {
-  const { server, base } = await serveDocs();
-  const browser = await launchBrowser();
-  try {
-    const home = base + PAGES.DESK;
-    for (const width of [320, 393, 768, 1100, 1440, 1920]) {
+/* the keyboard's own program, which the loader has to do without for a while */
+const PROGRAM = '**/vendor/keyboard-*.js';
+const fact = page => page.locator('#vloadFact:not(:empty)').innerText();
+
+const PARTS = {
+  async pages(browser, base) {
+    const home = base + PAGES.READ;
+    await Promise.all([[320, 768, 1440], [393, 1100, 1920]].map(async widths => { for (const width of widths) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
       const errors = [];
       page.on('pageerror', error => errors.push(error.message));
       await page.goto(home + '#/work');
-      // the header has no inline links: every section is in the menu
-      assert.equal(await page.locator('#topbar nav a').count(), 0);
+      assert.deepEqual(await page.locator('#topbar .top-links a').allTextContents(), ['Work', 'Experience', 'About', 'Contact']);
       assert.equal((await page.locator('#navBody .drawer-link .dl-name').nth(1).textContent()).trim(), 'Work');
-      for (const route of ['#/', '#/work', '#/experience', '#/about', '#/resume', '#/contact', '#/story', '#/thinking', '#/lab', '#/beyond', '#/work/chat360', '#/work/cordelia-cruises', '#/work/nosh-house', '#/work/yapita-health', '#/work/events-fusion', '#/not-a-page']) {
+      for (const route of ['#/', '#/work', '#/experience', '#/about', '#/resume', '#/contact', '#/story', '#/thinking', '#/lab', '#/beyond', '#/trip', '#/work/chat360', '#/work/cordelia-cruises', '#/work/nosh-house', '#/work/yapita-health', '#/work/events-fusion', '#/not-a-page']) {
         await page.evaluate(hash => { location.hash = hash; }, route);
         await page.waitForFunction(hash => location.hash === hash && document.querySelector('#view h1'), route);
         assert.equal(await page.locator('#view h1').count(), 1, route + ': exactly one main heading');
@@ -54,29 +56,32 @@ const PROGRAM = '**/vendor/desk-*.js';
           assert.deepEqual(missingGutters, [], route + ': every mobile section has side padding');
         }
         assert(!/Add file|Your words go here|awaiting a real image|Open notes/.test(await page.locator('#view').innerText()));
-        const resumeLinks = await page.locator('a').evaluateAll(nodes => nodes.filter(n => /résumé|resume/i.test(n.textContent)).map(n => ({ href: n.href, label: n.textContent.trim(), download: n.hasAttribute('download'), loader: !!n.closest('#vload') })));
+        const resumeLinks = await page.locator('a').evaluateAll(nodes => nodes.filter(n => /résumé|resume/i.test(n.textContent)).map(n => ({ href: n.href, label: n.textContent.trim(), download: n.hasAttribute('download') })));
         assert(resumeLinks.length > 0, route + ': résumé access is available');
         for (const link of resumeLinks) {
           assert.equal(link.href, RESUME_URL, route + ': résumé opens the supplied Drive link');
-          assert.match(link.label, link.loader ? /^View résumé$/ : /Download résumé/i);
+          assert.match(link.label, /(View|Download) résumé/i);
           assert.equal(link.download, false, 'no local download attachment');
         }
         assert.equal(await page.locator('#printCv, [data-rec-open]').count(), 0, 'no print or notes launcher');
+        // the site's own pages stay in this tab; everything else opens a safe new one
+        const bad = await page.locator('a[href]:not([data-same-tab])').evaluateAll(nodes => nodes.filter(a => {
+          const own = a.getAttribute('href').startsWith('#');
+          return /^https?:/.test(a.href) && (own ? a.target === '_blank' : a.target !== '_blank' || !/noopener|noreferrer/.test(a.rel));
+        }).map(a => a.href));
+        assert.deepEqual(bad, [], route + ': link targets');
       }
+      // a page opened from a list, and Back, land on the same place in the list
       await page.goto(home + '#/work');
       await page.waitForTimeout(400);
       await page.evaluate(() => window.scrollTo({ top: 450, behavior: 'instant' }));
       await page.waitForTimeout(150);
       const browsingY = await page.evaluate(() => scrollY);
-      const popupPromise = context.waitForEvent('page');
-      await page.locator('a[href="#/work/chat360"]').first().evaluate(n => n.click());
-      const popup = await popupPromise;
-      await popup.waitForLoadState('domcontentloaded');
-      assert.equal(new URL(popup.url()).hash, '#/work/chat360');
-      assert.equal(await popup.evaluate(() => window.opener), null, 'new page has no opener access');
-      assert.equal(await page.evaluate(() => location.hash), '#/work', 'original route preserved');
-      assert(Math.abs((await page.evaluate(() => scrollY)) - browsingY) < 10, 'original browsing position preserved');
-      await popup.close();
+      await page.locator('#view a[href="#/work/chat360"]').first().evaluate(n => n.click());
+      await page.waitForFunction(() => location.hash === '#/work/chat360' && scrollY === 0);
+      assert.equal(context.pages().length, 1, 'a case study opens in this tab');
+      await page.goBack();
+      await page.waitForFunction(y => location.hash === '#/work' && Math.abs(scrollY - y) < 10, browsingY);
       await page.evaluate(() => { location.hash = '#/resume'; });
       await page.locator('[data-resume-download]').first().waitFor();
       assert.equal(await page.locator('[data-resume-download]').first().getAttribute('href'), RESUME_URL);
@@ -86,58 +91,89 @@ const PROGRAM = '**/vendor/desk-*.js';
         assert.equal(await item.evaluate(n => getComputedStyle(n).opacity), '1', 'print includes every résumé section');
       }
       await page.emulateMedia({ media: 'screen' });
-      await page.locator('#navToggle').click();
-      await page.keyboard.press('Shift+Tab');
-      assert(await page.evaluate(() => !!document.activeElement.closest('#navDrawer')), 'menu traps keyboard focus');
-      await page.keyboard.press('Escape');
-      assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'), 'false');
+      if (await page.locator('#navToggle').isVisible()) {
+        await page.locator('#navToggle').click();
+        const menuResume = page.locator('#menuResume');
+        assert(await menuResume.isVisible());
+        assert.equal(await menuResume.getAttribute('target'), '_blank');
+        await page.locator('#navClose').focus();
+        await page.keyboard.press('Shift+Tab');
+        assert(await page.evaluate(() => !!document.activeElement.closest('#navDrawer')), 'menu traps keyboard focus');
+        await page.keyboard.press('Escape');
+        assert.equal(await page.locator('#navToggle').getAttribute('aria-expanded'), 'false');
+      } else assert(await page.locator('.top-links').isVisible(), 'without the menu button the header holds the links');
       await page.evaluate(() => { location.hash = '#/'; });
-      await page.locator('#workMore').waitFor({ state: 'hidden' });
-      assert.equal(await page.locator('#selectedResults .rcard:visible').count(), 3);
-      if (width <= 600) {
-        const rail = page.locator('#selectedResults');
-        assert(await rail.evaluate(n => n.scrollWidth > n.clientWidth), 'mobile case studies scroll horizontally');
-        await rail.evaluate(n => { n.scrollLeft = n.scrollWidth; });
-        assert(await rail.evaluate(n => n.scrollLeft > 0), 'mobile case studies can reach later cards');
-      }
-      const order = await page.locator('#view > section').evaluateAll(nodes => nodes.slice(0, 3).map(n => n.className));
-      assert(order[0].includes('hero') && order[1].includes('ask'), 'assistant follows hero');
+      await page.locator('.work-item').first().waitFor();
+      assert.equal(await page.locator('.work-item:visible').count(), 3);
       assert.equal(await page.locator('[data-ask]').count(), 3);
+      // the capability map: on a phone Next goes to the project after the one picked
+      await page.evaluate(() => { location.hash = '#/work'; });
+      await page.locator('.sysnode').first().waitFor();
+      assert.equal(await page.locator('.rcard').count(), 5, 'every case study is listed');
+      assert.match(await page.locator('.sysnode-name').first().innerText(), /Chat360 - Voice AI/);
+      if (width <= 600) {
+        await page.evaluate(() => {
+          const first = document.querySelector('.sysnode[data-p="chat360"]');
+          if (first.getAttribute('aria-pressed') === 'true') first.click();
+          first.click();
+          document.querySelector('#mapNext').click();
+        });
+        await page.waitForTimeout(300);
+        assert.equal(await page.locator('.sysnode[aria-pressed="true"]').getAttribute('data-p'), 'cordelia-cruises', 'rapid selection then Next remains on the next project');
+      } else assert.equal(await page.locator('#mapNext').isVisible(), false);
+      // the solo trip as a journey: stop cards with photos, the legs between
+      // them (never a bike or a flight), and what each lesson changed at work
+      await page.evaluate(() => { location.hash = '#/trip'; });
+      await page.locator('#tripStory').waitFor();
+      const trip = await page.locator('#tripStory').evaluate(t => ({
+        stops: [...t.querySelectorAll('.jr-stop')].map(n => n.dataset.place),
+        photos: t.querySelectorAll('.jr-stop .jr-photo img').length,
+        legs: [...t.querySelectorAll('.jr-how, .jr-feature h4')].map(n => n.textContent),
+        lessons: t.querySelectorAll('.jr-end li').length,
+        atWork: t.querySelectorAll('.jr-lesson').length,
+      }));
+      assert.deepEqual(trip.stops, ['Mumbai', 'Udaipur', 'Jaipur', 'Delhi', 'Kasol', 'Mumbai'], 'the journey visits every stop in order');
+      assert.equal(trip.photos, trip.stops.length, 'every stop leads with its photo');
+      assert.ok(trip.legs.some(l => /truck/i.test(l)) && trip.legs.some(l => /bus/i.test(l)), 'route shows the truck and the bus');
+      assert.ok(!trip.legs.some(l => /bike|flight|fly/i.test(l)), 'route never mentions a bike or a flight');
+      assert.equal(trip.lessons, 4, 'the journey ends with what it changed at work');
+      assert.equal(trip.atWork, 4, 'each lesson sits on the stop or leg it came from');
+      await page.evaluate(() => { location.hash = '#/about'; });
+      await page.locator('.foundation-heading').first().waitFor();
+      assert.equal(await page.locator('.foundation-heading').count(), 2);
+      await page.locator('.portrait-still').scrollIntoViewIfNeeded();
+      await page.waitForFunction(() => { const face = document.querySelector('.portrait-still'); return face.complete && face.naturalWidth > 0 && face.offsetWidth > 100; });
       assert.deepEqual(errors, []);
       await context.close();
-      console.log('PASS navigation, headings, overflow, print visibility and mobile disclosure at ' + width + 'px');
-    }
-    const loaderContext = await browser.newContext({ viewport: { width: 393, height: 851 } });
+      console.log('PASS pages, headings, links, Back, print, menu, map and trip at ' + width + 'px');
+    } }));
+  },
+
+  async loader(browser, base) {
+    const home = base + PAGES.KEYBOARD;
+    const loaderContext = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: 'no-preference' });
     const loaderPage = await loaderContext.newPage();
+    // time stands still, so the loader is there to be read however slow the machine
     await loaderPage.clock.install();
     await loaderPage.clock.pauseAt(new Date());
     await loaderPage.goto(home);
-    const firstFact = await loaderPage.locator('#vloadFact:not(:empty)').innerText();
+    const firstFact = await fact(loaderPage);
     assert.equal(firstFact.trim().split(/\s+/).length, 10);
     // the wave is a compositor animation, so it keeps moving while the page parses
     assert(await loaderPage.locator('#vload.waving').count(), 'voice waveform animates');
     assert.equal(await loaderPage.locator('#vloadWave i').first().evaluate(n => getComputedStyle(n).animationName), 'vwave');
-    await loaderPage.clock.runFor(1200);
-    assert(await loaderPage.locator('#vload').isVisible(), 'fast load still leaves reading time');
-    await loaderPage.clock.runFor(1400);
-    assert.equal(await loaderPage.locator('#vload').count(), 0, 'a ready page clears the loader soon after the minimum');
-    await loaderPage.reload();
-    const nextFact = await loaderPage.locator('#vloadFact:not(:empty)').innerText();
-    assert.notEqual(nextFact, firstFact, 'a new fact appears on the next load');
-    assert.equal(nextFact.trim().split(/\s+/).length, 10);
-    const seenFacts = new Set([firstFact, nextFact]);
-    for (let i = 0; i < 10; i++) {
+    assert.deepEqual(await loaderPage.locator('#vload').locator('a, button').allInnerTexts(), ['View résumé'], 'the loader offers the résumé and nothing else');
+    const seenFacts = new Set([firstFact]);
+    for (let i = 0; i < 8; i++) {
       await loaderPage.reload();
-      const fact = await loaderPage.locator('#vloadFact:not(:empty)').innerText();
-      assert(!seenFacts.has(fact), 'loader facts never repeat during the session');
-      assert.equal(fact.trim().split(/\s+/).length, 10);
-      seenFacts.add(fact);
+      const next = await fact(loaderPage);
+      assert(!seenFacts.has(next), 'loader facts never repeat during the session');
+      assert.equal(next.trim().split(/\s+/).length, 10);
+      seenFacts.add(next);
     }
     const siblingPage = await loaderContext.newPage();
     await siblingPage.goto(home);
-    assert(!seenFacts.has(await siblingPage.locator('#vloadFact:not(:empty)').innerText()), 'new tabs share session fact history');
-    await siblingPage.close();
-    assert.deepEqual(await loaderPage.locator('#vload').locator('a, button').allInnerTexts(), ['View résumé'], 'the loader offers the résumé and nothing else');
+    assert(!seenFacts.has(await fact(siblingPage)), 'new tabs share session fact history');
     await loaderContext.close();
     const cookieBlocked = await browser.newContext({ reducedMotion: 'reduce' });
     await cookieBlocked.addInitScript(() => Object.defineProperty(document, 'cookie', { get: () => '', set: () => {}, configurable: true }));
@@ -145,99 +181,99 @@ const PROGRAM = '**/vendor/desk-*.js';
     const blockedFacts = new Set();
     for (let i = 0; i < 8; i++) {
       await blockedPage.goto(home);
-      const fact = await blockedPage.locator('#vloadFact:not(:empty)').innerText();
-      assert(!blockedFacts.has(fact), 'blocked cookies retain tab-session non-repetition');
-      blockedFacts.add(fact);
+      const next = await fact(blockedPage);
+      assert(!blockedFacts.has(next), 'blocked cookies retain tab-session non-repetition');
+      blockedFacts.add(next);
     }
     await cookieBlocked.close();
     const simultaneous = await browser.newContext({ reducedMotion: 'reduce' });
     await simultaneous.addInitScript(() => { Math.random = () => 0; });
     const tabs = await Promise.all(Array.from({ length: 6 }, () => simultaneous.newPage()));
     await Promise.all(tabs.map(tab => tab.goto(home)));
-    const simultaneousFacts = await Promise.all(tabs.map(async tab => {
-      await tab.locator('#vloadFact:not(:empty)').waitFor();
-      return tab.locator('#vloadFact:not(:empty)').innerText();
-    }));
+    const simultaneousFacts = await Promise.all(tabs.map(async tab => { await tab.locator('#vloadFact:not(:empty)').waitFor(); return fact(tab); }));
     assert.equal(new Set(simultaneousFacts).size, tabs.length, 'simultaneous fresh tabs claim distinct session quotes');
     await simultaneous.close();
-    for (const width of [320, 393, 768, 1440]) {
-      const controls = await browser.newContext({ viewport: { width, height: 851 }, reducedMotion: 'reduce' });
-      const controlsPage = await controls.newPage();
-      await controlsPage.goto(home);
-      await controlsPage.locator('#vload').waitFor({ state: 'hidden' });
-      const skip = await controlsPage.locator('#scrollCue').boundingBox();
-      const resume = await controlsPage.locator('.intro-resume').boundingBox();
-      assert(Math.abs((skip.y + skip.height / 2) - (resume.y + resume.height / 2)) < 2, 'intro actions share a row');
-      assert(resume.x >= skip.x + skip.width + 6, 'intro actions do not overlap');
-      assert(skip.x >= 16 && resume.x + resume.width <= width - 16, 'intro actions respect screen edges');
-      assert((await controlsPage.locator('a[href^="mailto:"]').first().getAttribute('href')).includes('avinashdev.garudapalli2027@mastersunion.org'));
-      await controls.close();
-    }
-    console.log('PASS rotating ten-word facts, fast-load reading time, waveform, explicit skip, side-by-side controls and new email');
-    const stalledContext = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: 'reduce' });
-    const stalledPage = await stalledContext.newPage();
+    console.log('PASS ten-word lines that never repeat in a session, the wave, and only the résumé to press');
+
+    // a page whose program is slow, or never comes
+    const min = 2600, max = 15000;
+    const stalled = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: 'reduce' });
+    const stalledPage = await stalled.newPage();
     await stalledPage.route(PROGRAM, route => route.abort());
     await stalledPage.clock.install();
     await stalledPage.clock.pauseAt(new Date());
     await stalledPage.goto(home);
-    const stalledFact = await stalledPage.locator('#vloadFact:not(:empty)').innerText();
+    const stalledFact = await fact(stalledPage);
     const staticWave = await stalledPage.locator('#vloadWave').innerHTML();
-    await stalledPage.clock.runFor(4400);
-    assert.notEqual(await stalledPage.locator('#vloadFact:not(:empty)').innerText(), stalledFact, 'slow loads rotate facts');
+    await stalledPage.clock.runFor(min + 200);
+    assert(await stalledPage.locator('#vload').isVisible(), 'the loader waits for the board');
+    await stalledPage.clock.runFor(1800);
+    assert.notEqual(await fact(stalledPage), stalledFact, 'slow loads rotate facts');
     assert.equal(await stalledPage.locator('#vloadWave').innerHTML(), staticWave, 'reduced motion keeps waveform static');
     assert.equal(await stalledPage.locator('#vload.waving').count(), 0, 'reduced motion does not start the wave');
-    await stalledPage.clock.runFor(1900);
-    assert(await stalledPage.locator('#vload').isVisible(), 'the second fact keeps a reading window');
-    await stalledPage.clock.runFor(1000);
+    await stalledPage.clock.runFor(max);
     assert.equal(await stalledPage.locator('#vload').count(), 0, 'stalled main script cannot trap visitors');
-    await stalledContext.close();
-    console.log('PASS slow-load fact rotation, reduced-motion waveform and stalled-script escape');
-    const intro = await browser.newContext({ viewport: { width: 393, height: 851 } });
-    const introPage = await intro.newPage();
-    await introPage.goto(home);
-    await introPage.locator('#vload').waitFor({ state: 'hidden' });
-    await assertDriveClick(introPage, '.intro-resume');
-    await intro.close();
-    const firstLoadResume = await browser.newContext({ viewport: { width: 393, height: 851 } });
-    const firstLoadPage = await firstLoadResume.newPage();
-    await firstLoadPage.goto(home, { waitUntil: 'commit' });
-    await firstLoadPage.locator('.vload-actions a').waitFor({ state: 'visible' });
-    await assertDriveClick(firstLoadPage, '.vload-actions a');
-    await firstLoadResume.close();
-    {
-      const slow = await browser.newContext({ viewport: { width: 393, height: 851 } });
-      const slowPage = await slow.newPage();
-      await slowPage.route(PROGRAM, route => setTimeout(() => route.continue().catch(() => {}), 2500));
-      await slowPage.goto(home, { waitUntil: 'commit' });
-      await slowPage.locator('.vload-actions a').waitFor();
-      assert.equal(await slowPage.locator('#view h1').count(), 0, 'main script has not arrived yet');
-      await assertDriveClick(slowPage, '.vload-actions a');
-      await slow.close();
+    await stalled.close();
+    const quick = await browser.newContext({ reducedMotion: 'reduce' });
+    const quickPage = await quick.newPage();
+    await quickPage.goto(home);
+    const shownAt = Date.now();
+    await quickPage.waitForSelector('body.kb-flat', { state: 'attached' });
+    await quickPage.waitForTimeout(700);
+    assert(await quickPage.locator('#vload').isVisible(), 'a fast load still leaves reading time');
+    await quickPage.locator('#vload').waitFor({ state: 'detached' });
+    assert(Date.now() - shownAt < min + 2500, 'a ready page clears the loader soon after the minimum');
+    await quick.close();
+    for (const slow of [false, true]) {
+      const context = await browser.newContext({ viewport: { width: 393, height: 851 }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      if (slow) await page.route(PROGRAM, route => setTimeout(() => route.continue().catch(() => {}), 2500));
+      await page.goto(home, { waitUntil: 'commit' });
+      await page.locator('.vload-actions a').waitFor({ state: 'visible' });
+      if (slow) assert.equal(await page.locator('#view h1').count(), 0, 'main script has not arrived yet');
+      await assertDriveClick(page, '.vload-actions a');
+      await context.close();
     }
-    const experience = await browser.newContext({ viewport: { width: 1100, height: 700 } });
-    const experiencePage = await experience.newPage();
-    await experiencePage.goto(home + '#/experience');
-    await experiencePage.waitForTimeout(600);
-    await experiencePage.evaluate(() => window.scrollTo({ top: 1800, behavior: 'instant' }));
-    await experiencePage.waitForTimeout(500);
-    const experienceY = await experiencePage.evaluate(() => scrollY);
-    const experiencePopupPromise = experience.waitForEvent('page');
-    await experiencePage.locator('.xp-link[href="#/work/chat360"]').evaluate(n => n.click());
-    const experiencePopup = await experiencePopupPromise;
-    await experiencePopup.waitForLoadState('domcontentloaded');
-    assert.equal(new URL(experiencePopup.url()).hash, '#/work/chat360');
-    assert.equal(await experiencePage.evaluate(() => location.hash), '#/experience');
-    assert(Math.abs((await experiencePage.evaluate(() => scrollY)) - experienceY) < 10, 'experience scroll stays in the original tab');
-    await experiencePopup.close();
-    await experience.close();
-    const bypass = await browser.newContext({ viewport: { width: 393, height: 851 } });
-    const bypassPage = await bypass.newPage();
-    await bypassPage.goto(home);
-    await bypassPage.locator('#vload').waitFor({ state: 'detached' });
-    await bypassPage.locator('#scrollCue').click();
-    await bypassPage.waitForFunction(() => scrollY > 200 && getComputedStyle(document.getElementById('stage')).opacity === '0');
-    await bypass.close();
-    console.log('PASS normal-motion intro résumé link and immediate bypass');
+    console.log('PASS slow-load rotation, reading time, a stalled page, and the résumé from the loader');
+
+    // the page holds still behind the loader; the first scroll dismisses it
+    for (const how of ['wheel', 'flick', 'key', 'tab']) {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      await page.goto(home, { waitUntil: 'commit' });
+      await page.locator('#vload.on').waitFor();
+      await page.waitForSelector('body.kb-flat', { state: 'attached' });
+      await page.mouse.move(640, 400);
+      if (how === 'wheel') {
+        const t0 = Date.now();
+        for (let i = 0; i < 3; i++) await page.mouse.wheel(0, 120);
+        await page.locator('#vload').waitFor({ state: 'detached', timeout: 1500 });
+        assert(Date.now() - t0 < 1500, 'wheel input dismisses the loader promptly');
+      } else if (how === 'flick') {
+        for (let i = 0, d = 160; i < 30; i++, d *= 0.9) { await page.mouse.wheel(0, Math.max(4, Math.round(d))); await page.waitForTimeout(50); }
+      } else if (how === 'key') await page.keyboard.press('Space');
+      else {
+        await page.keyboard.press('Tab');
+        assert(await page.evaluate(() => document.activeElement.matches('.vload-actions a')), 'Tab reaches the résumé on the loader');
+      }
+      await page.locator('#vload').waitFor({ state: 'detached' });
+      await page.waitForTimeout(400);
+      assert.equal(await page.evaluate(() => scrollY), 0, how + ' on the loader leaves the page at its start');
+      await page.mouse.wheel(0, 300);
+      await page.waitForFunction(() => scrollY > 100);
+      await context.close();
+    }
+    // a page linked to is never behind the loader
+    const deep = await browser.newPage({ reducedMotion: 'reduce' });
+    await deep.goto(home + '#/work');
+    await deep.locator('.work-item').first().waitFor();
+    assert.equal(await deep.locator('#vload').count(), 0);
+    await deep.close();
+    console.log('PASS the page holds still behind the loader, and a linked page has none');
+  },
+
+  async chat(browser, base) {
+    const home = base + PAGES.READ;
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
     await page.goto(home + '#/');
@@ -306,23 +342,135 @@ const PROGRAM = '**/vendor/desk-*.js';
     await page.locator('#chatClear').click();
     await page.clock.fastForward(26000);
     assert.equal(await page.locator('#chatLog .msg').count(), 0, 'cancelled requests do not append stale answers');
+    // an answer's source opens its page, in this tab
+    mode = 'success';
+    await page.locator('#chatInput').fill('What did Avinash build?');
+    await page.locator('#chatForm').evaluate(form => form.requestSubmit());
+    await page.locator('.msg-src a[href="#/work/chat360"]').click();
+    await page.waitForFunction(() => location.hash === '#/work/chat360');
+    assert.equal(await page.locator('#chatScrim').isVisible(), false, 'the chat steps aside for the page');
     await context.close();
-    const nojs = await browser.newContext({ javaScriptEnabled: false });
-    const fallback = await nojs.newPage();
-    await fallback.goto(home);
-    assert(await fallback.locator('.offline-profile a[href^="mailto:"]').isVisible());
-    await nojs.close();
     const storage = await browser.newContext({ reducedMotion: 'reduce' });
     await storage.addInitScript(() => {
       Storage.prototype.getItem = () => { throw new Error('storage blocked'); };
       Storage.prototype.setItem = () => { throw new Error('storage blocked'); };
     });
-    const safe = await storage.newPage();
-    await safe.route(isLibrary, route => route.abort());
-    await safe.goto(home + '#/work');
-    assert.equal(await safe.locator('#view h1').count(), 1);
-    assert.equal(await safe.locator('#view .rcard').count(), 5);
+    for (const file of [PAGES.READ, PAGES.KEYBOARD]) {
+      const nojs = await browser.newContext({ javaScriptEnabled: false });
+      const plain = await nojs.newPage();
+      await plain.goto(base + file);
+      assert(await plain.locator('.offline-profile a[href^="mailto:"]').isVisible());
+      await nojs.close();
+      const safe = await storage.newPage();
+      await safe.route(isLibrary, route => route.abort());
+      await safe.goto(base + file + '#/work');
+      await safe.locator('#view h1').waitFor();
+      assert.equal(await safe.locator('#view h1').count(), 1);
+      assert.equal(await safe.locator('#view .rcard').count(), 5);
+    }
     await storage.close();
     console.log('PASS assistant success, failure, retry, source validation, malformed responses, offline, timeout, cancellation, keyboard focus, blocked storage, missing libraries and no-JavaScript recovery');
-  } finally { await browser.close(); if (server) server.close(); }
+  },
+
+  async parts(browser, base) {
+    const home = base + PAGES.READ;
+    // products open in a new tab; the video asks YouTube for nothing until play
+    const links = await browser.newContext({ reducedMotion: 'reduce' });
+    const from = await links.newPage();
+    await from.goto(home + '#/');
+    const external = from.locator('.live-rows a').first();
+    const destination = new URL(await external.getAttribute('href')).href;
+    await links.route(destination, route => route.fulfill({ contentType: 'text/html', body: '<h1>External destination intercepted for QA</h1>' }));
+    const [popup] = await Promise.all([links.waitForEvent('page'), external.click()]);
+    await popup.waitForLoadState('domcontentloaded');
+    assert.equal(popup.url(), destination);
+    assert.equal(await popup.evaluate(() => window.opener), null, 'the new page has no opener access');
+    assert.equal(await from.evaluate(() => location.hash), '#/');
+    const video = await links.newPage();
+    await video.route(/youtube|ytimg/, route => route.fulfill({ contentType: 'text/html', body: '' }));
+    await video.goto(base + PAGES.KEYBOARD + '#/youtube');
+    await video.locator('#ytPlay').waitFor();
+    assert.equal(await video.locator('#ytBox iframe').count(), 0, 'no YouTube player before a click');
+    await video.locator('#ytPlay').click();
+    assert.match(await video.locator('#ytBox iframe').getAttribute('src'), /youtube-nocookie\.com\/embed\/dUThArL9RoY\?autoplay=1/);
+    await links.close();
+    console.log('PASS products open in a new tab, and YouTube loads only on play');
+
+    // the footer ride: hold to rev, let go to rate; past 5 the bike wheelies
+    // across the frame and stays whole inside it at the top of the lift
+    for (const width of [390, 1280]) {
+      const ride = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ride.newPage();
+      const errors = [], sent = [];
+      page.on('pageerror', error => errors.push(error.message));
+      await page.route('**/api/feedback', route => { sent.push(route.request().postData()); route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: '{"ok":true}' }); });
+      await page.goto(home + '#/');
+      await page.locator('.hero-new').waitFor();
+      await page.locator('#rideStage').scrollIntoViewIfNeeded();
+      assert.equal(await page.locator('#rideHow li').count(), 3, 'the ride explains itself in three steps');
+      const t = await page.locator('#rideThrottle').boundingBox();
+      assert(t.height >= 44, 'throttle is a comfortable target');
+      await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2);
+      await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up();
+      const rated = await page.locator('#rideLevel').innerText();
+      assert.match(rated, /^[1-5] · /, `revving gives a rating (${rated})`);
+      await page.waitForFunction(() => document.getElementById('rideForm') && !document.getElementById('rideForm').hidden, null, { timeout: 5000 }).catch(() => {});
+      await page.locator('#rideAgain').click();
+      await page.locator('.ride-pick[data-rate="6"]').click();
+      await page.waitForTimeout(2200);
+      const fit = await page.evaluate(() => {
+        const s = document.getElementById('rideStage').getBoundingClientRect(), b = document.getElementById('rbBike').getBoundingClientRect();
+        return { inside: b.left >= s.left - 3 && b.right <= s.right + 3 && b.top >= s.top - 3 && b.bottom <= s.bottom + 3, b: [b.left, b.top, b.right, b.bottom].map(Math.round), s: [s.left, s.top, s.right, s.bottom].map(Math.round) };
+      });
+      assert(fit.inside, `the whole bike stays in frame mid-wheelie at ${width}px (${JSON.stringify(fit)})`);
+      await page.locator('#rideThanks').waitFor({ state: 'visible', timeout: 4000 });
+      assert.deepEqual(errors, []);
+      await ride.close();
+    }
+    console.log('PASS footer ride: rev to rate, and a wheelie that stays whole in frame');
+
+    // joined grids stay whole while the page moves, the email wraps at the @,
+    // captions sit on a dark scrim, and the experience labels fit their cards
+    for (const width of [390, 1440]) {
+      const polish = await browser.newContext({ viewport: { width, height: 844 }, isMobile: width < 700, hasTouch: width < 700 });
+      const page = await polish.newPage();
+      await page.goto(home + '#/contact');
+      for (const route of ['#/contact', '#/story']) {
+        await page.evaluate(h => { location.hash = h; }, route);
+        await page.waitForTimeout(600);
+        const height = await page.evaluate(() => document.documentElement.scrollHeight);
+        for (let y = 0; y < height; y += 280) {
+          await page.evaluate(v => window.scrollTo(0, v), y);
+          await page.waitForTimeout(60);
+          const escape = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll('.rel, .contact-grid')].flatMap(grid => {
+            const g = grid.getBoundingClientRect();
+            return [...grid.children].map(cell => { const c = cell.getBoundingClientRect(); return Math.max(c.bottom - g.bottom, g.top - c.top); });
+          })));
+          assert(escape <= 1, `joined grid cells stay inside their frame on ${route} at ${width}px, y=${y} (${escape}px out)`);
+        }
+      }
+      assert.equal(await page.locator('.photo-plate figcaption').first().evaluate(n => getComputedStyle(n).color), 'rgb(244, 246, 242)', 'photo captions are light on a dark scrim');
+      await page.evaluate(() => { location.hash = '#/contact'; });
+      await page.waitForTimeout(600);
+      assert.match(await page.locator('.contact-cell .cv').first().innerHTML(), /<wbr>@/, 'the email can wrap before the @');
+      await page.evaluate(() => { location.hash = '#/experience'; });
+      await page.waitForTimeout(800);
+      const clipped = await page.$$eval('.hs-name', names => names.filter(n => n.scrollWidth > n.clientWidth + 1).length);
+      assert.equal(clipped, 0, `experience track labels fit their cards at ${width}px`);
+      await page.evaluate(() => { location.hash = '#/work'; });
+      await page.waitForTimeout(600);
+      assert.doesNotMatch(await page.locator('section', { hasText: 'What each project used' }).first().innerText(), /click|\. or /i, 'the map\'s hint is device-neutral');
+      await polish.close();
+    }
+    console.log('PASS whole grids, email wrap, caption scrim, track labels, device-neutral copy');
+  }
+};
+
+const only = process.env.QA_PART;
+assert.ok(!only || PARTS[only], 'QA_PART is one of ' + Object.keys(PARTS).join(', '));
+(async () => {
+  const { server, base } = await serveDocs();
+  const browser = await launchBrowser();
+  try { for (const name of Object.keys(PARTS)) if (!only || only === name) await PARTS[name](browser, base); }
+  finally { await browser.close(); if (server) server.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

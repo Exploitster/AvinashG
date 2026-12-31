@@ -1,6 +1,6 @@
 /**
  * Responsive + interaction QA for the built portfolio: the start page (the
- * keyboard, docs/index.html) and the normal version (docs/normal.html).
+ * keyboard, docs/index.html) and the quick read (docs/quick-read.html).
  *
  * Runs the real deployed file through a device matrix and asserts the things
  * that actually break on phones: horizontal overflow, tap target size, unread-
@@ -8,8 +8,7 @@
  * interactions work by tap rather than hover.
  *
  * Usage: node scripts/qa-responsive.cjs
- *        QA_PAGE=normal.html node scripts/qa-responsive.cjs   (the normal version)
- *        QA_PAGE=new.html or new-read.html                (the redesign)
+ *        QA_PAGE=quick-read.html node scripts/qa-responsive.cjs   (the quick read)
  *        QA_THEME=light node scripts/qa-responsive.cjs    (either page, in light mode)
  */
 const { launchBrowser, serveDocs } = require("./lib/browser.cjs");
@@ -24,15 +23,11 @@ const ROUTES = [
   "#/work/chat360", "#/work/cordelia-cruises", "#/work/nosh-house",
   "#/work/yapita-health", "#/work/events-fusion",
   "#/lab", "#/thinking", "#/about", "#/resume", "#/contact",
-  "#/masters-union", "#/role/college-fest",
+  "#/masters-union", "#/role/college-fest", "#/trip", "#/lab/0",
 ];
-// the keyboard puts the whole site on one keyboard, so it
-// also has a page for each part the homepage carried
-const V2 = !/^(normal|new-read)\.html/.test(process.env.QA_PAGE || "");
-if (V2) ROUTES.push("#/trip", "#/youtube", "#/rate", "#/lab/0");
-// the redesign keeps the capability map and the trip on pages of their own in both versions
-const OWN_PAGES = V2 || /^new-read/.test(process.env.QA_PAGE || "");
-if (OWN_PAGES && !V2) ROUTES.push("#/trip", "#/lab/0");
+// the video and the ride have a page of their own on the keyboard only
+const KEYBOARD = !/^quick-read/.test(process.env.QA_PAGE || "");
+if (KEYBOARD) ROUTES.push("#/youtube", "#/rate");
 // light or dark, seeded into the stored choice both pages read before first
 // paint, so every check below (contrast above all) runs in that theme
 const THEME = process.env.QA_THEME === "light" ? "light" : "dark";
@@ -233,7 +228,7 @@ function audit(isTouch) {
 
     await page.goto(FILE, { waitUntil: "load" });
     await page.waitForTimeout(2200);
-    // the redesign's loader lifts once the board is up
+    // the loader lifts once the board is up
     await page.waitForSelector("#vload", { state: "detached", timeout: 20000 });
 
     for (const route of ROUTES) {
@@ -277,14 +272,14 @@ function audit(isTouch) {
     await page.evaluate(() => { location.hash = "#/"; });
     await page.waitForTimeout(600);
 
-    // menu drawer reaches every page (v2: the keyboard's 29 keys are the menu; the résumé is in the dock)
-    if (V2) {
+    // menu drawer reaches every page (on the keyboard: its 29 keys are the menu; the résumé is in the dock)
+    if (KEYBOARD) {
       const keys = await page.evaluate(() => document.querySelectorAll("#kbDom [data-kb]").length);
       if (keys < 29) fail(d.name, "menu", `only ${keys} keys on the keyboard`);
       const dock = await page.evaluate(() => ["kbResume", "kbTopBtn", "askForm"].filter(id => { const e = document.querySelector("#kbDock #" + id); return !e || !e.getBoundingClientRect().width; }));
       if (dock.length) fail(d.name, "menu", `dock is missing ${dock.join(", ")}`);
     }
-    const menu = V2 ? {} : await page.evaluate(async () => {
+    const menu = KEYBOARD ? {} : await page.evaluate(async () => {
       const t = document.getElementById("navToggle");
       if (!t) return { err: "no menu button" };
       t.click();
@@ -304,7 +299,7 @@ function audit(isTouch) {
       return { open, links, onScreen, closed };
     });
     if (menu.err) fail(d.name, "menu", menu.err);
-    else if (!V2) {
+    else if (!KEYBOARD) {
       if (!menu.open) fail(d.name, "menu", "drawer did not open");
       if (!menu.onScreen) fail(d.name, "menu", "drawer opened off-screen");
       if (menu.links < 12) fail(d.name, "menu", `only ${menu.links} destinations`);
@@ -330,8 +325,7 @@ function audit(isTouch) {
     if (!/100/.test(lab.reset)) fail(d.name, "lab", "reset did not restore baseline");
 
     // capability map selects by tap, and wires only on wide screens
-    // (v2 keeps the map on its Work page)
-    await page.evaluate((v2) => { location.hash = v2 ? "#/work" : "#/"; }, OWN_PAGES);
+    await page.evaluate(() => { location.hash = "#/work"; });
     await page.waitForTimeout(800);
     await page.locator('.sysnode[data-p="chat360"]').scrollIntoViewIfNeeded();
     const map = await page.evaluate(async () => {
@@ -357,9 +351,8 @@ function audit(isTouch) {
     }
 
     // every external product link is present, safe and correctly targeted
-    // (v2: the live products sit on the Work page, whose panel carries the footer)
-    const links = await page.evaluate(async (v2) => {
-      location.hash = v2 ? "#/work" : "#/";
+    const links = await page.evaluate(async () => {
+      location.hash = "#/work";
       await new Promise((r) => setTimeout(r, 500));
       window.scrollTo(0, 400);
       await new Promise((r) => setTimeout(r, 700));
@@ -376,7 +369,7 @@ function audit(isTouch) {
         });
       }).length;
       return { found, unsafe: unsafe.length, spill, total: ext.length };
-    }, V2);
+    });
     const fallback = await page.evaluate(() => {
       const chips = [...document.querySelectorAll("#view .mark-chip, .site-footer .mark-chip")];
       if (!chips.length) return { err: "no brand chips rendered" };
@@ -393,7 +386,7 @@ function audit(isTouch) {
     else if (fallback.bad) fail(d.name, "brand", `${fallback.bad}/${fallback.total} chips broke without a favicon`);
 
     links.found.forEach((ok, i) => {
-      if (!ok) fail(d.name, "links", `missing product link #${i + 1} on home`);
+      if (!ok) fail(d.name, "links", `missing product link #${i + 1} on Work`);
     });
     if (links.unsafe) fail(d.name, "links", `${links.unsafe} target=_blank links without rel=noreferrer`);
     if (links.spill) fail(d.name, "links", `${links.spill} brand marks overflow their chip`);
@@ -415,8 +408,8 @@ function audit(isTouch) {
     if (cv.download !== RESUME_URL) fail(d.name, "resume", "download does not open supplied Drive URL");
 
     // "What I've been up to" is the solo trip alone, as a stop-by-stop journey.
-    const trip = await page.evaluate(async (v2) => {
-      location.hash = v2 ? "#/trip" : "#/";
+    const trip = await page.evaluate(async () => {
+      location.hash = "#/trip";
       await new Promise((r) => setTimeout(r, 800));
       const t = document.querySelector('#view #tripStory');
       return {
@@ -426,11 +419,11 @@ function audit(isTouch) {
         others: document.querySelectorAll('#view article.rec').length,
         launchers: document.querySelectorAll('#view [data-gal]').length,
       };
-    }, OWN_PAGES);
-    if (!trip.present) fail(d.name, "trip", "solo-trip story missing from the homepage");
+    });
+    if (!trip.present) fail(d.name, "trip", "solo-trip story missing from its page");
     if (trip.stops !== 6) fail(d.name, "trip", `expected 6 stops on the journey, got ${trip.stops}`);
     if (!trip.lessons) fail(d.name, "trip", "no 'how it shapes my work' lessons");
-    if (trip.others) fail(d.name, "trip", `${trip.others} other recent cards still on the homepage`);
+    if (trip.others) fail(d.name, "trip", `${trip.others} other recent cards beside it`);
     if (trip.launchers) fail(d.name, "trip", "unexpected notes launcher");
 
     // contact links must be actionable (mailto / tel / linkedin)
@@ -464,7 +457,7 @@ function audit(isTouch) {
   const rmRes = await rm.evaluate(() => {
     const hidden = [...document.querySelectorAll(".rv")]
       .filter((n) => parseFloat(getComputedStyle(n).opacity) < 0.5).length;
-    // v2: the flat keyboard, every key a readable tile, and the name above it
+    // the flat keyboard, every key a readable tile, and the name above it
     const tiles = [...document.querySelectorAll("#kbDom .kbd-key")];
     const title = document.getElementById("kbTitle");
     return {
@@ -475,7 +468,7 @@ function audit(isTouch) {
     };
   });
   if (rmRes.hidden > 0) fail("reduced-motion", "#/", `${rmRes.hidden} elements hidden with reduced motion`);
-  if (V2) {
+  if (KEYBOARD) {
     if (!rmRes.flat) fail("reduced-motion", "#/", "the 3D keyboard ran with reduced motion");
     if (!rmRes.tiles || rmRes.shown !== rmRes.tiles) fail("reduced-motion", "#/", `${rmRes.shown}/${rmRes.tiles} keys readable as tiles`);
     if (!/Avinash/.test(rmRes.title)) fail("reduced-motion", "#/", "the name is not shown above the keys");

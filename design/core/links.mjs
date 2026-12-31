@@ -1,8 +1,7 @@
 function preparePageLink(anchor) {
   var href = anchor.getAttribute("href") || "";
-  if (!/^https?:/i.test(anchor.href) || (href.charAt(0) === "#" && href.indexOf("#/") !== 0)) return;
-  if (anchor.hasAttribute("data-same-tab")) return;
-  if (href.charAt(0) === "#" && document.body.hasAttribute("data-one-tab")) return; // the site's own pages stay in this tab
+  // the site's own pages stay in this tab
+  if (!/^https?:/i.test(anchor.href) || href.charAt(0) === "#" || anchor.hasAttribute("data-same-tab")) return;
   anchor.target = "_blank";
   anchor.rel = "noopener noreferrer";
   anchor.setAttribute("aria-description", "Opens in a new tab");

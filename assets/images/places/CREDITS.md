@@ -8,7 +8,7 @@ it as a waypoint.
 The files are centre-cropped to 16:9 and resized to 1280 and 640 px wide.
 `himalaya-trek-backdrop.webp` is the same Hampta Pass photo, cropped to its
 mountains and sky, mirrored either side and faded out at the top: it is the
-far valley behind v2's rating ride.
+far valley behind the rating ride.
 
 | File | Original | Author | Licence |
 | --- | --- | --- | --- |

@@ -1,27 +1,4 @@
-/* ---------- wayfinding: three doors ---------- */
 .doors { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
-.door {
-  display: block;
-  position: relative;
-  padding: 30px 26px 26px;
-  text-decoration: none;
-  color: inherit;
-  background: var(--panel);
-  border: 1px solid var(--rule);
-  overflow: hidden;
-  transition: border-color .3s, transform .45s var(--md-ease);
-}
-.door:hover { border-color: var(--signal); transform: translateY(-4px); }
-.door-n {
-  font-family: var(--f-mono);
-  font-size: .78rem;
-  color: var(--signal);
-  letter-spacing: .04em;
-}
-.door h3 { margin-top: 14px; font-size: 1.5rem; font-weight: 600; }
-.door p { margin-top: 10px; color: var(--dim); font-size: .94rem; font-weight: 400; }
-.door-go { margin-top: 20px; display: block; font-size: .86rem; color: var(--dim-2); }
-.door:hover .door-go { color: var(--signal); }
 
 /* ---------- story ---------- */
 .about-chapter { padding: clamp(20px, 3vw, 32px); border: 1px solid var(--rule); border-radius: 16px; }

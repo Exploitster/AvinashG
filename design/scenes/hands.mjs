@@ -1,5 +1,5 @@
 /*
- * The owner's hands, shared by the v2 scenes (keyboard and bike).
+ * The owner's hands, shared by the scenes (keyboard and bike).
  * Model: the WebXR generic hand (MIT, Amazon 2019), skinned, in metres.
  */
 import { Group, Mesh, MeshPhysicalMaterial, CylinderGeometry, SphereGeometry, Vector3, Quaternion, Matrix4 } from "three";

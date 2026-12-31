@@ -8,7 +8,7 @@ import { STORY, STORY_FILM } from "../content/story.mjs";
 import { siteById } from "../content/products.mjs";
 import { esc } from "../core/dom.mjs";
 import { ASK_SUGGESTIONS } from "../features/ask.mjs";
-import { ICONS, KEYS, ORDER, JOB_IDS, keyById, keyName, keyCap, pressable, roleInfo } from "./keys.mjs";
+import { KEYS, ORDER, JOB_IDS, keyById, keyName, keyCap, pressable, roleInfo } from "./keys.mjs";
 
 /* What each key looks like as HTML: its card over the board, its button on
    the flat keyboard, and the home page that holds them. Everything it says
@@ -16,7 +16,6 @@ import { ICONS, KEYS, ORDER, JOB_IDS, keyById, keyName, keyCap, pressable, roleI
 export function logoHtml(k, size) {
   if (k.pic) return '<span class="kb-logo kb-pic"><img src="' + k.pic + '" alt="" width="' + size + '" height="' + size + '" decoding="async"></span>';
   if (k.logo) return '<span class="kb-logo' + (k.dark ? " kb-logo-dark" : "") + '"><img src="' + k.logo + '" alt="" width="' + size + '" height="' + size + '" decoding="async"></span>';
-  if (k.icon) return '<span class="kb-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[k.icon] + '"/></svg></span>';
   return '<span class="kb-logo"><b>' + esc(k.mark || "") + '</b></span>';
 }
 /* the film's chapter, for a role: its title is the hook, its numbers the proof */

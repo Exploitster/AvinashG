@@ -1,8 +1,8 @@
-/* Story mode: the header launcher and the video player.
+/* Story mode: the ways in, and the video player.
  *
  * The film is one video (assets/images/story/film.mp4) with a WebVTT caption
  * track, rendered in film/ with Remotion (film/README.md). This checks the files,
- * that the homepage downloads none of them, and that the player behaves like
+ * that a page downloads no video before it is asked for, and that the player behaves like
  * any video site's: play, scrub, skip ten seconds, speed, captions, chapters,
  * keys, touch, errors and the end of the film.
  */
@@ -26,12 +26,11 @@ function readVtt(text) {
   });
 }
 
-async function openStory(page, base, hash) {
-  await page.goto(base + (hash || "#/experience"));
-  await page.waitForTimeout(600);
-  await page.locator("#vload").waitFor({ state: "detached" });
-  await page.waitForTimeout(900);
-  await page.locator("#storyLaunch").click();
+/* the quick read's way in: the film's card under "Outside work" */
+const LAUNCH = ".tale[data-story]";
+async function openStory(page, base) {
+  await page.goto(base + "#/");
+  await page.locator(LAUNCH).click();
   await page.locator("#storyScrim").waitFor({ state: "visible" });
 }
 const now = page => page.evaluate(() => document.getElementById("svVideo").currentTime);
@@ -59,42 +58,40 @@ const playing = page => page.waitForFunction(() => {
   console.log(`PASS film files: ${mb.toFixed(1)} MB, ${cues.length} captions in the script's words, ${FILM.ch.length} chapters`);
 
   const { server, base: site } = await serveDocs();
-  const base = site + PAGES.DESK; // its header has the launcher; the normal version keeps it in the menu
+  const base = site + PAGES.READ;
   const browser = await launchBrowser();
   try {
-    // the normal version, as visitors get it: the story opens from the menu
+    // the keyboard's way in, with and without the 3D board
     for (const width of [390, 1440]) {
-      const page = await browser.newPage({ viewport: { width, height: 900 } });
-      await page.goto(site + PAGES.NORMAL + "#/");
-      assert.equal(await page.locator("#storyLaunch").isVisible(), false);
-      await page.locator("#navToggle").click();
-      await page.locator("#drawerStory").click();
+      const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
+      await page.goto(site + PAGES.KEYBOARD);
+      await page.locator("#vload").waitFor({ state: "detached", timeout: 30000 });
+      await page.locator('#kbDom [data-kb="story"]').click();
       await page.locator("#storyScrim").waitFor({ state: "visible" });
       await page.locator("#svBig").click();
       await playing(page);
       await page.close();
     }
-    console.log("PASS the normal version opens and plays the story from its menu, on a phone and a desktop");
+    console.log("PASS the keyboard opens and plays the story from its key, on a phone and a desktop");
 
     for (const width of WIDTHS) {
       const page = await browser.newPage({ viewport: { width, height: width < 700 ? 780 : 900 } });
       const errors = [], fetched = [];
       page.on("pageerror", e => errors.push(e.message));
       page.on("request", r => { if (MEDIA.test(r.url())) fetched.push(r.url().split("?")[0].split("/").pop()); });
-      await page.goto(base + "#/experience");
-      await page.waitForTimeout(600);
-      await page.locator("#vload").waitFor({ state: "detached" });
+      await page.goto(base + "#/");
+      const launch = page.locator(LAUNCH);
+      await launch.scrollIntoViewIfNeeded();
       await page.waitForTimeout(1200);
-      assert.deepEqual(fetched, [], `the page downloads no story media before the story opens at ${width}px`);
+      assert.deepEqual(fetched.filter(f => f !== "film-poster.webp"), [], `the page downloads the film's picture and nothing more at ${width}px`);
 
-      const launch = page.locator("#storyLaunch");
       assert.ok(await launch.isVisible(), `launcher visible at ${width}px`);
       const box = await launch.boundingBox();
       assert.ok(box.width >= 40 && box.height >= 40, `launcher is a 40px+ target at ${width}px`);
       assert.ok(box.x + box.width <= width, `launcher inside the viewport at ${width}px`);
-      assert.match(await launch.evaluate(n => n.textContent.replace(/\s+/g, " ")), /Hear my story/, "accessible name");
+      assert.match(await launch.evaluate(n => n.textContent.replace(/\s+/g, " ")), /My story, as a short film/, "accessible name");
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `no overflow at ${width}px`);
-      const navWraps = await page.evaluate(() => [...document.querySelectorAll(".nav a")]
+      const navWraps = await page.evaluate(() => [...document.querySelectorAll(".top-links a")]
         .filter(a => a.getClientRects().length && a.getBoundingClientRect().height > 48).length);
       assert.equal(navWraps, 0, `nav links stay on one line at ${width}px`);
 
@@ -129,7 +126,7 @@ const playing = page => page.waitForFunction(() => {
 
         await page.keyboard.press("Escape");
         await page.locator("#storyScrim").waitFor({ state: "hidden" });
-        assert.equal(await page.evaluate(() => document.activeElement.id), "storyLaunch", "focus returns to the launcher");
+        assert.equal(await page.evaluate(sel => document.activeElement.matches(sel), LAUNCH), true, "focus returns to the launcher");
         assert.equal(await page.evaluate(() => document.body.classList.contains("menu-open")), false, "page scroll restored");
       }
       assert.deepEqual(errors, [], `no page errors at ${width}px`);
@@ -259,7 +256,7 @@ const playing = page => page.waitForFunction(() => {
       // the choices outlive the dialog and the page
       await page.keyboard.press("Escape");
       assert.ok(await page.evaluate(() => document.getElementById("svVideo").paused), "closing pauses the film");
-      await page.locator("#storyLaunch").click();
+      await page.locator(LAUNCH).click();
       assert.equal(await page.evaluate(() => document.getElementById("svVideo").playbackRate), 1.75, "speed survives closing and reopening");
       await page.reload();
       await openStory(page, base);

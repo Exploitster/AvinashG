@@ -2,11 +2,8 @@
 /**
  * Builds the site in design/ into docs/, which the host serves as it is.
  *
- *   design/pages/keyboard.html -> docs/index.html   the keyboard, the start page
- *   design/pages/normal.html   -> docs/normal.html  the normal version
- *   design/pages/desk.html     -> docs/desk.html    its older opening
- *   design/pages/new.html      -> docs/new.html       the redesign: the keyboard
- *   design/pages/new-read.html -> docs/new-read.html  the redesign: the quick read
+ *   design/pages/keyboard.html   -> docs/index.html       the keyboard, the start page
+ *   design/pages/quick-read.html -> docs/quick-read.html  the quick read
  *
  * A page lists what it is made of: parts to include, stylesheets, one module.
  * The styles are minified and inlined, so the first paint waits for nothing.
@@ -26,7 +23,7 @@ import { PROFILE } from "../design/content/profile.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const at = (...parts) => resolve(root, ...parts);
-const PAGES = { "keyboard.html": "index.html", "normal.html": "normal.html", "desk.html": "desk.html", "new.html": "new.html", "new-read.html": "new-read.html" };
+const PAGES = { "keyboard.html": "index.html", "quick-read.html": "quick-read.html" };
 
 // All deployments name the public address, SITE_URL can override it. It is the
 // one the host serves: avinashg.tech only redirects to it, and a canonical
@@ -139,6 +136,7 @@ async function buildPage(name, bundled) {
   html = html.replace(/(<script defer src=")([^"]+)/g, (_, tag, path) => tag + vendored(resolve(pagesDir, path)));
   html = html.replace(/<script src="([^"]+)"><\/script>/g, (_, path) => `<script>${source(path)}</script>`);
   html = html.replace(/\{\{(\w+)\}\}/g, (_, fact) => {
+    if (fact === "pageUrl") return SITE_URL + PAGES[name].replace("index.html", "");
     if (fact === "sceneChunks") return JSON.stringify(bundled.files(at("design/scenes/kb-scene.mjs")).filter((f) => !files.includes(f)));
     if (fact === "fontUrl") return vendored(at("node_modules/@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2"));
     if (!(fact in FACTS)) throw new Error(`${name}: no fact called ${fact}`);
@@ -156,7 +154,7 @@ async function buildPage(name, bundled) {
 publishMedia();
 rmSync(vendorDir, { recursive: true, force: true });
 mkdirSync(vendorDir, { recursive: true });
-// the redesign's typeface, under the SIL Open Font License, which travels with it
+// the site's typeface, under the SIL Open Font License, which travels with it
 copyFileSync(at("node_modules/@fontsource-variable/instrument-sans/LICENSE"), resolve(vendorDir, "instrument-sans-LICENSE.txt"));
 const bundled = await bundle(Object.keys(PAGES).map((name) => resolve(pagesDir, moduleOf(source(name)))));
 for (const name of Object.keys(PAGES)) await buildPage(name, bundled);
@@ -186,18 +184,19 @@ a { color: #8ccbac; display: inline-block; padding: 10px 16px 10px 0; }
 `);
 writeFileSync(at("docs/robots.txt"), "User-agent: *\nAllow: /\n");
 
-/* The keyboard had its own address, /v2.html, while it was being made. Links
-   to it still work: they open the start page, on the same section. */
-writeFileSync(at("docs/v2.html"), `<!doctype html>
+/* Addresses the site had before still work: each opens the page that took its
+   place, on the same section. */
+const MOVED = { "v2.html": "./", "new.html": "./", "normal.html": "quick-read.html", "desk.html": "quick-read.html", "new-read.html": "quick-read.html" };
+for (const [old, now] of Object.entries(MOVED)) writeFileSync(at("docs", old), `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Avinash Garudapalli</title>
 <meta name="robots" content="noindex">
-<link rel="canonical" href="${SITE_URL}">
-<script>location.replace("./" + location.hash);</script>
-<noscript><meta http-equiv="refresh" content="0; url=./"></noscript>
+<link rel="canonical" href="${SITE_URL}${now.replace("./", "")}">
+<script>location.replace("${now}" + location.hash);</script>
+<noscript><meta http-equiv="refresh" content="0; url=${now}"></noscript>
 </head>
-<body><a href="./">Avinash Garudapalli</a></body>
+<body><a href="${now}">Avinash Garudapalli</a></body>
 </html>
 `);

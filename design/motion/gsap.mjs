@@ -1,7 +1,7 @@
 import { reduceMotion } from "../core/dom.mjs";
 
 /* GSAP, as the pages use it: window.gsap and window.ScrollTrigger, and maybe
-   neither. The normal version loads them with the page. The keyboard needs
+   neither. The quick read loads them with the page. The keyboard needs
    them only for the pages opened over it, so it fetches them once the board
    is up. A file can also just fail to arrive. So everything GSAP-driven asks
    hasGsap() and falls back to the CSS reveals, whose rules stand aside only

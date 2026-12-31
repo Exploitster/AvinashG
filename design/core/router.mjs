@@ -1,16 +1,14 @@
+import { EXPERIMENTS } from "../content/lab.mjs";
 import { byWork } from "../content/work.mjs";
 import { el, reduceMotion } from "./dom.mjs";
 import { closeTransient } from "./dialogs.mjs";
 import { preparePageLinks } from "./links.mjs";
-import { opening, motionRoute, refreshLayout, settleAt } from "../motion/engine.mjs";
+import { motionRoute, refreshLayout, settleAt } from "../motion/engine.mjs";
 import { adoptGsap, hasGsap } from "../motion/gsap.mjs";
 import { countUp } from "../motion/counters.mjs";
 import { bindLab } from "../features/latency-lab.mjs";
 import { bindMap } from "../features/capability-map.mjs";
 import { bindStoryVideo } from "../features/story-video.mjs";
-import { bindResultCards } from "../features/result-cards.mjs";
-import { bindRails } from "../features/rails.mjs";
-import { bindSkillDisclosures } from "../features/skills.mjs";
 import { bindRoad } from "../features/road.mjs";
 import { viewWork } from "../views/work.mjs";
 import { viewCase } from "../views/case.mjs";
@@ -23,6 +21,7 @@ import { viewExperience } from "../views/experience.mjs";
 import { viewResume } from "../views/resume.mjs";
 import { viewContact } from "../views/contact.mjs";
 import { viewMasters } from "../views/masters.mjs";
+import { viewTrip } from "../views/trip.mjs";
 import { viewRole } from "../views/role.mjs";
 import { viewMissing } from "../views/missing.mjs";
 
@@ -44,13 +43,15 @@ import { viewMissing } from "../views/missing.mjs";
                     the focus itself                                       */
 var SECTIONS = {
   "#/work": viewWork, "#/experience": viewExperience, "#/journey": viewExperience, "#/about": viewAbout,
-  "#/story": viewStory, "#/beyond": viewBeyond, "#/lab": viewLab, "#/thinking": viewThinking,
-  "#/resume": viewResume, "#/contact": viewContact, "#/masters-union": function () { return viewMasters(); }
+  "#/story": viewStory, "#/beyond": viewBeyond, "#/lab": function () { return viewLab(); }, "#/thinking": viewThinking,
+  "#/resume": viewResume, "#/contact": viewContact, "#/masters-union": viewMasters, "#/trip": viewTrip
 };
 function sectionHtml(page, route) {
   var html = page.view(route);
   if (html != null) return html;
   if (SECTIONS[route]) return SECTIONS[route]();
+  var one = /^#\/lab\/(\d+)$/.exec(route), experiment = one && EXPERIMENTS[+one[1]];
+  if (experiment) return viewLab(experiment);
   if (route.indexOf("#/role/") === 0) return viewRole(route.slice(7));
   return route.indexOf("#/work/") === 0 ? viewCase(route.slice(7)) : viewMissing();
 }
@@ -106,9 +107,8 @@ function levelHeadings(view) {
   });
 }
 
-/* The enter transition of a content page. The home page is left out: it has
-   an opening of its own, and a second animation on the same frames would
-   fight it. */
+/* The enter transition of a content page. The home page is left out: it is
+   what the visitor sees first, and shows at once. */
 var enterTimer = null;
 function enterTransition(view, isHome) {
   view.classList.remove("route-in");
@@ -149,15 +149,12 @@ function render(page) {
   closeTransient();
 
   // each of these binds its part of the page where the section has one
-  bindResultCards(view);
   bindStoryVideo();
   bindMap();
-  bindRails();
-  bindSkillDisclosures();
   bindLab();
   bindRoad();
   preparePageLinks();
-  motionRoute(isHome, backTo || 0);
+  motionRoute();
   countUp();
   page.shown(route);
 
@@ -168,11 +165,18 @@ function render(page) {
   enterTransition(view, isHome);
 }
 
+function skipToContent() {
+  window.scrollTo({ top: 0, behavior: "instant" });
+  settleAt(0);
+  var heading = el("view").querySelector("h1");
+  if (heading) heading.focus({ preventScroll: true });
+}
+
 export function startRouter(page) {
   try { history.scrollRestoration = "manual"; } catch (e) { /* local memory still works */ }
   window.addEventListener("scroll", rememberScroll, { passive: true });
   window.addEventListener("hashchange", function () { render(page); });
-  el("skipContent").addEventListener("click", function (e) { e.preventDefault(); opening.skip(); });
+  el("skipContent").addEventListener("click", function (e) { e.preventDefault(); skipToContent(); });
   el("view").addEventListener("toggle", function (e) {
     if (e.target.tagName !== "DETAILS") return;
     if (e.target.open) Array.prototype.forEach.call(e.target.querySelectorAll(".rv"), function (n) { n.classList.add("in"); });

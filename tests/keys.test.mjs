@@ -2,12 +2,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
-import { KEYS, ORDER, ICONS, JOB_IDS, keyById, keyByCode, keyName, keyOfPage, roleInfo } from "../design/keyboard/keys.mjs";
+import { KEYS, ORDER, JOB_IDS, keyById, keyByCode, keyCap, keyName, keyOfPage, pressable, roleInfo } from "../design/keyboard/keys.mjs";
 import { isPage } from "../design/content/sections.mjs";
 import { EXPERIMENTS } from "../design/content/lab.mjs";
-import { NEW_ORDER } from "../design/new/order.mjs";
 
-const OWN = ["#/trip", "#/youtube", "#/rate"];   // pages only the keyboard has
+const OWN = ["#/youtube", "#/rate"];   // pages only the keyboard has
 const DOES = ["film", "ask", "top", "linkedin"];
 
 test("no two keys share an id or a place on the keyboard", () => {
@@ -29,15 +28,31 @@ test("the scroll stops only at keys that exist, once each", () => {
   ORDER.forEach((id) => assert.ok(keyById(id), id));
 });
 
-test("the redesign stops at the same keys, in its own order", () => {
-  assert.deepEqual([...NEW_ORDER].sort(), [...ORDER].sort());
+test("the strongest work comes first, and every role and project is a stop", () => {
+  assert.deepEqual(ORDER.slice(0, 3), ["chat360", "nosh", "cordelia"]);
+  KEYS.filter((k) => ["role", "project", "story"].includes(k.kind)).forEach((k) => assert.ok(ORDER.includes(k.id), k.id));
 });
 
-test("every key's picture exists", () => {
+test("every key has a filled icon, a logo or a name, and its picture exists", () => {
   KEYS.forEach((k) => {
-    if (k.logo) assert.ok(existsSync(new URL("../assets/" + k.logo, import.meta.url)), k.logo);
-    if (k.icon) assert.ok(ICONS[k.icon], k.icon);
+    assert.ok(k.pic || k.logo || k.mark, k.id);
+    for (const file of [k.pic, k.logo]) if (file) assert.ok(existsSync(new URL("../assets/" + file, import.meta.url)), file);
   });
+});
+
+test("the career runs along the number row, oldest first", () => {
+  const row = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => keyByCode("Digit" + n));
+  assert.deepEqual(row.map((k) => k.id), ["fest", "aiesec", "yapita", "cordelia", "chat360", "nosh", "ef", "mu"]);
+  assert.deepEqual(row.map((k) => k.year), row.map((k) => k.year).sort());
+  assert.deepEqual(row.map(keyCap), ["1", "2", "3", "4", "5", "6", "7", "8"]);
+});
+
+test("the projects sit on the arrows, which stay free to step along the board", () => {
+  ["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].forEach((c) => {
+    assert.equal(keyByCode(c).kind, "project"); assert.ok(!pressable(keyByCode(c)));
+  });
+  assert.equal(keyByCode("Space").act, "ask");
+  assert.equal(keyByCode("Enter").act, keyByCode("NumpadEnter").act);
 });
 
 test("every job has its role and dates from the career page", () => {

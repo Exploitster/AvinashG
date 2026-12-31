@@ -1,4 +1,4 @@
-/* Moving the redesign's board by hand: a mouse drags it, a finger does so by
+/* Moving the board by hand: a mouse drags it, a finger does so by
  * the Move button, and only zoomed in on a key. The board keeps up with the
  * pointer, the view keeps its height and angle and rests where it is left
  * with the nearest key's card; swipes, taps and the wheel do what they did. QA_PART=mouse, touch or tablet runs one. */
@@ -22,7 +22,7 @@ async function open(browser, base, options) {
   const context = await browser.newContext(options);
   const page = await context.newPage(), errors = [];
   page.on("pageerror", e => errors.push(e.message));
-  await page.goto(base + PAGES.NEW);
+  await page.goto(base + PAGES.KEYBOARD);
   await page.waitForSelector("body.kb-ready", { state: "attached", timeout: 60000 });
   await page.waitForSelector("#vload", { state: "detached", timeout: 40000 });
   return { context, page, errors };

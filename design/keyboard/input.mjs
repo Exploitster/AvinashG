@@ -5,21 +5,16 @@ import { atHome, press, offer, step, goTo, gliding, stopMoving } from "./stage.m
 /* The visitor's own keyboard does what the one on screen does: a key opens
    its part of the site, the paging keys step along the board, and Esc closes
    a page or goes back to the desk. close: how a page is closed. */
-var MODIFIERS = { Shift: "ShiftLeft", Control: "ControlLeft", Alt: "AltLeft" };
+var MODIFIERS = { Control: "ControlLeft", Alt: "AltLeft" };
 
 function typing(t) {
   return !!t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
 }
-// the key a physical key means: letters by the character they type, so
-// other layouts work; the number pad by position, mirrored on the digits
-// unless the number row holds keys of its own
+// the key a physical key means, by position: the number row, the number pad
 function meant(e) {
   var c = e.code;
-  if (/^Digit\d$/.test(c) && !keyByCode("Digit1")) c = "Numpad" + c.slice(5);
   if (c === "Period" || c === "NumpadComma") c = "NumpadDecimal";
-  if (/^Numpad|^Digit|^F[1-4]$/.test(c)) return keyByCode(c);
-  var letter = (e.key || "").toLowerCase();
-  return /^[a-z]$/.test(letter) ? keyByCode("Key" + letter.toUpperCase()) : null;
+  return /^Numpad|^Digit/.test(c) ? keyByCode(c) : null;
 }
 
 export function startInput(close) {
@@ -43,13 +38,13 @@ export function startInput(close) {
     if (e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
     if (e.code === "Slash" || e.code === "NumpadDivide") { e.preventDefault(); press("ask"); return; }
     var onBoard = !e.target || e.target === document.body || e.target === document.documentElement;
-    // Space and Enter, on a board that gives them something to do
+    // Space and Enter, when no button or link has the focus
     var big = onBoard && /^(Space|Enter)$/.test(e.code) && keyByCode(e.code);
     if (big) { e.preventDefault(); press(big.id); return; }
     // paging keys move one key at a time, the way the wheel does
     if (gliding() && onBoard) {
       // by code, not key: with NumLock off the numpad sends Home, PageUp and the arrows too
-      var dir = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1, Space: 1 }[e.code];
+      var dir = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.code];
       if (dir) { e.preventDefault(); step(dir); return; }
       if (e.code === "Home" || e.code === "End") { e.preventDefault(); goTo(e.code === "Home" ? 0 : "last"); return; }
     }
