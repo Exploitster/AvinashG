@@ -165,7 +165,11 @@ html[data-theme="light"] .look .band .hero-act.primary { color: #fff; }
 @media (max-width: 760px) { .work-list { grid-template-columns: minmax(0, 1fr); } .work-press { display: none; } }
 @media (hover: none) { .work-press { display: none; } }
 .for-touch { display: none; }
-@media (hover: none), (max-width: 760px) { .for-touch { display: inline; } .for-mouse { display: none; } }
+/* by how the visitor points, never by how wide the window is. A laptop with a
+   touchscreen may call touch its main way in, but its trackpad gives it away;
+   a phone with a pen has a fine pointer too, so that counts on wide screens only */
+@media (pointer: coarse) { .for-touch { display: inline; } .for-mouse { display: none; } }
+@media (any-pointer: fine) and (min-width: 761px) { .for-touch { display: none; } .for-mouse { display: inline; } }
 .after { margin-top: 20px; }
 
 .live-rows, .path { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule); }

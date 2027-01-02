@@ -108,6 +108,12 @@ const seen = (page, sel) => page.waitForFunction(s => { const n = document.query
         await seen(page, ".open-cta");
         const boxes = await page.evaluate(() => { const r = document.querySelector(".open-cta").getBoundingClientRect(); return { left: r.left, right: r.right, vw: innerWidth }; });
         assert.ok(boxes.left >= 0 && boxes.right < boxes.vw * .36, "the words stay clear of the monitor: " + JSON.stringify(boxes));
+        // a computer scrolls, in a window of any width
+        for (const width of [700, 1366]) {
+          await page.setViewportSize({ width, height: 768 });
+          assert.equal(await page.evaluate(() => document.getElementById("kbCue").innerText.trim()), "Scroll down to explore", "at " + width);
+          assert.equal(await page.evaluate(() => [...document.querySelectorAll(".for-touch")].filter(n => getComputedStyle(n).display !== "none").length), 0, "nothing tells a mouse to swipe or tap");
+        }
         await page.waitForSelector("body.kb-ready", { state: "attached", timeout: 60000 });
         await page.waitForTimeout(500);
         await page.click("#kbCue");
